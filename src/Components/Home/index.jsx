@@ -13,6 +13,8 @@ import {
 } from '../MelodyEditor/melodiesSlice';
 
 import bluejay from './images/bluejay_logo.png';
+import photoOffline from './images/trueglide_hors_ligne.webp';
+import photo3d from './images/trueglide_mode_3d.webp';
 import './style.scss';
 
 function Install() {
@@ -306,6 +308,74 @@ function HomeColumnRight() {
   );
 }
 
+// TrueGlide (25/11/2026): what TrueGlide adds, with pictures (screenshots of this program in offline mode, no ESC)
+const TRUEGLIDE_FEATURES = [
+  { key: 'Motors' },
+  { key: 'Battery' },
+  { key: 'Write' },
+  {
+    key: 'Offline',
+    photo: photoOffline,
+    alt: 'homeTgPhotoOffline',
+  },
+  { key: 'Flash' },
+  {
+    key: '3d',
+    photo: photo3d,
+    alt: 'homeTgPhoto3d',
+  },
+  { key: 'Turtle' },
+  { key: 'Firmware' },
+];
+
+function HomeTrueGlide() {
+  const { t } = useTranslation('common');
+
+  const cards = TRUEGLIDE_FEATURES.map((feature) => (
+    <article
+      className={`tg-feature ${feature.photo ? 'with-photo' : ''}`}
+      key={feature.key}
+    >
+      <h3>
+        {t(`homeTg${feature.key}Header`)}
+      </h3>
+
+      {feature.photo &&
+        <a
+          href={feature.photo}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <img
+            alt={t(feature.alt)}
+            src={feature.photo}
+            title={t(feature.alt)}
+          />
+        </a>}
+
+      <ReactMarkdown>
+        {t(`homeTg${feature.key}Text`)}
+      </ReactMarkdown>
+    </article>
+  ));
+
+  return (
+    <div className="content_trueglide">
+      <h2>
+        {t('homeTgHeader')}
+      </h2>
+
+      <p>
+        {t('homeTgIntro')}
+      </p>
+
+      <div className="tg-features">
+        {cards}
+      </div>
+    </div>
+  );
+}
+
 function Home() {
   const { t } = useTranslation('common');
 
@@ -350,6 +420,8 @@ function Home() {
               </div>
             </div>
           </div>
+
+          <HomeTrueGlide />
 
           <div className="content_mid">
             <HomeColumnLeft />

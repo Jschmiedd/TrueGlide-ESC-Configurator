@@ -32,6 +32,18 @@ function setupTestStore() {
 describe('Home', () => {
   const storeRef = setupTestStore();
 
+  it('should show what TrueGlide adds, with offline, 3D and turtle modes', () => {
+    render(<Home />, { wrapper: storeRef.wrapper });
+
+    expect(screen.getByText('homeTgHeader')).toBeInTheDocument();
+    ['Motors', 'Battery', 'Write', 'Offline', 'Flash', '3d', 'Turtle', 'Firmware'].forEach((key) => {
+      expect(screen.getByText(`homeTg${key}Header`)).toBeInTheDocument();
+      expect(screen.getByText(`homeTg${key}Text`)).toBeInTheDocument();
+    });
+    expect(screen.getByAltText('homeTgPhotoOffline')).toBeInTheDocument();
+    expect(screen.getByAltText('homeTgPhoto3d')).toBeInTheDocument();
+  });
+
   it('should render home screen', async () => {
     const onChangePort = jest.fn();
     const onConnect = jest.fn();
