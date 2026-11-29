@@ -1,125 +1,161 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flasher un firmware · TrueGlide ESC Configurator</title>
-<link rel="icon" href="../img/logo_rond.png">
-<link rel="stylesheet" href="../fonts/fonts.css">
-<style>
-:root{
-  --citron:#c6f700; --olive:#4b5d0b; --vert:#6f9500; --noir:#121212;
-  --fond:#ffffff; --fond2:#f6f7f3; --texte:#1d1f1a; --doux:#5b5f55; --bord:#e2e4dc;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
-a{color:var(--olive)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-h1,h2,h3{font-family:"Saira Semi Condensed",sans-serif;line-height:1.15;margin:0 0 .5em}
-/* barre du haut */
-.nav{background:#fff;border-bottom:1px solid var(--bord);position:sticky;top:0;z-index:5}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
-.marque{display:flex;align-items:center;gap:10px;font:700 18px "Saira Semi Condensed";color:var(--noir);text-decoration:none}
-.marque img{width:34px;height:34px}
-.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px}
-.nav ul a{color:var(--texte);text-decoration:none}
-.nav ul a:hover{color:var(--olive)}
-/* bandeau */
-.hero{background:var(--noir);color:#fff;padding:56px 0 64px}
-.hero .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
-.hero .logo{width:100%;max-width:420px;display:block;margin-bottom:18px}
-.hero h1{font-size:42px;color:#fff}
-.hero p{color:#d6d8d0;max-width:540px}
-.hero b{color:#fff}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
-.btn{display:inline-block;padding:10px 18px;border-radius:6px;font-weight:600;text-decoration:none;font-size:15px}
-.btn.plein{background:var(--citron);color:var(--noir)}
-.btn.ligne{border:1px solid #555;color:#fff}
-.btn.olive{background:var(--olive);color:#fff}
-.btn.blanc{border:1px solid var(--bord);color:var(--texte);background:#fff}
-.etat{font:13px "IBM Plex Mono";color:var(--citron);line-height:1.9}
-.etat span::before{content:"▪ ";color:var(--vert)}
-.etat span{margin-right:18px}
-.capture{border-radius:8px;overflow:hidden;border:1px solid #333;background:#222}
-.capture img{display:block;width:100%}
-figcaption{font-size:13px;margin-top:8px;color:#a9aca3}
-/* sections */
-section{padding:56px 0}
-section.gris{background:var(--fond2)}
-h2{font-size:30px}
-.intro{color:var(--doux);max-width:720px;margin-bottom:28px}
-.cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.carte{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:18px 20px}
-.carte h3{font-size:19px}
-.carte p{margin:0 0 10px;color:var(--doux);font-size:15px}
-.carte .mono{font-size:13px;color:var(--vert)}
-.galerie{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
-.galerie figure{margin:0}
-.galerie img{width:100%;border:1px solid var(--bord);border-radius:6px;display:block}
-.galerie figcaption{color:var(--doux)}
-.galerie figcaption b{color:var(--texte)}
-.deux{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.bloc{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:20px 22px}
-.bloc h3{font-size:21px;margin-bottom:2px}
-.bloc .mono{font-size:13px;color:var(--vert);display:block;margin-bottom:10px}
-.bloc ul,.bloc ol{padding-left:20px;margin:0 0 14px}
-.alerte{border-left:4px solid var(--citron);background:#fbfdf0;padding:12px 16px;border-radius:4px;margin:0 0 20px}
-/* essais */
-.frise{list-style:none;margin:0;padding:0;border-left:2px solid var(--bord)}
-.frise li{position:relative;padding:0 0 22px 28px;display:grid;grid-template-columns:110px 1fr;gap:12px}
-.frise li::before{content:"";position:absolute;left:-8px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--vert)}
-.frise li.avenir::before{background:#fff;border:2px solid var(--vert)}
-.frise .date{font:13px "IBM Plex Mono";color:var(--doux);padding-top:2px}
-.frise b{display:block}
-.frise p{margin:0;color:var(--doux);font-size:15px}
-footer{border-top:1px solid var(--bord);padding:28px 0;color:var(--doux);font-size:14px}
-footer b{color:var(--texte)}
-@media (max-width:860px){
-  .hero .wrap,.deux,.galerie{grid-template-columns:1fr}
-  .cartes{grid-template-columns:1fr}
-  .hero h1{font-size:32px}
-  .nav ul{gap:14px;font-size:14px}
-  .frise li{grid-template-columns:1fr;gap:2px}
-}
-@media (max-width:480px){.nav ul li:nth-child(n+3){display:none}}
-</style>
-<style>
-.doc{display:grid;grid-template-columns:230px 1fr;gap:36px;padding:40px 0 56px}
-.doc aside{position:sticky;top:76px;align-self:start;font-size:15px}
-.doc aside b{display:block;font-family:"Saira Semi Condensed";margin-bottom:8px}
-.doc aside a{display:block;padding:5px 0;color:var(--doux);text-decoration:none}
-.doc aside a.ici{color:var(--olive);font-weight:600}
-.doc article h1{font-size:34px}.doc article h2{font-size:23px;margin-top:30px}
-.doc article p,.doc article li{color:#2b2e27}
-.doc article img{max-width:100%;border:1px solid var(--bord);border-radius:6px;margin:8px 0}
-.doc .leg{font-size:13px;color:var(--doux);margin-top:-4px}
-.doc table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 18px}
-.doc td,.doc th{border:1px solid var(--bord);padding:7px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-.doc th{background:var(--fond2)}
-.suite{display:flex;justify-content:space-between;margin-top:36px;border-top:1px solid var(--bord);padding-top:16px}
-@media (max-width:860px){.doc{grid-template-columns:1fr}.doc aside{position:static}}
-</style>
-</head><body>
-<nav class="nav"><div class="wrap">
-  <a class="marque" href="../"><img src="../img/logo_rond.png" alt="">TRUEGLIDE <span style="font-weight:500;color:var(--doux)">ESC</span></a>
-  <ul><li><a href="../">Accueil</a></li><li><a href="mise-en-route.html">Documentation</a></li><li><a href="../#utiliser">Utiliser</a></li><li><a href="../#essais">Essais</a></li></ul>
-</div></nav>
-<div class="wrap doc"><aside><b>Documentation</b><a href="mise-en-route.html">Mise en route</a><a href="reglages.html">Réglages des ESC</a><a href="flash.html" class="ici">Flasher un firmware</a><a href="recuperation.html">Récupérer un ESC</a><a href="melodies.html">Mélodies de démarrage</a><a href="moteurs.html">Test des moteurs</a><a href="blheli32-am32.html">BLHeli_32 → AM32</a><a href="parametres-journal.html">Paramètres et journal</a></aside><article><h1>Flasher un firmware</h1>
+<meta name="description" content="Les firmwares validés par TrueGlide sur un drone sont aujourd&#x27;hui : Bluejay 0.19.2, J-H-40, en 24 kHz et en 48 kHz. Ils sont pris sur le site TrueGlide et leur empreinte SHA-256 (une sorte de signatur">
+<link rel="icon" href="assets/img/embleme.png">
+<link rel="stylesheet" href="fonts/polices.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/doc-esc.css">
+<script src="assets/theme.js"></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="../"><img src="assets/img/embleme.png" alt="" width="38" height="38"><b>TRUE<span>GLIDE</span></b></a>
+    <button class="bouton-icone theme-bouton" type="button" aria-pressed="false" title="Thème clair ou sombre">
+      <span class="visuellement-cache">Thème sombre</span>
+      <svg class="icone-lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icone-soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="bouton-icone menu-bouton" type="button" aria-expanded="false" aria-controls="menu-site">
+      <span class="visuellement-cache">Menu</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="menu-site" id="menu-site">
+      <nav class="principal" aria-label="Site">
+        <a href="../">Accueil</a>
+        <a href="index.html" aria-current="page">Documentation</a>
+        <a href="../#utiliser">Utiliser</a>
+        <a href="../#essais">Essais</a>
+      </nav>
+      <div class="outils">
+        <details class="deroulant">
+          <summary>Ouvrir</summary>
+          <ul>
+            <li class="en-avant"><a href="https://jschmiedd.github.io/TrueGlide-ESC-Configurator/" target="_blank" rel="noopener"><b>TRUEGLIDE ESC CONFIGURATOR</b><span>réglage et flash des ESC</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/" target="_blank" rel="noopener"><b>TRUEGLIDE CONFIGURATOR</b><span>le logiciel de réglage</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/#studio" target="_blank" rel="noopener"><b>TRUEGLIDE STUDIO</b><span>réglage de départ, ports, missions</span></a></li>
+          </ul>
+        </details>
+        <details class="deroulant">
+          <summary>GitHub</summary>
+          <ul>
+            <li><a href="https://github.com/Jschmiedd/Firmware-TrueGlide" target="_blank" rel="noopener"><b>Firmware-TrueGlide</b><span>firmware</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-Configurator" target="_blank" rel="noopener"><b>TrueGlide-Configurator</b><span>logiciel et site</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator" target="_blank" rel="noopener"><b>TrueGlide-ESC-Configurator</b><span>ESC</span></a></li>
+          </ul>
+        </details>
+        <div class="recherche" role="search">
+          <label class="visuellement-cache" for="recherche">Rechercher dans la documentation</label>
+          <input id="recherche" type="search" placeholder="Rechercher…" autocomplete="off" data-index="recherche.json" data-base="">
+          <ul class="resultats" hidden></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="large doc">
+  <aside>
+    <h2>Documentation</h2>
+    <ul>
+      <li><a href="index.html">Toute la documentation</a></li>
+      <li><a href="mise-en-route.html">Mise en route</a></li>
+      <li><a href="reglages.html">Réglages des ESC</a></li>
+      <li><a href="fichiers-reglages.html">Fichiers de réglages</a></li>
+      <li><a href="hors-ligne.html">Mode hors ligne</a></li>
+      <li><a href="flash.html" aria-current="page">Flasher un firmware</a></li>
+      <li><a href="recuperation.html">Récupérer un ESC</a></li>
+      <li><a href="melodies.html">Mélodies de démarrage</a></li>
+      <li><a href="moteurs.html">Test des moteurs</a></li>
+      <li><a href="blheli32-am32.html">BLHeli_32 → AM32</a></li>
+      <li><a href="parametres-journal.html">Paramètres et journal</a></li>
+    </ul>
+    <h2>Mentions</h2>
+    <ul>
+      <li><a href="confidentialite.html">Confidentialité</a></li>
+    </ul>
+    <h2>Sur cette page</h2>
+    <ul>
+      <li><a href="#controle-du-fichier">Contrôle du fichier</a></li>
+      <li><a href="#sauvegarde-avant-chaque-flash">Sauvegarde avant chaque flash</a></li>
+      <li><a href="#remettre-les-reglages-d-avant-le-flash">Remettre les réglages d&#x27;avant le flash</a></li>
+      <li><a href="#controle-de-la-cible">Contrôle de la cible</a></li>
+      <li><a href="#reglages-apres-le-flash">Réglages après le flash</a></li>
+      <li><a href="#bluejay-0-19-0-21-trois-reglages-remis-a-neuf">Bluejay 0.19 → 0.21 : trois réglages remis à neuf</a></li>
+      <li><a href="#am32-flash-interrompu-et-ancien-chargeur-a-parti">AM32 : flash interrompu et ancien chargeur (à partir de la v35, version d&#x27;essai)</a></li>
+      <li><a href="#flash-interrompu-ou-rate">Flash interrompu ou raté</a></li>
+      <li><a href="#fichier-local">Fichier local</a></li>
+    </ul>
+  </aside>
+
+  <article>
+<h1>Flasher un firmware</h1>
 <div class="alerte"><b>Avant de flasher :</b> <b>Hélices démontées</b>, radio éteinte, batterie chargée. Ne débranchez rien pendant le flash.</div>
 <ol><li>Lire les ESC, puis « Installer sur tous les ESC » (ou le bouton d'une seule carte).</li>
 <li>Choisir le firmware (BLHeli_S, Bluejay, AM32), <b>l'ESC (layout)</b> et la version. Pour Bluejay avant 0.22, choisir aussi la fréquence PWM.</li>
+<li>Choisir la gestion des réglages (« Réglages ») : « Migrer les paramètres » (par défaut), « Migrer les paramètres entre les différents firmwares » ou « Appliquer les valeurs par défaut du firmware ».</li>
+<li>Lire la note sous la version : « Version validée par TrueGlide… » ou « Version non validée par TrueGlide pour cet ESC… À vos risques. »</li>
 <li>Cliquer « Installer ». Les ESC sont flashés l'un après l'autre, avec une barre de progression ; le journal donne la durée de chaque flash.</li></ol>
-<h2>Sauvegarde des réglages</h2>
-<p>Juste avant chaque flash, le logiciel télécharge un fichier <code>trueglide-esc-reglages_date_heure.json</code> avec les réglages lus de chaque ESC (journal : « Réglages des ESC sauvegardés avant le flash »). Gardez-le. Pour le remettre : « Lire les paramètres », puis « Recharger des réglages sauvegardés » et choisir le fichier. Chaque ESC ne reçoit que les réglages enregistrés pour la même position, le même firmware et le même layout ; sinon le journal dit « rien n'a été écrit ».</p>
-<h2>Contrôle du fichier</h2>
-<p>Les firmwares validés par TrueGlide sur un drone (aujourd'hui : Bluejay 0.19.2, J-H-40, 24 kHz) sont pris sur le site TrueGlide et leur empreinte SHA-256 est vérifiée avant le flash. Si le fichier a été modifié ou abîmé en route, le flash est refusé et rien n'est écrit. Pour les autres versions (et pour un fichier local non validé), une fenêtre demande confirmation : le flash n'a lieu qu'après « OK », à vos risques.</p>
-<h2>Contrôle de la cible</h2>
+
+<h2 id="controle-du-fichier">Contrôle du fichier</h2>
+<p>Les firmwares validés par TrueGlide sur un drone sont aujourd'hui : <b>Bluejay 0.19.2, J-H-40, en 24 kHz et en 48 kHz</b>. Ils sont pris sur le site TrueGlide et leur empreinte SHA-256 (une sorte de signature du fichier) est vérifiée avant le flash.</p>
+<div class="tableau"><table><tr><th>Cas</th><th>Ce que vous voyez</th><th>Ce qui se passe</th></tr>
+<tr><td>Firmware validé, fichier intact</td><td>« Firmware validé par TrueGlide : empreinte SHA-256 vérifiée »</td><td>Le flash part sans question.</td></tr>
+<tr><td>Firmware validé, fichier modifié ou abîmé en route</td><td>« Firmware refusé : son empreinte SHA-256 ne correspond pas au fichier validé… Rien n'a été écrit dans les ESC »</td><td>Rien n'est écrit. Réessayez plus tard ; si ça recommence, prévenez TalkTrueFPV.</td></tr>
+<tr><td>Autre version</td><td>« Attention : cette version n'a pas été validée par TrueGlide sur un drone, le fichier n'est pas contrôlé », puis la question « Flasher quand même, à vos risques ? »</td><td>« OK » : flash. « Annuler » : « Flash annulé : rien n'a été écrit ».</td></tr>
+<tr><td>Fichier local identique à un firmware validé</td><td>« Fichier local identique à un firmware validé par TrueGlide »</td><td>Le flash part sans question.</td></tr>
+<tr><td>Autre fichier local</td><td>« Attention : fichier local non validé par TrueGlide, il n'est pas contrôlé », puis la même question</td><td>Comme « Autre version ».</td></tr></table></div>
+
+<h2 id="sauvegarde-avant-chaque-flash">Sauvegarde avant chaque flash</h2>
+<p>Juste avant chaque flash, le logiciel télécharge un fichier <code>trueglide-esc-reglages_date_heure.json</code> avec les réglages lus de chaque ESC (journal : « Réglages des ESC sauvegardés avant le flash »). Gardez-le. Il garde aussi une copie en mémoire, jusqu'à la déconnexion.</p>
+<p>Ce fichier, rechargé depuis le disque avec « Recharger des réglages sauvegardés », ne va que vers un ESC de la <b>même version</b>, et ne remet <b>pas</b> le sens des moteurs (voir <a href="fichiers-reglages.html">Fichiers de réglages</a>).</p>
+
+<h2 id="remettre-les-reglages-d-avant-le-flash">Remettre les réglages d'avant le flash</h2>
+<p><b>Ce que ça fait :</b> le bouton « Remettre les réglages d'avant le flash » réécrit la copie gardée en mémoire pendant le dernier flash, <b>sens des moteurs compris</b>. C'est le seul moyen de reporter des réglages vers une autre version du même firmware. À partir de la v34.</p>
+<p><b>Quand :</b> juste après un flash, si les réglages ne sont plus ceux d'avant. Le bouton n'apparaît qu'après un flash, et disparaît à la déconnexion.</p>
+<ol><li>Après le flash, relire les ESC si besoin.</li>
+<li>Cliquer « Remettre les réglages d'avant le flash ».</li>
+<li>Lire la question : la liste des valeurs qui changent (valeur dans l'ESC → valeur d'avant le flash), et la question sur le sens s'il change.</li>
+<li>« OK » : vos réglages actuels sont enregistrés dans un fichier, puis chaque ESC est écrit, relu et comparé (« ESC 1 : relu, identique à ce qui a été écrit »).</li></ol>
+<p>Seuls les réglages décrits de la même façon par les deux versions sont repris. Les autres gardent la valeur de la nouvelle version.</p>
+<p><b>Si le journal dit « Les ESC ont changé depuis le flash (nombre, position, firmware ou cible) : les réglages d'avant le flash n'ont pas été écrits » :</b> les ESC ne sont plus les mêmes, ou vous avez changé de firmware (par exemple BLHeli_S → Bluejay). Réglez les ESC à la main.</p>
+
+<h2 id="controle-de-la-cible">Contrôle de la cible</h2>
+<p><b>ESC verrouillé :</b> si le journal écrit « L'ESC n semble verrouillé (…) - la mise à jour peut échouer », l'ESC est protégé contre la lecture. Le flash peut échouer : ne continuez que si vous savez débloquer cet ESC (voir « Récupérer un ESC »).</p>
 <p>Pour BLHeli_S et Bluejay, le logiciel compare la cible (layout) et le microcontrôleur enregistrés dans l'ESC avec ceux du fichier. S'ils diffèrent, il <b>refuse</b> sans rien écrire : « Layout différent, forçage non activé - abandon ». Pour AM32, il vérifie le nom de la carte et le type de microcontrôleur du fichier. Un ESC AM32 sans nom de carte enregistré (ESC vide, ou AM32 avant 1.93) est refusé, sauf si vous cochez « Autoriser un layout différent » en mode avancé : faites-le seulement si vous êtes sûr du fichier.</p>
 <p>La case « Autoriser un layout différent ? » n'apparaît qu'en mode avancé (Paramètres). Elle permet <b>seulement</b> un autre layout du même microcontrôleur. Le microcontrôleur n'est <b>jamais</b> forçable, et pour AM32 le type de microcontrôleur est toujours vérifié (avec certains chargeurs AM32, seulement sa famille : le journal le dit). Un mauvais layout peut détruire l'ESC ou le moteur au premier démarrage : ne cochez pas cette case pour « débloquer » un refus.</p>
-<h2>Réglages après le flash</h2><p>Entre deux versions du même firmware, les réglages compatibles sont repris (sens des moteurs, bips, balise…). Entre firmwares différents (BLHeli_S → Bluejay), seulement si « Migrer les paramètres entre les différents firmwares » est choisi. La coupure tension basse reste toujours désactivée.</p>
-<h2>Flash interrompu ou raté</h2><p>Le chargeur de l'ESC n'est jamais effacé : un ESC dont le flash a échoué se récupère presque toujours. Suivez la page <a href="recuperation.html">Récupérer un ESC après un flash raté</a> ; le journal donne aussi son adresse.</p>
-<h2>Fichier local</h2><p>« Installer un microprogramme depuis le disque dur » flashe un fichier .hex choisi sur l'ordinateur, avec les mêmes contrôles de cible. Le journal dit s'il est identique à un firmware validé.</p>
-<div class="suite"><a href="reglages.html">← Réglages des ESC</a><a href="melodies.html">Mélodies de démarrage →</a></div></article></div>
-<footer><div class="wrap">
-  <p><b>TRUEGLIDE</b> · Talk True FPV · contact : <a href="mailto:talktruefpv@gmail.com">talktruefpv@gmail.com</a> · Instagram <a href="https://www.instagram.com/talktruefpv/">@talktruefpv</a></p>
+
+<h2 id="reglages-apres-le-flash">Réglages après le flash</h2><p>Entre deux versions du même firmware, les réglages compatibles sont repris (sens des moteurs, bips, balise…). Entre firmwares différents (BLHeli_S → Bluejay), seulement si « Migrer les paramètres entre les différents firmwares » est choisi. La coupure tension basse reste toujours désactivée.</p>
+<p>À partir de la v35 (version d'essai), un ESC AM32 dont la forme des réglages n'est pas connue est flashé, mais aucun réglage n'y est repris ni écrit : « ESC 1 : layout de réglages AM32 … non décrit, aucun réglage n'est migré ni écrit après le flash ».</p>
+
+<h2 id="bluejay-0-19-0-21-trois-reglages-remis-a-neuf">Bluejay 0.19 → 0.21 : trois réglages remis à neuf</h2>
+<p>En passant de Bluejay 0.19 à 0.21 avec « Migrer les paramètres », trois réglages ne sont <b>pas</b> repris : ils prennent la valeur d'usine de la 0.21.</p>
+<ul><li>« Protection contre la surchauffe » : désactivée (« Disabled ») en 0.21 ;</li>
+<li>« Puissance de démarrage minimum (Boost) » ;</li>
+<li>« Puissance de démarrage maximum (Protection) ».</li></ul>
+<p>Les autres réglages (sens, bips…) sont repris. Après le flash : relisez les ESC, vérifiez ces trois réglages dans « Paramètres communs », changez-les si besoin, puis « Écrire les paramètres ». Si vous cliquez « Remettre les réglages d'avant le flash », la question peut proposer de remettre leurs valeurs de la 0.19 : décidez en lisant chaque ligne.</p>
+<p>Tant que tous les ESC ne sont pas à la même version, ils ne se règlent pas ensemble (voir <a href="reglages.html">Réglages des ESC</a>).</p>
+
+<h2 id="am32-flash-interrompu-et-ancien-chargeur-a-parti">AM32 : flash interrompu et ancien chargeur (à partir de la v35, version d'essai)</h2>
+<p>Pendant le flash d'un ESC AM32, le logiciel met d'abord à 0 le premier octet des réglages (octet de démarrage), et ne le remet à 1 qu'une fois toutes les pages vérifiées. Le chargeur AM32 ne lance le firmware que si cet octet vaut 1. Un flash interrompu laisse donc l'ESC sur son chargeur, et la carte affiche « FLASH FIRMWARE » : voir <a href="recuperation.html">Récupérer un ESC</a>.</p>
+<p>Cette protection est prouvée pour les chargeurs AM32 v12 et plus récents. Avec un chargeur plus ancien, le journal prévient au début du flash : « ESC 1 : bootloader v…, plus ancien que v12. … si ce flash est interrompu, l'ESC peut démarrer un firmware cassé. Ne l'interrompez pas, et reflashez-le jusqu'à ce qu'il réussisse. » Que faire : batterie bien chargée, ne touchez à rien pendant le flash.</p>
+
+<h2 id="flash-interrompu-ou-rate">Flash interrompu ou raté</h2><p>Le chargeur de l'ESC n'est jamais effacé : un ESC dont le flash a échoué se récupère presque toujours. Si l'ESC perd son courant, le flash s'arrête en moins d'une minute : « ESC 1 : le flash n'avance plus depuis 30 s (ESC sans courant ?), il est abandonné ». Suivez la page <a href="recuperation.html">Récupérer un ESC après un flash raté</a> ; le journal donne aussi son adresse. Pendant un flash, le journal ne peut pas être effacé.</p>
+<h2 id="fichier-local">Fichier local</h2><p>« Installer un microprogramme depuis le disque dur » flashe un fichier .hex choisi sur l'ordinateur, avec les mêmes contrôles de cible. Le journal dit s'il est identique à un firmware validé ; sinon, la question « Flasher quand même, à vos risques ? » est posée.</p>
+<div class="suite"><a href="hors-ligne.html">← Mode hors ligne</a><a href="recuperation.html">Récupérer un ESC →</a></div>
+  </article>
+</div>
+
+<footer class="pied">
+  <div class="large">
+  <p><b>TRUEGLIDE</b> · Talk True FPV</p>
   <p>Logiciel libre (licence AGPL v3), adapté d'<a href="https://github.com/stylesuxx/esc-configurator">ESC Configurator</a> de Chris Landa (stylesuxx) et ses contributeurs, fourni sans garantie. <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator">Code source</a>. <a href="confidentialite.html">Confidentialité et mentions légales</a>. Le nom et le logo TRUEGLIDE sont la marque de Talk True FPV.</p>
-</div></footer>
-</body></html>
+  </div>
+</footer>
+</body>
+</html>

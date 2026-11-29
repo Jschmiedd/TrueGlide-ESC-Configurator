@@ -1,0 +1,52 @@
+/* Documentation TRUEGLIDE ESC CONFIGURATOR : complète assets/site.css (copie du site TRUEGLIDE).
+   En-tête flottant comme l'accueil TRUEGLIDE, contrastes AA, classes propres aux pages ESC (alerte, légende, page précédente / suivante). */
+
+/* contraste AA du texte discret (site.css : 3,0:1 en clair) */
+:root { --tres-doux: #6b6e66; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tres-doux: #8e9089; } }
+:root[data-theme="dark"] { --tres-doux: #8e9089; }
+
+/* en-tête flottant, collant, arrondi, translucide (même règle que l'accueil TRUEGLIDE) */
+.entete { position: sticky; top: 10px; margin: 10px auto 0; max-width: 1160px; width: calc(100% - 24px); border: 1px solid var(--bord);
+  border-radius: 16px; background: color-mix(in srgb, var(--fond-2) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(20, 24, 10, 0.08); }
+.entete .large { padding-block: 8px; }
+body::before { background: var(--fond); }
+
+/* « Ouvrir » : TRUEGLIDE ESC CONFIGURATOR mis en avant */
+.deroulant li.en-avant a { background: var(--accent-doux); box-shadow: inset 3px 0 0 var(--accent-vif); }
+.deroulant li.en-avant b { color: var(--accent); }
+
+/* pages de la documentation */
+.doc aside h2 { color: var(--doux); }
+.doc article > h1 { color: var(--texte); }
+.doc article img { display: block; border: 1px solid var(--bord); border-radius: 8px; margin: 14px 0 6px; }
+.doc .leg { font-size: 13.5px; color: var(--tres-doux); margin-top: 0; }
+.doc .alerte { border-left: 3px solid var(--accent); background: var(--accent-doux); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; }
+.doc .tableau { margin: 10px 0 18px; }
+.doc td, .doc th { overflow-wrap: anywhere; }
+.doc thead th, .doc tr:first-child th { border-bottom: 1.5px solid var(--bord); }
+.doc article ol, .doc article ul { padding-left: 22px; }
+.doc article li + li { margin-top: 4px; }
+
+/* page précédente / suivante */
+.suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 44px; padding-top: 20px; border-top: 1.5px solid var(--bord); }
+.suite a { display: block; padding: 12px 16px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte);
+  text-decoration: none; font-family: var(--titre); font-weight: 600; font-size: 17px; color: var(--texte); }
+.suite a:hover, .suite a:focus-visible { border-color: var(--accent); color: var(--accent); }
+.suite a:last-child:not(:first-child) { text-align: right; }
+.suite span:empty { display: none; }
+
+/* pied (texte de la documentation ESC) */
+.pied .large { flex-direction: column; gap: 6px; }
+.pied p { margin: 0; color: var(--doux); }
+.pied b { color: var(--texte); }
+
+@media (max-width: 560px) {
+  .suite { grid-template-columns: minmax(0, 1fr); }
+  .suite a:last-child:not(:first-child) { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

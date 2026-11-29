@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mode hors ligne · TrueGlide ESC Configurator</title>
+<meta name="description" content="Ce que ça fait : ouvrir un fichier de réglages sans rien brancher (ni USB, ni batterie), changer des réglages et les enregistrer dans un nouveau fichier. Rien n&#x27;est jamais envoyé vers un ESC dans ce m">
+<link rel="icon" href="assets/img/embleme.png">
+<link rel="stylesheet" href="fonts/polices.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/doc-esc.css">
+<script src="assets/theme.js"></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="../"><img src="assets/img/embleme.png" alt="" width="38" height="38"><b>TRUE<span>GLIDE</span></b></a>
+    <button class="bouton-icone theme-bouton" type="button" aria-pressed="false" title="Thème clair ou sombre">
+      <span class="visuellement-cache">Thème sombre</span>
+      <svg class="icone-lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icone-soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="bouton-icone menu-bouton" type="button" aria-expanded="false" aria-controls="menu-site">
+      <span class="visuellement-cache">Menu</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="menu-site" id="menu-site">
+      <nav class="principal" aria-label="Site">
+        <a href="../">Accueil</a>
+        <a href="index.html" aria-current="page">Documentation</a>
+        <a href="../#utiliser">Utiliser</a>
+        <a href="../#essais">Essais</a>
+      </nav>
+      <div class="outils">
+        <details class="deroulant">
+          <summary>Ouvrir</summary>
+          <ul>
+            <li class="en-avant"><a href="https://jschmiedd.github.io/TrueGlide-ESC-Configurator/" target="_blank" rel="noopener"><b>TRUEGLIDE ESC CONFIGURATOR</b><span>réglage et flash des ESC</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/" target="_blank" rel="noopener"><b>TRUEGLIDE CONFIGURATOR</b><span>le logiciel de réglage</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/#studio" target="_blank" rel="noopener"><b>TRUEGLIDE STUDIO</b><span>réglage de départ, ports, missions</span></a></li>
+          </ul>
+        </details>
+        <details class="deroulant">
+          <summary>GitHub</summary>
+          <ul>
+            <li><a href="https://github.com/Jschmiedd/Firmware-TrueGlide" target="_blank" rel="noopener"><b>Firmware-TrueGlide</b><span>firmware</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-Configurator" target="_blank" rel="noopener"><b>TrueGlide-Configurator</b><span>logiciel et site</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator" target="_blank" rel="noopener"><b>TrueGlide-ESC-Configurator</b><span>ESC</span></a></li>
+          </ul>
+        </details>
+        <div class="recherche" role="search">
+          <label class="visuellement-cache" for="recherche">Rechercher dans la documentation</label>
+          <input id="recherche" type="search" placeholder="Rechercher…" autocomplete="off" data-index="recherche.json" data-base="">
+          <ul class="resultats" hidden></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="large doc">
+  <aside>
+    <h2>Documentation</h2>
+    <ul>
+      <li><a href="index.html">Toute la documentation</a></li>
+      <li><a href="mise-en-route.html">Mise en route</a></li>
+      <li><a href="reglages.html">Réglages des ESC</a></li>
+      <li><a href="fichiers-reglages.html">Fichiers de réglages</a></li>
+      <li><a href="hors-ligne.html" aria-current="page">Mode hors ligne</a></li>
+      <li><a href="flash.html">Flasher un firmware</a></li>
+      <li><a href="recuperation.html">Récupérer un ESC</a></li>
+      <li><a href="melodies.html">Mélodies de démarrage</a></li>
+      <li><a href="moteurs.html">Test des moteurs</a></li>
+      <li><a href="blheli32-am32.html">BLHeli_32 → AM32</a></li>
+      <li><a href="parametres-journal.html">Paramètres et journal</a></li>
+    </ul>
+    <h2>Mentions</h2>
+    <ul>
+      <li><a href="confidentialite.html">Confidentialité</a></li>
+    </ul>
+    <h2>Sur cette page</h2>
+    <ul>
+      <li><a href="#ouvrir-un-fichier">1. Ouvrir un fichier</a></li>
+      <li><a href="#modifier-et-enregistrer">2. Modifier et enregistrer</a></li>
+      <li><a href="#fermer-le-fichier">3. Fermer le fichier</a></li>
+      <li><a href="#mettre-le-fichier-dans-les-esc">4. Mettre le fichier dans les ESC</a></li>
+    </ul>
+  </aside>
+
+  <article>
+<h1>Mode hors ligne</h1>
+<p class="chapeau"><b>Ce que ça fait :</b> ouvrir un fichier de réglages sans rien brancher (ni USB, ni batterie), changer des réglages et les enregistrer dans un nouveau fichier. Rien n'est jamais envoyé vers un ESC dans ce mode. À partir de la v34.</p>
+<p><b>Quand l'utiliser :</b> pour préparer des réglages au bureau sans alimenter le drone (pas de chauffe, pas de vidéo allumée), ou pour regarder ce que contient un fichier.</p>
+<p>Il faut un fichier fait avec « Enregistrer les réglages des ESC » ou une sauvegarde faite avant un flash (voir <a href="fichiers-reglages.html">Fichiers de réglages</a>). Comme le reste du logiciel, il faut Chrome ou Edge sur ordinateur.</p>
+
+<h2 id="ouvrir-un-fichier">1. Ouvrir un fichier</h2>
+<ol><li>Sans rien de branché : cliquer « Ouvrir un fichier de réglages (hors ligne)… », à côté de « Sélectionner un port série ».<br>
+Si un port est déjà dans la liste : choisir « Ouvrir un fichier de réglages (hors ligne)… » à la fin de la liste des ports.</li>
+<li>Choisir le fichier <code>.json</code>.</li></ol>
+<p><b>Vous devez voir :</b></p>
+<ul><li>un bandeau : « Hors ligne : fichier … (date), 4 ESC. Aucune écriture vers un ESC. Pour écrire plus tard : Déconnexion (hors ligne), connectez les ESC, lisez-les, puis « Recharger des réglages sauvegardés » avec ce fichier. » La date est celle de la lecture des ESC, en temps universel (UTC) ;</li>
+<li>une carte par ESC du fichier, et les « Paramètres communs » ;</li>
+<li>dans le journal : « Hors ligne : fichier … ouvert, 4 ESC affichés, aucun port ouvert » ;</li>
+<li>le bouton de connexion devient « Déconnexion (hors ligne) ».</li></ul>
+<div class="tableau"><table><tr><th>Si c'est différent</th><th>Cause probable et que faire</th></tr>
+<tr><td>Le choix « Ouvrir un fichier… » n'apparaît pas</td><td>Un port est ouvert ou en cours d'ouverture. Cliquez « Déconnecter » d'abord.</td></tr>
+<tr><td>« Un port est ouvert ou en cours d'ouverture : pas de fichier hors ligne en même temps (déconnectez-vous d'abord) »</td><td>Même cause. Déconnectez-vous, puis rouvrez le fichier.</td></tr>
+<tr><td>« Ce fichier n'est pas une sauvegarde de réglages TrueGlide ESC Configurator : rien n'a été écrit »</td><td>Ce n'est pas un fichier de réglages TrueGlide, ou il est abîmé. Choisissez un autre fichier.</td></tr></table></div>
+
+<h2 id="modifier-et-enregistrer">2. Modifier et enregistrer</h2>
+<ol><li>Changer les réglages, dans « Paramètres communs » ou sur les cartes.</li>
+<li>Cliquer « Enregistrer le fichier ».</li></ol>
+<p><b>Vous devez voir :</b> un nouveau fichier qui se termine par <code>_hors-ligne.json</code>, et dans le journal « Hors ligne : réglages enregistrés dans le fichier … (dans les téléchargements) ». Le fichier d'origine n'est jamais modifié. Le nouveau fichier garde la date de lecture des ESC et note qu'il a été modifié hors ligne. À partir de la v36, il garde aussi le nombre de cellules du fichier ouvert (<code>_4S_hors-ligne.json</code>).</p>
+<div class="alerte"><b>Sens des moteurs :</b> si vous changez un sens hors ligne, le nouveau fichier n'est plus « vérifié au banc ». Il ne remettra pas le sens dans les ESC.</div>
+<p>« Lire les paramètres », « Écrire les paramètres », « Installer sur tous les ESC », « Restaurer les paramètres par défaut » et le test des moteurs ne font rien en hors ligne. Le journal le dit : « Hors ligne : rien n'est écrit ni envoyé vers un ESC ».</p>
+
+<h2 id="fermer-le-fichier">3. Fermer le fichier</h2>
+<p>Cliquer « Déconnexion (hors ligne) ». Le journal dit « Hors ligne : fichier fermé ». Brancher ou débrancher un câble USB pendant qu'un fichier est ouvert ne ferme pas le fichier et n'ouvre aucun port.</p>
+
+<h2 id="mettre-le-fichier-dans-les-esc">4. Mettre le fichier dans les ESC</h2>
+<ol><li>« Déconnexion (hors ligne) ».</li>
+<li>Hélices démontées. Batterie, puis USB. « Connecter », « Lire les paramètres ».</li>
+<li>« Recharger des réglages sauvegardés » et choisir le fichier <code>_hors-ligne.json</code>.</li>
+<li>La question commence par « Fichier modifié hors ligne le … : vérifiez chaque valeur ». Vérifiez chaque ligne avant « OK ».</li></ol>
+<p>Le fichier ne va que vers les mêmes ESC : même nombre, même position, même firmware et même version. Le détail, et que faire si un message apparaît : <a href="fichiers-reglages.html">Fichiers de réglages</a>.</p>
+<div class="suite"><a href="fichiers-reglages.html">← Fichiers de réglages</a><a href="flash.html">Flasher un firmware →</a></div>
+  </article>
+</div>
+
+<footer class="pied">
+  <div class="large">
+  <p><b>TRUEGLIDE</b> · Talk True FPV</p>
+  <p>Logiciel libre (licence AGPL v3), adapté d'<a href="https://github.com/stylesuxx/esc-configurator">ESC Configurator</a> de Chris Landa (stylesuxx) et ses contributeurs, fourni sans garantie. <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator">Code source</a>. <a href="confidentialite.html">Confidentialité et mentions légales</a>. Le nom et le logo TRUEGLIDE sont la marque de Talk True FPV.</p>
+  </div>
+</footer>
+</body>
+</html>
