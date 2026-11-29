@@ -2,204 +2,339 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrueGlide ESC Configurator</title>
-<meta name="description" content="Régler et flasher les ESC BLHeli_S, Bluejay et AM32 depuis Chrome ou Edge, en français.">
-<link rel="icon" href="img/logo_rond.png">
-<link rel="stylesheet" href="fonts/fonts.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrueGlide ESC Configurator · régler et flasher vos ESC</title>
+<meta name="description" content="TRUEGLIDE ESC CONFIGURATOR règle et flashe les ESC Bluejay, BLHeli_S et AM32 par le contrôleur de vol, dans Chrome ou Edge, sans rien installer.">
+<link rel="icon" href="doc/assets/img/embleme.png">
+<link rel="stylesheet" href="doc/fonts/polices.css">
+<link rel="stylesheet" href="doc/assets/site.css">
+<link rel="stylesheet" href="doc/assets/doc-esc.css">
+<link rel="stylesheet" href="doc/assets/fond-trueglide/fond-trueglide.css">
 <style>
-:root{
-  --citron:#c6f700; --olive:#4b5d0b; --vert:#6f9500; --noir:#121212;
-  --fond:#ffffff; --fond2:#f6f7f3; --texte:#1d1f1a; --doux:#5b5f55; --bord:#e2e4dc;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
-a{color:var(--olive)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-h1,h2,h3{font-family:"Saira Semi Condensed",sans-serif;line-height:1.15;margin:0 0 .5em}
-/* barre du haut */
-.nav{background:#fff;border-bottom:1px solid var(--bord);position:sticky;top:0;z-index:5}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
-.marque{display:flex;align-items:center;gap:10px;font:700 18px "Saira Semi Condensed";color:var(--noir);text-decoration:none}
-.marque img{width:34px;height:34px}
-.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px}
-.nav ul a{color:var(--texte);text-decoration:none}
-.nav ul a:hover{color:var(--olive)}
-/* bandeau */
-.hero{background:var(--noir);color:#fff;padding:56px 0 64px}
-.hero .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
-.hero .logo{width:100%;max-width:420px;display:block;margin-bottom:18px}
-.hero h1{font-size:42px;color:#fff}
-.hero p{color:#d6d8d0;max-width:540px}
-.hero b{color:#fff}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
-.btn{display:inline-block;padding:10px 18px;border-radius:6px;font-weight:600;text-decoration:none;font-size:15px}
-.btn.plein{background:var(--citron);color:var(--noir)}
-.btn.ligne{border:1px solid #555;color:#fff}
-.btn.olive{background:var(--olive);color:#fff}
-.btn.blanc{border:1px solid var(--bord);color:var(--texte);background:#fff}
-.etat{font:13px "IBM Plex Mono";color:var(--citron);line-height:1.9}
-.etat span::before{content:"▪ ";color:var(--vert)}
-.etat span{margin-right:18px}
-.capture{border-radius:8px;overflow:hidden;border:1px solid #333;background:#222}
-.capture img{display:block;width:100%}
-figcaption{font-size:13px;margin-top:8px;color:#a9aca3}
-/* sections */
-section{padding:56px 0}
-section.gris{background:var(--fond2)}
-h2{font-size:30px}
-.intro{color:var(--doux);max-width:720px;margin-bottom:28px}
-.cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.carte{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:18px 20px}
-.carte h3{font-size:19px}
-.carte p{margin:0 0 10px;color:var(--doux);font-size:15px}
-.carte .mono{font-size:13px;color:var(--vert)}
-.galerie{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
-.galerie figure{margin:0}
-.galerie img{width:100%;border:1px solid var(--bord);border-radius:6px;display:block}
-.galerie figcaption{color:var(--doux)}
-.galerie figcaption b{color:var(--texte)}
-.deux{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.bloc{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:20px 22px}
-.bloc h3{font-size:21px;margin-bottom:2px}
-.bloc .mono{font-size:13px;color:var(--vert);display:block;margin-bottom:10px}
-.bloc ul,.bloc ol{padding-left:20px;margin:0 0 14px}
-.alerte{border-left:4px solid var(--citron);background:#fbfdf0;padding:12px 16px;border-radius:4px;margin:0 0 20px}
-/* essais */
-.frise{list-style:none;margin:0;padding:0;border-left:2px solid var(--bord)}
-.frise li{position:relative;padding:0 0 22px 28px;display:grid;grid-template-columns:110px 1fr;gap:12px}
-.frise li::before{content:"";position:absolute;left:-8px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--vert)}
-.frise li.avenir::before{background:#fff;border:2px solid var(--vert)}
-.frise .date{font:13px "IBM Plex Mono";color:var(--doux);padding-top:2px}
-.frise b{display:block}
-.frise p{margin:0;color:var(--doux);font-size:15px}
-footer{border-top:1px solid var(--bord);padding:28px 0;color:var(--doux);font-size:14px}
-footer b{color:var(--texte)}
-@media (max-width:860px){
-  .hero .wrap,.deux,.galerie{grid-template-columns:1fr}
-  .cartes{grid-template-columns:1fr}
-  .hero h1{font-size:32px}
-  .nav ul{gap:14px;font-size:14px}
-  .frise li{grid-template-columns:1fr;gap:2px}
-}
-@media (max-width:480px){.nav ul li:nth-child(n+3){display:none}}
+  /* Accueil de la documentation ESC : même haut de page que l'accueil TRUEGLIDE (fond « carte imprimée », vitre, cartes, pastilles d'état) */
+  .ouverture { position: relative; overflow: hidden; margin-top: -64px; padding-top: 64px; border-bottom: 1px solid var(--bord); }
+  .ouverture .large { padding-block: 56px 52px; text-align: center; }
+  .ouverture .logo { display: flex; align-items: center; justify-content: center; gap: 7%; width: min(560px, 92%); margin: 0 auto 26px; }
+  .ouverture .logo .sphere { flex: 0 0 23%; }
+  .ouverture .logo .sphere img { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(20, 24, 10, 0.25)); }
+  .ouverture .logo > img { flex: 0 1 70%; min-width: 0; height: auto; }
+  .ouverture .vitre { max-width: 920px; margin: 0 auto; padding: 26px 30px 28px; border-radius: 20px; text-align: left;
+    background: color-mix(in srgb, var(--fond-2) 78%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    border: 1px solid var(--bord); box-shadow: 0 18px 50px rgba(20, 24, 10, 0.10); }
+  .ouverture h1 { font-size: clamp(30px, 4.6vw, 48px); margin: 0 0 12px; color: var(--accent); text-align: center; }
+  .ouverture .vitre > p { color: var(--doux); font-size: 18px; margin: 0 auto 22px; max-width: 40em; text-align: center; }
+  .ouverture .vitre > p b { color: var(--texte); }
+  .ouverture .points { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .ouverture .points li { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 24px 20px 20px;
+    font-size: 15px; color: var(--doux); text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .ouverture .points .pastille { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 14px;
+    color: var(--accent); background: var(--accent-doux);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 0 5px color-mix(in srgb, var(--accent-vif) 22%, transparent); }
+  .ouverture .points .picto { width: 28px; height: 28px; }
+  .ouverture .points li > b { order: 1; color: var(--texte); display: block; font-family: var(--titre); font-size: 19px; margin-bottom: 8px; letter-spacing: .02em; }
+  .ouverture .points li::after { content: ""; order: 2; width: 32px; height: 3px; border-radius: 2px; background: var(--accent-vif); margin: 0 0 10px; }
+  .ouverture .points p { order: 3; margin: 0; line-height: 1.55; }
+  .ouverture .boutons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .ouverture .btn { background: var(--carte); }
+  .ouverture .btn.plein { background: var(--accent-vif); border-color: var(--accent-vif); color: #121212; box-shadow: 0 6px 18px rgba(150, 190, 0, 0.35); }
+  .ouverture .btn.plein:hover { filter: brightness(0.95); }
+  .etat { display: flex; gap: 8px 10px; flex-wrap: wrap; justify-content: center; margin: 22px 0 0; padding: 0; list-style: none; font: 500 13.5px/1.5 var(--mono); }
+  .etat li { background: color-mix(in srgb, var(--fond-2) 85%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 999px; padding: 4px 12px; max-width: 100%; overflow-wrap: anywhere; }
+  .pages { padding-block: 44px 8px; }
+  .pages h2 { font-size: 30px; margin: 0 0 6px; }
+  .pages .sous { color: var(--doux); margin: 0 0 22px; max-width: 46em; }
+  .pages .cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pages .cartes a { transition: border-color .15s, transform .15s; }
+  .pages .cartes a:hover { transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { .pages .cartes a { transition: none; } .pages .cartes a:hover { transform: none; } }
+  @media (max-width: 900px) {
+    .ouverture .points, .pages .cartes { grid-template-columns: minmax(0, 1fr); }
+    .ouverture .vitre { padding: 20px 16px; }
+    .ouverture .large { padding-block: 40px 40px; }
+  }
+  @media (min-width: 561px) and (max-width: 900px) { .pages .cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Blocs de l'accueil : mêmes règles que l'accueil du site TRUEGLIDE */
+  section.bloc { padding-block: 56px 48px; }
+  section.bloc:nth-of-type(odd) { background: var(--fond-2); }
+  section.bloc > .large > h2 { font-size: 32px; margin: 0 0 6px; }
+  .sous { color: var(--doux); margin: 0 0 26px; max-width: 46em; }
+  .fonctions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .fonction { background: var(--carte); border: 1px solid var(--bord); border-top: 3px solid var(--accent-vif); border-radius: 10px; padding: 18px 18px 14px; min-width: 0;
+    transition: transform .15s, box-shadow .15s, border-color .15s; }
+  .fonction:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(20, 24, 10, 0.08); }
+  .fonction h3 { font-size: 20px; margin: 0 0 6px; }
+  .fonction p { margin: 0 0 10px; color: var(--doux); font-size: 15px; }
+  .fonction .chiffre { font: 500 13.5px var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+  .telecharger { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .carte-dl { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 20px; min-width: 0; }
+  .carte-dl h3 { margin: 0 0 4px; font-size: 22px; }
+  .carte-dl .version { font: 500 14px var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+  .carte-dl ul { padding-left: 18px; margin: 10px 0 14px; color: var(--doux); }
+  .carte-dl .btn.plein { background: var(--accent-vif); border-color: var(--accent-vif); color: #121212; }
+  .chronologie { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--bord); }
+  .chronologie li { position: relative; padding: 4px 0 18px 22px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .chronologie li::before { content: ""; position: absolute; left: -7px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .chronologie li.a-venir::before { background: var(--fond); border: 2px solid var(--accent); }
+  .chronologie time { font: 500 14px var(--mono); color: var(--tres-doux); padding-top: 2px; }
+  .chronologie div > b { display: block; }
+  .chronologie span { color: var(--doux); font-size: 15px; }
+  .docs-liens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .docs-liens a { display: block; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 16px 18px; text-decoration: none; color: var(--texte); }
+  .docs-liens a:hover { border-color: var(--accent); }
+  .docs-liens a span { display: block; color: var(--doux); font-size: 14.5px; margin-top: 4px; }
+  .suite-lien { margin: 18px 0 0; }
+  @media (prefers-reduced-motion: reduce) { .fonction { transition: none; } .fonction:hover { transform: none; } }
+  @media (max-width: 900px) {
+    .telecharger, .docs-liens { grid-template-columns: minmax(0, 1fr); }
+    .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .fonctions { grid-template-columns: minmax(0, 1fr); }
+    .chronologie li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  }
 </style>
+<script src="doc/assets/theme.js"></script>
+<script src="doc/assets/site.js" defer></script>
 </head>
 <body>
-
-<nav class="nav"><div class="wrap">
-  <a class="marque" href="#"><img src="img/logo_rond.png" alt="">TRUEGLIDE <span style="font-weight:500;color:var(--doux)">ESC</span></a>
-  <ul>
-    <li><a href="#accueil">Accueil</a></li>
-    <li><a href="#fonctions">Fonctions</a></li>
-    <li><a href="doc/mise-en-route.html">Documentation</a></li>
-    <li><a href="#utiliser">Utiliser</a></li>
-    <li><a href="#essais">Essais</a></li>
-  </ul>
-</div></nav>
-
-<header class="hero" id="accueil"><div class="wrap">
-  <div>
-    <img class="logo" src="img/logo_texte_sombre.png" alt="TRUEGLIDE CONTROL &amp; FLY">
-    <h1>Régler et flasher vos ESC, en français, depuis le navigateur.</h1>
-    <p><b>TrueGlide ESC Configurator</b> lit, règle et met à jour les ESC <b>BLHeli_S</b>, <b>Bluejay</b> et <b>AM32</b> à travers le contrôleur de vol, sous <b>Betaflight</b> ou <b>TRUEGLIDE</b>. Il s'ouvre dans Chrome ou Edge, sans rien installer. Il est adapté d'ESC Configurator, logiciel libre de Chris Landa (stylesuxx).</p>
-    <div class="btns">
-      <a class="btn plein" href="app/">Ouvrir le logiciel</a>
-      <a class="btn ligne" href="#fonctions">Ce qu'il fait</a>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="index.html"><img src="doc/assets/img/embleme.png" alt="" width="38" height="38"><b>TRUE<span>GLIDE</span></b></a>
+    <button class="bouton-icone theme-bouton" type="button" aria-pressed="false" title="Thème clair ou sombre">
+      <span class="visuellement-cache">Thème sombre</span>
+      <svg class="icone-lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icone-soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="bouton-icone menu-bouton" type="button" aria-expanded="false" aria-controls="menu-site">
+      <span class="visuellement-cache">Menu</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="menu-site" id="menu-site">
+      <nav class="principal" aria-label="Site">
+        <a href="doc/index.html">Wiki</a>
+        <a href="telecharger.html">Télécharger</a>
+        <a href="essais.html">Essais</a>
+        <a href="nouvelles.html">Nouvelles</a>
+        <a href="developpement.html">Développement</a>
+      </nav>
+      <div class="outils">
+        <details class="deroulant">
+          <summary>Ouvrir</summary>
+          <ul>
+            <li class="en-avant"><a href="https://jschmiedd.github.io/TrueGlide-ESC-Configurator/" target="_blank" rel="noopener"><b>TRUEGLIDE ESC CONFIGURATOR</b><span>réglage et flash des ESC</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/" target="_blank" rel="noopener"><b>TRUEGLIDE CONFIGURATOR</b><span>le logiciel de réglage</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/#studio" target="_blank" rel="noopener"><b>TRUEGLIDE STUDIO</b><span>réglage de départ, ports, missions</span></a></li>
+          </ul>
+        </details>
+        <details class="deroulant">
+          <summary>GitHub</summary>
+          <ul>
+            <li><a href="https://github.com/Jschmiedd/Firmware-TrueGlide" target="_blank" rel="noopener"><b>Firmware-TrueGlide</b><span>firmware</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-Configurator" target="_blank" rel="noopener"><b>TrueGlide-Configurator</b><span>logiciel et site</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator" target="_blank" rel="noopener"><b>TrueGlide-ESC-Configurator</b><span>ESC</span></a></li>
+          </ul>
+        </details>
+        <div class="recherche" role="search">
+          <label class="visuellement-cache" for="recherche">Rechercher dans la documentation</label>
+          <input id="recherche" type="search" placeholder="Rechercher…" autocomplete="off" data-index="doc/recherche.json" data-base="doc/">
+          <ul class="resultats" hidden></ul>
+        </div>
+      </div>
     </div>
-    <div class="etat"><span>préversion 0.33</span><span>tests automatiques : 506 / 506</span><br><span>validé sur un drone : Bluejay, BLS 35A</span></div>
   </div>
-  <figure style="margin:0">
-    <div class="capture"><img src="img/accueil.png" alt="Écran d'accueil du logiciel"></div>
-    <figcaption>L'écran d'accueil du logiciel, avant connexion.</figcaption>
-  </figure>
-</div></header>
+</header>
 
-<section id="fonctions"><div class="wrap">
-  <h2>Ce que fait TrueGlide ESC Configurator</h2>
-  <p class="intro">Le logiciel parle aux ESC à travers le contrôleur de vol (passthrough), sans démonter ni souder. Ce qui a été essayé sur un vrai drone est dit dans la partie <a href="#essais">Essais</a> ; le reste n'est vérifié que par les tests automatiques.</p>
-  <div class="cartes">
-    <div class="carte"><h3>Lire et écrire les réglages</h3><p>Réglages communs à tous les ESC, ou ESC par ESC : sens moteur, timing, puissance de démarrage, freinage, protections, bips…</p><div class="mono">BLHeli_S · Bluejay · AM32</div></div>
-    <div class="carte"><h3>Flasher avec contrôle de la cible</h3><p>Avant d'écrire, le logiciel compare la cible et le microcontrôleur de l'ESC avec ceux du fichier. S'ils diffèrent, il refuse sans rien écrire. Le microcontrôleur n'est jamais forçable. Les firmwares validés sont vérifiés par empreinte SHA-256.</p><div class="mono">en ligne ou fichier .hex</div></div>
-    <div class="carte"><h3>Passer à Bluejay</h3><p>Flash de BLHeli_S vers Bluejay (DShot bidirectionnel, filtre RPM) en gardant le sens des moteurs et les réglages compatibles.</p><div class="mono">reprise des réglages</div></div>
-    <div class="carte"><h3>Mélodies de démarrage</h3><p>Plus de 100 mélodies prêtes, écoute dans le PC, écriture dans les ESC. Les ESC finissent leur mélodie en même temps.</p><div class="mono">Bluejay · AM32</div></div>
-    <div class="carte"><h3>Test des moteurs</h3><p>Un curseur par moteur et un curseur général, avec la tension de la batterie. Hélices démontées.</p><div class="mono">1000 à 1300 µs (1350 à 1650 µs en mode 3D)</div></div>
-    <div class="carte"><h3>Sécurités</h3><p>Radio allumée détectée, ESC manquant signalé, réglages sauvegardés dans un fichier avant chaque flash, protection et <a href="doc/recuperation.html">procédure de récupération</a> si un flash est interrompu. Un ESC BLHeli_32 est reconnu sans être lu.</p><div class="mono">journal enregistrable</div></div>
-  </div>
-</div></section>
-
-<section class="gris"><div class="wrap">
-  <h2>Le logiciel</h2>
-  <p class="intro">Captures du vrai logiciel, dans Chrome. Les écrans qui demandent une carte branchée seront ajoutés après les premiers essais.</p>
-  <div class="galerie">
-    <figure><img src="img/accueil.png" alt=""><figcaption><b>Accueil</b> : connexion en haut à droite, présentation des firmwares.</figcaption></figure>
-    <figure><img src="img/melodies.png" alt=""><figcaption><b>Éditeur de mélodie</b> : choisir, écouter, enregistrer, écrire dans les ESC.</figcaption></figure>
-    <figure><img src="img/parametres.png" alt=""><figcaption><b>Paramètres</b> : saisie au clavier, réglages par ESC, versions non officielles…</figcaption></figure>
-    <figure style="max-width:260px"><img src="img/telephone.png" alt=""><figcaption><b>Sur téléphone</b> : la page s'adapte aux petits écrans.</figcaption></figure>
-  </div>
-</div></section>
-
-<section id="utiliser"><div class="wrap">
-  <h2>Utiliser</h2>
-  <div class="alerte"><b>Sécurité :</b> hélices démontées, radio éteinte, batterie branchée seulement quand c'est demandé.</div>
-  <div class="alerte"><b>Batterie basse :</b> TrueGlide ne laisse jamais un ESC couper les moteurs <b>en vol</b> : la coupure tension basse est verrouillée sur « désactivée ». La batterie se surveille avec le contrôleur de vol (alerte OSD et sonore, décollage bloqué au sol si la tension est trop basse).</div>
-  <div class="deux">
-    <div class="bloc">
-      <h3>Ce qu'il faut</h3>
-      <span class="mono">Chrome ou Edge · câble USB de données</span>
-      <ul>
-        <li>Un ordinateur avec Chrome ou Edge (Firefox ne gère pas la liaison USB série).</li>
-        <li>Un contrôleur de vol sous Betaflight ou TRUEGLIDE, ESC branchés.</li>
-        <li>Des ESC BLHeli_S, Bluejay ou AM32. BLHeli_32 n'est pas pris en charge. ESC déjà validés : voir <a href="#essais">Essais</a>.</li>
+<section class="ouverture fond-trueglide" id="accueil">
+  <div class="large">
+    <div class="logo">
+      <picture class="sphere"><source media="(prefers-reduced-motion: reduce)" srcset="doc/assets/img/sphere-embleme-fixe.webp"><img src="doc/assets/img/sphere-embleme.webp" width="320" height="320" alt=""></picture>
+      <img class="t-clair" src="doc/assets/img/logo-texte-clair.png" width="871" height="288" alt="TRUEGLIDE · Control &amp; Fly"><img class="t-sombre" src="doc/assets/img/logo-texte-sombre.png" width="871" height="288" alt="TRUEGLIDE · Control &amp; Fly">
+    </div>
+    <div class="vitre">
+      <h1>Régler et flasher vos ESC par la carte de vol.</h1>
+      <p><b>TRUEGLIDE ESC CONFIGURATOR</b> lit, règle et flashe les ESC <b>Bluejay</b>, <b>BLHeli_S</b> et <b>AM32</b> à travers le contrôleur de vol (passthrough), sous <b>Betaflight</b> ou <b>TRUEGLIDE</b> : pas besoin de démonter ni de souder. Il s'ouvre dans <b>Chrome</b> ou <b>Edge</b> sur ordinateur, sans rien installer, et aussi dans l'onglet ESC de <b>TRUEGLIDE CONFIGURATOR</b>.</p>
+      <ul class="points">
+        <li><span class="pastille"><svg class='picto' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 3.5v17M12 3.5v17M18 3.5v17'/><rect x='3.8' y='13' width='4.4' height='3' rx='1'/><rect x='9.8' y='6.5' width='4.4' height='3' rx='1'/><rect x='15.8' y='10.5' width='4.4' height='3' rx='1'/></svg></span><b>Lire et régler</b><p>Lisez les réglages de chaque ESC, changez-les et écrivez-les. Chaque ESC écrit est relu et comparé.</p></li>
+        <li><span class="pastille"><svg class='picto' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='5' y='5' width='14' height='14' rx='2'/><path d='M9 2.5V5M15 2.5V5M9 19v2.5M15 19v2.5M2.5 9H5M2.5 15H5M19 9h2.5M19 15h2.5'/><path d='M12.8 8l-2.6 4.2h3.6L11.2 16'/></svg></span><b>Flasher un firmware</b><p>Empreinte SHA-256 vérifiée pour les firmwares validés par TrueGlide, avertissement pour les autres. Les réglages sont sauvegardés avant chaque flash.</p></li>
+        <li><span class="pastille"><svg class='picto' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 2.5h8l4.5 4.5v14.5H6z'/><path d='M14 2.5V7h4.5'/><path d='M9 12.5h6M9 16h4'/></svg></span><b>Mode hors ligne</b><p>Ouvrez un fichier de réglages sans USB ni batterie, changez-le et enregistrez-le. Rien n'est envoyé vers un ESC.</p></li>
       </ul>
-      <a class="btn olive" href="app/">Ouvrir le logiciel</a>
+      <div class="boutons">
+        <a class="btn plein" href="app/index.html">Ouvrir le logiciel</a>
+        <a class="btn" href="doc/mise-en-route.html">Commencer : mise en route</a>
+      </div>
     </div>
-    <div class="bloc">
-      <h3>En cinq étapes</h3>
-      <span class="mono">premier usage</span>
-      <ol>
-        <li>Brancher le contrôleur de vol en USB, sans batterie.</li>
-        <li>« Sélectionner un port série », puis « Connecter ».</li>
-        <li>Brancher la batterie, puis « Lire les paramètres ».</li>
-        <li>Modifier, puis « Écrire les paramètres ».</li>
-        <li>Pour changer de firmware : « Installer sur tous les ESC ».</li>
-      </ol>
+    <ul class="etat" aria-label="État des essais">
+      <li>essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21.</li>
+      <li>AM32 n'a pas encore été essayé.</li>
+      <li>/app/ = v34 · /test/ = v36</li>
+    </ul>
+  </div>
+</section>
+
+<section class="bloc" id="fonctions">
+  <div class="large">
+    <h2>Ce que fait TRUEGLIDE ESC CONFIGURATOR</h2>
+    <p class="sous">Le logiciel parle aux ESC à travers le contrôleur de vol. Ce qui a été essayé sur un vrai drone est dit dans <a href="essais.html">Essais</a> ; le reste n'est vérifié que par les tests automatiques.</p>
+    <div class="fonctions">
+      <div class="fonction">
+        <h3>Lire et régler les ESC</h3>
+        <p>Réglages communs à tous les ESC, ou ESC par ESC : sens moteur, timing, puissance de démarrage, freinage, bips… Après l'écriture, chaque ESC est relu et comparé à ce qui a été envoyé.</p>
+        <div class="chiffre"><a href="doc/reglages.html">Réglages des ESC</a></div>
+      </div>
+      <div class="fonction">
+        <h3>Flasher en sécurité</h3>
+        <p>Avant d'écrire, la cible et le microcontrôleur de l'ESC sont comparés au fichier. Firmwares validés par TrueGlide : empreinte SHA-256 vérifiée ; autres firmwares : avertissement. Sauvegarde des réglages avant chaque flash.</p>
+        <div class="chiffre"><a href="doc/flash.html">Flasher un firmware</a></div>
+      </div>
+      <div class="fonction">
+        <h3>Fichiers de réglages 3S / 4S</h3>
+        <p>Enregistrez les réglages de tous les ESC dans un fichier. Le nombre de cellules de la batterie est noté dans le nom (_3S, _4S) ; après la lecture, le fichier de la batterie détectée est proposé, sans rien charger.</p>
+        <div class="chiffre"><a href="doc/fichiers-reglages.html">Fichiers de réglages</a> · 3S / 4S en v36</div>
+      </div>
+      <div class="fonction">
+        <h3>Mode hors ligne</h3>
+        <p>Ouvrez un fichier de réglages sans rien brancher, changez des réglages et enregistrez-les dans un nouveau fichier. Avant de le remettre dans les ESC, un aperçu montre chaque changement.</p>
+        <div class="chiffre"><a href="doc/hors-ligne.html">Mode hors ligne</a> · depuis la v34</div>
+      </div>
+      <div class="fonction">
+        <h3>Versions de firmware mélangées</h3>
+        <p>Quand les ESC n'ont pas tous la même version, les réglages communs montrent les vraies valeurs du premier ESC. Ils ne sont jamais copiés sur un ESC d'une autre version. <b>TGlide_8 0.1</b> (Bluejay 0.21.0 renommé) est reconnu.</p>
+        <div class="chiffre"><a href="doc/reglages.html#esc-de-versions-de-firmware-differentes-a-partir">Versions différentes</a> · v36</div>
+      </div>
+      <div class="fonction">
+        <h3>Mélodies de démarrage</h3>
+        <p>Pour Bluejay et AM32 : choisir une mélodie, l'écouter dans l'ordinateur, puis l'écrire dans les ESC.</p>
+        <div class="chiffre"><a href="doc/melodies.html">Mélodies de démarrage</a></div>
+      </div>
     </div>
   </div>
-</div></section>
+</section>
 
-<section class="gris" id="essais"><div class="wrap">
-  <h2>Essais</h2>
-  <p class="intro">Chaque étape est notée avec son résultat.</p>
-  <div class="bloc" style="margin-bottom:26px"><h3>ESC validés par TrueGlide</h3><span class="mono">essayés sur un vrai drone, hélices retirées</span>
-  <table style="border-collapse:collapse;width:100%;font-size:15px">
-  <tr><th style="text-align:left;border-bottom:1px solid var(--bord);padding:6px">ESC</th><th style="text-align:left;border-bottom:1px solid var(--bord);padding:6px">Firmware</th><th style="text-align:left;border-bottom:1px solid var(--bord);padding:6px">Validé</th></tr>
-  <tr><td style="padding:6px">BLS 35A (layout J-H-40), SpeedyBee F405 Mini</td><td style="padding:6px">Bluejay 0.19.2, 24 kHz</td><td style="padding:6px">lecture, écriture, reflash avec reprise des réglages, refus d'un mauvais layout, mélodies, test moteurs, onglet ESC de TrueGlide Configurator (essai TGE-P1, 31/10 et 01/11/2026)</td></tr>
-  </table>
-  <p style="margin:10px 0 0;color:var(--doux);font-size:15px">Pas encore essayés sur matériel : AM32, retour en BLHeli_S, mode 3D du test moteurs, coupure pendant un flash. Les autres ESC et versions restent à vos risques ; le logiciel l'indique dans le journal.</p></div>
-  <ol class="frise">
-    <li><span class="date">19/10/2026</span><div><b>Tests automatiques</b><p>371 tests sur 371 réussis, compilation sans erreur.</p></div></li>
-    <li><span class="date">19/10/2026</span><div><b>Correctif AM32</b><p>Écriture de longueur paire au début du flash, pour les chargeurs AM32 récents.</p></div></li>
-    <li><span class="date">22/10/2026</span><div><b>Textes et mise en page</b><p>Derniers textes anglais traduits, en-tête téléphone corrigé ; contrôlé dans Chrome sur ordinateur, portable et téléphone : aucune erreur, pas de débordement.</p></div></li>
-    <li><span class="date">23/10/2026</span><div><b>BLHeli_32 reconnu, passage vers AM32</b><p>Un ESC BLHeli_32 est reconnu sans rien lire de ses réglages, avec la marche à suivre vers AM32 ; flash d'un ESC vide contrôlé. 375 tests sur 375 ; non testé sur ESC réel.</p></div></li>
-    <li><span class="date">31/10/2026</span><div><b>SpeedyBee F405 Mini, BLS 35A en Bluejay, sous TRUEGLIDE</b><p>Lecture, écriture, reflash Bluejay 0.19.2 avec reprise des réglages, refus d'un mauvais layout, mélodies, test moteurs (1300 µs au plus) : réussis. Défaut trouvé et corrigé : moteurs restés en marche en quittant l'onglet ESC.</p></div></li>
-    <li><span class="date">06/11/2026</span><div><b>Contrôle avant publication</b><p>Corrections : ESC mélangés, arrêt des moteurs à la déconnexion, empreinte SHA-256 des firmwares validés, sauvegarde des réglages avant flash, page de récupération, tests du flash sur un ESC simulé. 506 tests sur 506 réussis.</p></div></li>
-    <li class="avenir"><span class="date">à venir</span><div><b>Retour en BLHeli_S, coupure pendant un flash</b><p>Pour vérifier la page de récupération sur un vrai ESC.</p></div></li>
-    <li class="avenir"><span class="date">à venir</span><div><b>SEQURE E130/E160 G2, AM32</b><p>Lecture, écriture et flash AM32.</p></div></li>
-  </ol>
-</div></section>
+<section class="bloc" id="securites">
+  <div class="large">
+    <h2>Les sécurités</h2>
+    <p class="sous">Ajoutées par TrueGlide au logiciel d'origine. Le logiciel est fourni sans garantie : hélices toujours démontées.</p>
+    <div class="fonctions">
+      <div class="fonction">
+        <h3>Test des moteurs limité</h3>
+        <p>Environ 30 % des gaz au plus, case « J'ai retiré toutes les hélices » obligatoire. Les moteurs s'arrêtent en quittant l'onglet, en se déconnectant et en lisant les ESC.</p>
+        <div class="chiffre">1000 → 1300 µs · 1350 → 1650 µs en mode 3D</div>
+      </div>
+      <div class="fonction">
+        <h3>BLHeli_32 jamais touché</h3>
+        <p>Un ESC <b>BLHeli_32</b> est reconnu, mais ses réglages ne sont jamais lus ni modifiés. La page dédiée explique comment passer en AM32.</p>
+        <div class="chiffre"><a href="doc/blheli32-am32.html">BLHeli_32 → AM32</a></div>
+      </div>
+      <div class="fonction">
+        <h3>Protections AM32</h3>
+        <p>Rien n'est écrit dans un ESC AM32 dont le layout de réglages n'est pas décrit. Un flash interrompu est reconnu. Avertissement avant de flasher un ESC dont le chargeur est plus ancien que v12.</p>
+        <div class="chiffre">AM32 pas encore essayé sur un drone</div>
+      </div>
+      <div class="fonction">
+        <h3>Coupure tension basse désactivée</h3>
+        <p>Un ESC ne coupe jamais les moteurs en vol à cause de la tension : la coupure tension basse des ESC est toujours écrite désactivée. La batterie se surveille avec le contrôleur de vol.</p>
+        <div class="chiffre"><a href="doc/fichiers-reglages.html#coupure-tension-basse">Coupure tension basse</a></div>
+      </div>
+      <div class="fonction">
+        <h3>Flash interrompu</h3>
+        <p>Si le courant est coupé pendant un flash, le logiciel abandonne au lieu d'attendre sans fin. L'ESC reste réparable : la page de récupération dit quoi faire.</p>
+        <div class="chiffre"><a href="doc/recuperation.html">Récupérer un ESC</a></div>
+      </div>
+      <div class="fonction">
+        <h3>Contrôle de la cible</h3>
+        <p>Si la cible ou le microcontrôleur du fichier ne correspondent pas à l'ESC, le flash est refusé sans rien écrire. Le microcontrôleur n'est jamais forçable.</p>
+        <div class="chiffre"><a href="doc/flash.html#controle-de-la-cible">Contrôle de la cible</a></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section id="documentation"><div class="wrap">
-  <h2>Documentation</h2>
-  <p class="intro">Une page par écran du logiciel, dans l'ordre d'utilisation.</p>
-  <div class="cartes"><a class="carte" style="text-decoration:none;color:inherit" href="doc/mise-en-route.html"><h3>Mise en route</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/reglages.html"><h3>Réglages des ESC</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/flash.html"><h3>Flasher un firmware</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/recuperation.html"><h3>Récupérer un ESC après un flash raté</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/melodies.html"><h3>Mélodies de démarrage</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/moteurs.html"><h3>Test des moteurs</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/blheli32-am32.html"><h3>BLHeli_32 → AM32</h3></a><a class="carte" style="text-decoration:none;color:inherit" href="doc/parametres-journal.html"><h3>Paramètres et journal</h3></a></div>
-</div></section>
+<section class="bloc" id="telecharger">
+  <div class="large">
+    <h2 id="utiliser">Télécharger</h2>
+    <p class="sous">Rien à installer : le logiciel s'ouvre dans <b>Chrome</b> ou <b>Edge</b> sur ordinateur. Branchez la batterie d'abord, puis l'USB. Tout est sur la page <a href="telecharger.html">Télécharger</a>.</p>
+    <div class="telecharger">
+      <div class="carte-dl">
+        <h3>Version stable</h3>
+        <div class="version">/app/ · v34</div>
+        <ul>
+          <li>La version à utiliser.</li>
+          <li>Réglages, flash, mélodies, test des moteurs, fichiers de réglages, mode hors ligne.</li>
+        </ul>
+        <a class="btn plein" href="app/index.html">Ouvrir le logiciel</a>
+      </div>
+      <div class="carte-dl">
+        <h3>Version d'essai</h3>
+        <div class="version">/test/ · v36</div>
+        <ul>
+          <li>En plus : AM32 2.22, <b>TGlide_8</b>, ESC de versions différentes, fichiers 3S / 4S.</li>
+          <li>Pour les essais au banc, hélices démontées.</li>
+        </ul>
+        <a class="btn" href="test/index.html">Ouvrir la version d'essai</a>
+      </div>
+    </div>
+  </div>
+</section>
 
-<footer><div class="wrap">
-  <p><b>TRUEGLIDE</b> · Talk True FPV · contact : <a href="mailto:talktruefpv@gmail.com">talktruefpv@gmail.com</a> · Instagram <a href="https://www.instagram.com/talktruefpv/">@talktruefpv</a></p>
+<section class="bloc" id="essais">
+  <div class="large">
+    <h2>Essais</h2>
+    <p class="sous">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 n'a pas encore été essayé.</p>
+    <ol class="chronologie">
+      <li><time datetime="2026-10-31">31/10/2026</time><div><b>Premier essai sur un drone</b><span>Lecture, écriture, reflash Bluejay 0.19.2 avec reprise des réglages, refus d'un mauvais layout, mélodies, test des moteurs : réussis.</span></div></li>
+      <li><time datetime="2026-11-10">10/11/2026</time><div><b>Flash coupé, puis réparé</b><span>Batterie débranchée pendant un flash : l'ESC se répare. Le blocage trouvé est corrigé, vérifié au banc et accepté dans ESC Configurator.</span></div></li>
+      <li><time datetime="2026-11-19">19/11/2026</time><div><b>Réglages communs et sens des moteurs</b><span>Changer un réglage commun ne recopie plus le sens de l'ESC 1 dans les autres : réussi.</span></div></li>
+      <li><time datetime="2026-11-23">23/11/2026</time><div><b>v36 au banc</b><span>Batterie 3S et 4S reconnues, ESC 1 en <b>TGlide_8 0.1</b> avec les ESC 2 à 4 en Bluejay 0.19, retour à l'état de départ : réussis.</span></div></li>
+      <li class="a-venir"><time>à venir</time><div><b>AM32</b><span>Lecture, écriture et flash d'un ESC AM32.</span></div></li>
+    </ol>
+    <p class="suite-lien"><a class="btn" href="essais.html">Tous les essais</a></p>
+  </div>
+</section>
+
+<section class="bloc" id="documentation">
+  <div class="large">
+    <h2>Documentation</h2>
+    <p class="sous">Une page par écran du logiciel, dans l'ordre d'utilisation.</p>
+    <div class="docs-liens">
+      <a href="doc/mise-en-route.html"><b>Mise en route</b><span>Brancher, se connecter, lire les ESC.</span></a>
+      <a href="doc/flash.html"><b>Flasher un firmware</b><span>Contrôle du fichier et de la cible, sauvegarde, réglages après le flash.</span></a>
+      <a href="doc/recuperation.html"><b>Récupérer un ESC</b><span>Après un flash interrompu ou raté.</span></a>
+      <a href="doc/index.html"><b>Toute la documentation</b><span>Les 11 pages du wiki, avec la recherche.</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="ecosysteme">
+  <div class="large">
+    <h2>L'écosystème TrueGlide</h2>
+    <p class="sous">Des produits séparés, qui travaillent ensemble.</p>
+    <div class="fonctions">
+      <div class="fonction">
+        <h3>Firmware TRUEGLIDE</h3>
+        <p>Le firmware de contrôleur de vol, basé sur Betaflight. Le logiciel ESC passe par lui comme par Betaflight.</p>
+        <div class="chiffre"><a href="https://github.com/Jschmiedd/Firmware-TrueGlide">Firmware-TrueGlide</a></div>
+      </div>
+      <div class="fonction">
+        <h3>TRUEGLIDE CONFIGURATOR</h3>
+        <p>Le logiciel de réglage, en français, dans le navigateur, avec <b>TRUEGLIDE STUDIO</b>. Son onglet ESC affiche TRUEGLIDE ESC CONFIGURATOR.</p>
+        <div class="chiffre"><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/">Ouvrir le logiciel</a></div>
+      </div>
+      <div class="fonction">
+        <h3>TRUEGLIDE ESC CONFIGURATOR</h3>
+        <p>Ce site : régler et flasher les ESC par la carte de vol. Logiciel libre (licence AGPL v3), adapté d'ESC Configurator.</p>
+        <div class="chiffre"><a href="developpement.html">Développement</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="pied">
+  <div class="large">
+  <p><b>TRUEGLIDE</b> · Talk True FPV</p>
   <p>Logiciel libre (licence AGPL v3), adapté d'<a href="https://github.com/stylesuxx/esc-configurator">ESC Configurator</a> de Chris Landa (stylesuxx) et ses contributeurs, fourni sans garantie. <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator">Code source</a>. <a href="doc/confidentialite.html">Confidentialité et mentions légales</a>. Le nom et le logo TRUEGLIDE sont la marque de Talk True FPV.</p>
-</div></footer>
-
+  </div>
+</footer>
 </body>
 </html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nouvelles · TrueGlide ESC Configurator</title>
+<meta name="description" content="Les versions de TRUEGLIDE ESC CONFIGURATOR, de la v16 à la v36.">
+<link rel="icon" href="doc/assets/img/embleme.png">
+<link rel="stylesheet" href="doc/fonts/polices.css">
+<link rel="stylesheet" href="doc/assets/site.css">
+<link rel="stylesheet" href="doc/assets/doc-esc.css">
+<style>
+  .doc .btn { margin: 2px 8px 2px 0; }
+  .doc .btn.plein { background: var(--accent-vif); border-color: var(--accent-vif); color: #121212; }
+  .doc .source { font-size: 13.5px; color: var(--tres-doux); }
+  .doc .ok { color: var(--accent); font-weight: 600; }
+  .doc td.date, .doc a[href*="/pull/"] { white-space: nowrap; overflow-wrap: normal; }
+</style>
+<script src="doc/assets/theme.js"></script>
+<script src="doc/assets/site.js" defer></script>
+</head>
+<body>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="index.html"><img src="doc/assets/img/embleme.png" alt="" width="38" height="38"><b>TRUE<span>GLIDE</span></b></a>
+    <button class="bouton-icone theme-bouton" type="button" aria-pressed="false" title="Thème clair ou sombre">
+      <span class="visuellement-cache">Thème sombre</span>
+      <svg class="icone-lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icone-soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="bouton-icone menu-bouton" type="button" aria-expanded="false" aria-controls="menu-site">
+      <span class="visuellement-cache">Menu</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="menu-site" id="menu-site">
+      <nav class="principal" aria-label="Site">
+        <a href="doc/index.html">Wiki</a>
+        <a href="telecharger.html">Télécharger</a>
+        <a href="essais.html">Essais</a>
+        <a href="nouvelles.html" aria-current="page">Nouvelles</a>
+        <a href="developpement.html">Développement</a>
+      </nav>
+      <div class="outils">
+        <details class="deroulant">
+          <summary>Ouvrir</summary>
+          <ul>
+            <li class="en-avant"><a href="https://jschmiedd.github.io/TrueGlide-ESC-Configurator/" target="_blank" rel="noopener"><b>TRUEGLIDE ESC CONFIGURATOR</b><span>réglage et flash des ESC</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/" target="_blank" rel="noopener"><b>TRUEGLIDE CONFIGURATOR</b><span>le logiciel de réglage</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/#studio" target="_blank" rel="noopener"><b>TRUEGLIDE STUDIO</b><span>réglage de départ, ports, missions</span></a></li>
+          </ul>
+        </details>
+        <details class="deroulant">
+          <summary>GitHub</summary>
+          <ul>
+            <li><a href="https://github.com/Jschmiedd/Firmware-TrueGlide" target="_blank" rel="noopener"><b>Firmware-TrueGlide</b><span>firmware</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-Configurator" target="_blank" rel="noopener"><b>TrueGlide-Configurator</b><span>logiciel et site</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator" target="_blank" rel="noopener"><b>TrueGlide-ESC-Configurator</b><span>ESC</span></a></li>
+          </ul>
+        </details>
+        <div class="recherche" role="search">
+          <label class="visuellement-cache" for="recherche">Rechercher dans la documentation</label>
+          <input id="recherche" type="search" placeholder="Rechercher…" autocomplete="off" data-index="doc/recherche.json" data-base="doc/">
+          <ul class="resultats" hidden></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="large doc">
+  <aside>
+    <h2>Sur cette page</h2>
+    <ul>
+      <li><a href="#v36">v36 · 23/11/2026 · version d'essai</a></li>
+      <li><a href="#v35">v35 · 22-23/11/2026</a></li>
+      <li><a href="#v34">v34 · 21-22/11/2026 · version stable</a></li>
+      <li><a href="#v28-v33">v28 à v33 · 19/11/2026</a></li>
+      <li><a href="#v23-v27">v23 à v27 · 10-18/11/2026</a></li>
+      <li><a href="#v16-v22">v16 à v22 · 06-08/11/2026</a></li>
+      <li><a href="#depuis-le-debut">Depuis le début</a></li>
+    </ul>
+    <h2>Wiki</h2>
+    <ul>
+      <li><a href="doc/index.html">Toute la documentation</a></li>
+      <li><a href="doc/mise-en-route.html">Mise en route</a></li>
+    </ul>
+  </aside>
+
+  <article>
+<h1>Nouvelles</h1>
+<p class="chapeau">Les versions de <b>TRUEGLIDE ESC CONFIGURATOR</b>, de la v16 à la v36. Aujourd'hui : <b>/app/ = v34</b> (version stable), <b>/test/ = v36</b> (version d'essai).</p>
+
+<h2 id="v36">v36 · 23/11/2026 · version d'essai</h2>
+<ul>
+  <li>Réglages communs avec des ESC de versions de firmware différentes : les vraies valeurs du premier ESC, plus de « ??? ». Ils ne sont jamais copiés sur un ESC d'une autre version.</li>
+  <li>Batterie : le nombre de cellules est noté dans le fichier de réglages (_3S, _4S) ; le fichier de la batterie détectée est proposé, sans rien charger.</li>
+  <li>717 tests automatiques.</li>
+</ul>
+
+<h2 id="v35">v35 · 22-23/11/2026</h2>
+<ul>
+  <li>AM32 2.22 : layout de réglages 4 lu et écrit. Rien n'est jamais écrit dans un ESC AM32 dont le layout n'est pas décrit.</li>
+  <li>AM32 : un flash interrompu est reconnu ; avertissement avant de flasher un ESC dont le chargeur est plus ancien que v12.</li>
+  <li><b>TGlide_8 0.1</b> affiché « TGlide_8 0.1 (Bluejay 0.21.0) ».</li>
+</ul>
+
+<h2 id="v34">v34 · 21-22/11/2026 · version stable</h2>
+<ul>
+  <li>Mode hors ligne : ouvrir, modifier et enregistrer un fichier de réglages sans rien brancher.</li>
+  <li>Aperçu de ce qui change avant de recharger un fichier ; chaque ESC écrit est relu et comparé.</li>
+  <li>« Remettre les réglages d'avant le flash » ; repère « vérifié au banc » pour le sens des moteurs.</li>
+</ul>
+
+<h2 id="v28-v33">v28 à v33 · 19/11/2026</h2>
+<ul>
+  <li>Un réglage commun ne recopie plus les réglages propres à chaque ESC, comme le sens.</li>
+  <li>Bouton « Copier le journal », batterie notée avant la lecture, moteurs non touchés au neutre pendant le test un par un.</li>
+  <li>Nombre de cellules faux : tension seule, en rouge.</li>
+</ul>
+
+<h2 id="v23-v27">v23 à v27 · 10-18/11/2026</h2>
+<ul>
+  <li>Flash coupé à n'importe quelle étape : abandon en moins de 60 s ; le journal est gardé après « Enregistrer ».</li>
+  <li>Un ESC en FLASH*FAILED est sauté au lieu de tout bloquer.</li>
+  <li>Sortie du passthrough attendue, même quand aucun ESC ne répond.</li>
+</ul>
+
+<h2 id="v16-v22">v16 à v22 · 06-08/11/2026</h2>
+<ul>
+  <li>Empreinte SHA-256 des firmwares validés, sauvegarde des réglages avant chaque flash, page de récupération.</li>
+  <li>Aucun moteur relancé pendant une déconnexion ; arrêt des moteurs avant la lecture des ESC.</li>
+  <li>Connexion et déconnexion propres.</li>
+</ul>
+
+<h2 id="depuis-le-debut">Depuis le début</h2>
+<p>Ce que TrueGlide a ajouté à ESC Configurator : logiciel en français, test des moteurs limité à environ 30 %, coupure tension basse des ESC toujours désactivée, contrôle du layout et du microcontrôleur avant le flash, BLHeli_32 reconnu sans être lu ni écrit, onglet ESC dans <b>TRUEGLIDE CONFIGURATOR</b>. Les corrections proposées au logiciel d'origine sont dans <a href="developpement.html#corrections">Développement</a>.</p>
+<p class="source">Sources : le journal des modifications du logiciel (src/changelog.json) et l'historique du dépôt.</p>
+  </article>
+</div>
+
+<footer class="pied">
+  <div class="large">
+  <p><b>TRUEGLIDE</b> · Talk True FPV</p>
+  <p>Logiciel libre (licence AGPL v3), adapté d'<a href="https://github.com/stylesuxx/esc-configurator">ESC Configurator</a> de Chris Landa (stylesuxx) et ses contributeurs, fourni sans garantie. <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator">Code source</a>. <a href="doc/confidentialite.html">Confidentialité et mentions légales</a>. Le nom et le logo TRUEGLIDE sont la marque de Talk True FPV.</p>
+  </div>
+</footer>
+</body>
+</html>
