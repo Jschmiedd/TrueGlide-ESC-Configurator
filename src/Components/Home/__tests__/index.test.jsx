@@ -30,6 +30,16 @@ function setupTestStore() {
 }
 
 describe('Home', () => {
+  it('should never show an e-mail address: contact goes through GitHub', () => {
+    const fs = jest.requireActual('fs');
+    const path = jest.requireActual('path');
+    ['fr', 'en'].forEach((lang) => {
+      const text = fs.readFileSync(path.join(__dirname, `../../../translations/${lang}/common.json`), 'utf8');
+      expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+      expect(text).not.toMatch(/mailto:/);
+    });
+  });
+
   const storeRef = setupTestStore();
 
   it('should show what TrueGlide adds, with offline, 3D and turtle modes', () => {
