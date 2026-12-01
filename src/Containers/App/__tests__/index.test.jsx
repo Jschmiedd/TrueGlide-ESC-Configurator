@@ -2328,6 +2328,126 @@ describe('App with a settings file offline', () => {
     expect(saved[1].benchCheckedDate).toBeUndefined();
   });
 
+  const openChanged = (app) => {
+    const { setMaster } = require('../escsSlice');
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    app.handleOpenOffline(JSON.stringify(buildBackup([bluejay(0, 40), bluejay(1, 40)])), 'mini.json');
+    store.dispatch(setMaster({
+      ...store.getState().escs.master,
+      BEEP_STRENGTH: 70,
+    }));
+  };
+
+  it('should not ask before closing a file offline that was not changed', () => {
+    const { App: AppClass } = require('../');
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.handleOpenOffline(JSON.stringify(buildBackup([bluejay(0, 40), bluejay(1, 40)])), 'mini.json');
+
+    window.confirm = jest.fn(() => false);
+    app.handleCloseOffline();
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(store.getState().serial.offline).toBeNull();
+    delete window.confirm;
+  });
+
+  it('should ask before closing a file offline whose changes are not saved', () => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    openChanged(app);
+
+    window.confirm = jest.fn(() => true);
+    app.handleCloseOffline();
+
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(window.confirm.mock.calls[0][0]).toMatch(/confirmCloseOffline/);
+    expect(store.getState().serial.offline).toBeNull();
+    expect(app.addLogMessage).toHaveBeenCalledWith('offlineClosed');
+    delete window.confirm;
+  });
+
+  it('should keep the file offline open when closing it is cancelled', async() => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    openChanged(app);
+
+    window.confirm = jest.fn(() => false);
+    await app.handleDisconnect({ preventDefault: jest.fn() });
+
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(store.getState().serial.offline).not.toBeNull();
+    expect(store.getState().escs.master.BEEP_STRENGTH).toEqual(70);
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('offlineClosed');
+
+    window.confirm = jest.fn(() => true);
+    app.handleCloseOffline();
+    delete window.confirm;
+  });
+
+  it('should not ask before closing a file offline once its changes are saved', () => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    URL.createObjectURL = jest.fn(() => 'blob:x');
+    URL.revokeObjectURL = jest.fn();
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    openChanged(app);
+
+    window.confirm = jest.fn(() => false);
+    app.handleCloseOffline();
+    expect(store.getState().serial.offline).not.toBeNull();
+
+    app.handleSaveOffline();
+    click.mockRestore();
+    window.confirm = jest.fn(() => false);
+    app.handleCloseOffline();
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(store.getState().serial.offline).toBeNull();
+    delete window.confirm;
+  });
+
+  it('should not ask before closing a file offline when a list is set back to its value', () => {
+    const { App: AppClass } = require('../');
+    const {
+      setMaster, setIndividualAtIndex,
+    } = require('../escsSlice');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    openChanged(app);
+
+    window.confirm = jest.fn(() => false);
+    app.handleCloseOffline();
+    expect(store.getState().serial.offline).not.toBeNull();
+
+    // A list gives back its values as text
+    store.dispatch(setMaster({
+      ...store.getState().escs.master,
+      BEEP_STRENGTH: '40',
+    }));
+    const first = store.getState().escs.individual[0];
+    store.dispatch(setIndividualAtIndex({
+      index: 0,
+      settings: {
+        ...first,
+        individualSettings: {
+          ...first.individualSettings,
+          MOTOR_DIRECTION: '2',
+        },
+      },
+    }));
+    window.confirm = jest.fn(() => false);
+    app.handleCloseOffline();
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(store.getState().serial.offline).toBeNull();
+    delete window.confirm;
+  });
+
   it('should recall a file edited offline when it is loaded on the ESCs', async() => {
     const { App: AppClass } = require('../');
     const {

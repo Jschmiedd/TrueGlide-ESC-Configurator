@@ -254,6 +254,7 @@
   "confirmBenchChecked": "The ESC settings will be saved to a file.\n\nWere the motor order and direction checked on the bench, propellers removed?\n\nOK: yes, the file may write the motor direction back.\nCancel: no, the file will never write the direction.",
   "restorePreviewRotationNotWritten": "ESC {{index}} · Direction: not written, file not checked on the bench (file {{file}}, ESC {{esc}})",
   "confirmUnvalidatedFirmware": "This firmware was not validated by TrueGlide on a drone, and the file is not checked.\n\nFlash anyway, at your own risk?",
+  "confirmCloseOffline": "The changes are not saved to a file. Close the file anyway?",
   "batteryBeforeRead": "Battery before reading ({{time}}): {{cells}}S @ {{voltage}}V",
   "batteryBeforeReadMissing": "No battery detected before reading ({{time}})",
   "batteryBeforeReadUnknown": "Battery unknown before reading ({{time}})",

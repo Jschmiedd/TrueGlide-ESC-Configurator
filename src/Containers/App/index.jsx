@@ -645,11 +645,29 @@ class App extends Component {
     }));
     store.dispatch(setFourWay(true));
     store.dispatch(setOpen(true));
+    this.offlineSavedSettings = this.getScreenSettings();
     this.addLogMessage('offlineOpened', {
       fileName,
       count: individual.length,
     });
   };
+
+  /**
+   * The settings each ESC would get from the screen, as a file saved offline
+   * holds them.
+   */
+  getScreenSettings = () => {
+    const { escs } = store.getState();
+
+    return escs.individual.map((esc) => this.getMergedSettings(esc, escs.master, getMaster(escs.individual)));
+  };
+
+  /**
+   * A list gives back « 0 » for the number 0: values are compared as text,
+   * so only a real change counts.
+   */
+  hasUnsavedOfflineChanges = () => this.getScreenSettings()
+    .some((settings, index) => !isSameSettings(settings, this.offlineSavedSettings[index]));
 
   /**
    * Saves the settings changed offline to a new file. The mark « edited
@@ -706,6 +724,7 @@ class App extends Component {
 
     const fileName = backupFileName(now, cells).replace('.json', '_hors-ligne.json');
     if(downloadBackup(backup, fileName)) {
+      this.offlineSavedSettings = this.getScreenSettings();
       this.addLogMessage('offlineSaved', { fileName });
     } else {
       this.addLogMessage('settingsBackupFailed');
@@ -756,6 +775,10 @@ class App extends Component {
   };
 
   handleCloseOffline = () => {
+    if(this.hasUnsavedOfflineChanges() && !this.confirmAction('confirmCloseOffline')) {
+      return;
+    }
+
     store.dispatch(setOpen(false));
     store.dispatch(setFourWay(false));
     store.dispatch(setOffline(null));
