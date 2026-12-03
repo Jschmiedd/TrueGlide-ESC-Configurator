@@ -30,7 +30,29 @@ function setupTestStore() {
 }
 
 describe('Home', () => {
+  it('should never show an e-mail address: contact goes through GitHub', () => {
+    const fs = jest.requireActual('fs');
+    const path = jest.requireActual('path');
+    ['fr', 'en'].forEach((lang) => {
+      const text = fs.readFileSync(path.join(__dirname, `../../../translations/${lang}/common.json`), 'utf8');
+      expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+      expect(text).not.toMatch(/mailto:/);
+    });
+  });
+
   const storeRef = setupTestStore();
+
+  it('should show what TrueGlide adds, with offline, 3D and turtle modes', () => {
+    render(<Home />, { wrapper: storeRef.wrapper });
+
+    expect(screen.getByText('homeTgHeader')).toBeInTheDocument();
+    ['Motors', 'Battery', 'Write', 'Offline', 'Flash', '3d', 'Turtle', 'Firmware'].forEach((key) => {
+      expect(screen.getByText(`homeTg${key}Header`)).toBeInTheDocument();
+      expect(screen.getByText(`homeTg${key}Text`)).toBeInTheDocument();
+    });
+    expect(screen.getByAltText('homeTgPhotoOffline')).toBeInTheDocument();
+    expect(screen.getByAltText('homeTgPhoto3d')).toBeInTheDocument();
+  });
 
   it('should render home screen', async () => {
     const onChangePort = jest.fn();
