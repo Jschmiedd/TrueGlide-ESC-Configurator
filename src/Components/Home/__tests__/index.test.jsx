@@ -84,6 +84,8 @@ describe('Home', () => {
     render(<Home onOpenKeptDrone={onOpenKeptDrone} />, { wrapper: storeRef.wrapper });
 
     expect(screen.getByText('Mini (SPEEDYBEEF405MINI)')).toBeInTheDocument();
+    // Always first, top left, whatever the width of the window
+    expect(screen.getByTestId('kept-drones').compareDocumentPosition(screen.getByText('homeTgMotorsHeader')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     userEvent.click(screen.getByText('homeTgDronesOpen'));
     expect(onOpenKeptDrone).toHaveBeenCalledWith('abc');
 

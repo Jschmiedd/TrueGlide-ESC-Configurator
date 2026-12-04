@@ -532,10 +532,10 @@ function HomeTrueGlide({ onOpenKeptDrone }) {
       </p>
 
       <div className="tg-features">
-        {cards}
-
         {onOpenKeptDrone &&
           <HomeKeptDrones onOpenKeptDrone={onOpenKeptDrone} />}
+
+        {cards}
       </div>
     </div>
   );
