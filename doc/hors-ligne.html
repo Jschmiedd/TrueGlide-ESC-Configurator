@@ -82,6 +82,7 @@
     </ul>
     <h2>Sur cette page</h2>
     <ul>
+      <li><a href="#garder-un-drone">0. Garder les ESC d'un drone (v38)</a></li>
       <li><a href="#ouvrir-un-fichier">1. Ouvrir un fichier</a></li>
       <li><a href="#modifier-et-enregistrer">2. Modifier et enregistrer</a></li>
       <li><a href="#fermer-le-fichier">3. Fermer le fichier</a></li>
@@ -95,12 +96,27 @@
 <p><b>Quand l'utiliser :</b> pour préparer des réglages au bureau sans alimenter le drone (pas de chauffe, pas de vidéo allumée), ou pour regarder ce que contient un fichier.</p>
 <p>Il faut un fichier fait avec « Enregistrer les réglages des ESC » ou une sauvegarde faite avant un flash (voir <a href="fichiers-reglages.html">Fichiers de réglages</a>). Comme le reste du logiciel, il faut Chrome ou Edge sur ordinateur.</p>
 
+<h2 id="garder-un-drone">0. Garder les ESC d'un drone, sans fichier (à partir de la v38, version d'essai)</h2>
+<p><b>Ce que ça fait :</b> garder les réglages lus d'un drone dans ce navigateur, avec le nom du drone et le nom de la carte de vol. Ensuite, sans USB ni batterie, on les ouvre en un clic, sans chercher de fichier.</p>
+<ol><li>Hélices démontées. Batterie, puis USB. « Connecter », puis « Lire les paramètres » (tous les ESC).</li>
+<li>Cliquer « Garder ces ESC hors ligne » (en bas).</li></ol>
+<p><b>Vous devez voir</b> dans le journal : « NOM (CARTE) : réglages des ESC gardés dans ce navigateur (rien n'est écrit dans les ESC) ». Le nom est celui du drone dans la carte de vol (<code>craft_name</code>) ; sans nom, seule la carte est affichée.</p>
+<p>Sur la page d'accueil, le premier carré, en haut à gauche, s'appelle « Régler hors ligne ». Il liste les drones gardés (10 au plus, un par carte de vol) avec, pour chacun :</p>
+<ul><li>« Ouvrir » : ouvre ses ESC en mode hors ligne. Le bandeau dit « Hors ligne : NOM (CARTE), 4 ESC lus le … » ;</li>
+<li>« Enregistrer le fichier » : enregistre ses réglages dans un fichier <code>.json</code> (Téléchargements) ;</li>
+<li>« Supprimer » : demande d'abord « Supprimer … de ce navigateur ? Ses réglages ne seront plus gardés ici. Les fichiers déjà enregistrés ne changent pas. »</li></ul>
+<p>Relire et garder le même drone remplace l'ancienne copie. Les réglages restent dans ce navigateur, sur cet ordinateur seulement. Le numéro de la carte de vol sert à reconnaître le drone ; il n'est jamais mis dans un fichier enregistré.</p>
+<div class="tableau"><table><tr><th>Si c'est différent</th><th>Cause probable et que faire</th></tr>
+<tr><td>« Les réglages n'ont pas pu être gardés dans ce navigateur (fenêtre privée ou mémoire pleine ?) … »</td><td>Fenêtre privée, ou mémoire du navigateur pleine ou bloquée. Utilisez une fenêtre normale, ou « Enregistrer les réglages des ESC ».</td></tr>
+<tr><td>« 10 drones sont déjà gardés : en supprimer un … »</td><td>La liste est pleine. Supprimez un drone dans le carré « Régler hors ligne ».</td></tr>
+<tr><td>Pas de bouton « Garder ces ESC hors ligne »</td><td>Il n'apparaît qu'avec un drone branché et lu, pas en mode hors ligne.</td></tr></table></div>
+
 <h2 id="ouvrir-un-fichier">1. Ouvrir un fichier</h2>
 <ol><li>Sans rien de branché : cliquer « Ouvrir un fichier de réglages (hors ligne)… », à côté de « Sélectionner un port série ».<br>
 Si un port est déjà dans la liste : choisir « Ouvrir un fichier de réglages (hors ligne)… » à la fin de la liste des ports.</li>
 <li>Choisir le fichier <code>.json</code>.</li></ol>
 <p><b>Vous devez voir :</b></p>
-<ul><li>un bandeau : « Hors ligne : fichier … (date), 4 ESC. Aucune écriture vers un ESC. Pour écrire plus tard : Déconnexion (hors ligne), connectez les ESC, lisez-les, puis « Recharger des réglages sauvegardés » avec ce fichier. » La date est celle de la lecture des ESC, en temps universel (UTC) ;</li>
+<ul><li>un bandeau : « Hors ligne : fichier … (date), 4 ESC. Aucune écriture vers un ESC. Pour écrire plus tard : Déconnexion (hors ligne), connectez les ESC, lisez-les, puis « Recharger des réglages sauvegardés » avec ce fichier. » La date est celle de la lecture des ESC, à l'heure de votre ordinateur à partir de la v39 (version d'essai), en temps universel (UTC) avant ;</li>
 <li>une carte par ESC du fichier, et les « Paramètres communs » ;</li>
 <li>dans le journal : « Hors ligne : fichier … ouvert, 4 ESC affichés, aucun port ouvert » ;</li>
 <li>le bouton de connexion devient « Déconnexion (hors ligne) ».</li></ul>
@@ -112,18 +128,19 @@ Si un port est déjà dans la liste : choisir « Ouvrir un fichier de réglages 
 <h2 id="modifier-et-enregistrer">2. Modifier et enregistrer</h2>
 <ol><li>Changer les réglages, dans « Paramètres communs » ou sur les cartes.</li>
 <li>Cliquer « Enregistrer le fichier ».</li></ol>
-<p><b>Vous devez voir :</b> un nouveau fichier qui se termine par <code>_hors-ligne.json</code>, et dans le journal « Hors ligne : réglages enregistrés dans le fichier … (dans les téléchargements) ». Le fichier d'origine n'est jamais modifié. Le nouveau fichier garde la date de lecture des ESC et note qu'il a été modifié hors ligne. À partir de la v36, il garde aussi le nombre de cellules du fichier ouvert (<code>_4S_hors-ligne.json</code>).</p>
+<p><b>Vous devez voir :</b> un nouveau fichier qui se termine par <code>_hors-ligne.json</code>, et dans le journal « Hors ligne : réglages enregistrés dans le fichier … (dans les téléchargements) ». Le fichier d'origine n'est jamais modifié. Le nouveau fichier garde la date de lecture des ESC et note qu'il a été modifié hors ligne. À partir de la v36, il garde aussi le nombre de cellules du fichier ouvert (<code>_4S_hors-ligne.json</code>). À partir de la v38 (version d'essai), si le drone a été ouvert depuis le carré « Régler hors ligne », les changements sont aussi gardés dans ce navigateur (journal : « … réglages des ESC gardés dans ce navigateur »).</p>
 <div class="alerte"><b>Sens des moteurs :</b> si vous changez un sens hors ligne, le nouveau fichier n'est plus « vérifié au banc ». Il ne remettra pas le sens dans les ESC.</div>
 <p>« Lire les paramètres », « Écrire les paramètres », « Installer sur tous les ESC », « Restaurer les paramètres par défaut » et le test des moteurs ne font rien en hors ligne. Le journal le dit : « Hors ligne : rien n'est écrit ni envoyé vers un ESC ».</p>
 
 <h2 id="fermer-le-fichier">3. Fermer le fichier</h2>
-<p>Cliquer « Déconnexion (hors ligne) ». Le journal dit « Hors ligne : fichier fermé ». Brancher ou débrancher un câble USB pendant qu'un fichier est ouvert ne ferme pas le fichier et n'ouvre aucun port.</p>
+<p>Cliquer « Déconnexion (hors ligne) ». Le journal dit « Hors ligne : fichier fermé ». À partir de la v37 (version d'essai), si des changements ne sont pas enregistrés, une question s'affiche : « Les modifications ne sont pas enregistrées dans un fichier. Fermer quand même ? ». « Annuler » garde le fichier ouvert et vos changements. Une valeur remise comme avant ne compte pas comme un changement. Brancher ou débrancher un câble USB pendant qu'un fichier est ouvert ne ferme pas le fichier et n'ouvre aucun port.</p>
 
 <h2 id="mettre-le-fichier-dans-les-esc">4. Mettre le fichier dans les ESC</h2>
 <ol><li>« Déconnexion (hors ligne) ».</li>
 <li>Hélices démontées. Batterie, puis USB. « Connecter », « Lire les paramètres ».</li>
 <li>« Recharger des réglages sauvegardés » et choisir le fichier <code>_hors-ligne.json</code>.</li>
-<li>La question commence par « Fichier modifié hors ligne le … : vérifiez chaque valeur ». Vérifiez chaque ligne avant « OK ».</li></ol>
+<li>La question commence par « Fichier modifié hors ligne le … : vérifiez chaque valeur » (à l'heure de votre ordinateur à partir de la v41, version d'essai). Vérifiez chaque ligne avant « OK ».</li></ol>
+<p><b>Ce qui est écrit, ce qui ne l'est pas (version d'essai v41) :</b> les réglages communs et individuels sont écrits, puis chaque ESC est relu et comparé (« ESC 1 : relu, identique à ce qui a été écrit »). Un sens des moteurs changé hors ligne n'est <b>jamais</b> écrit : la question l'indique, par exemple « ESC 1 · Sens : non écrit, fichier non vérifié au banc (fichier Normal, ESC Reversed) », et l'ESC garde son sens. Changez le sens connecté, au banc, hélices retirées. Essayé au banc le 04/12/2026 (fiche TGE-V40R, 4 ESC Bluejay).</p>
 <p>Le fichier ne va que vers les mêmes ESC : même nombre, même position, même firmware et même version. Le détail, et que faire si un message apparaît : <a href="fichiers-reglages.html">Fichiers de réglages</a>.</p>
 <div class="suite"><a href="fichiers-reglages.html">← Fichiers de réglages</a><a href="flash.html">Flasher un firmware →</a></div>
   </article>
