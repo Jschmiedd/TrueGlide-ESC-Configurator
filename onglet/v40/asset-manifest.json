@@ -1,8 +1,8 @@
 {
   "files": {
     "main.css": "/TrueGlide-ESC-Configurator/onglet/v40/static/css/main.0bb3f571.css",
-    "main.js": "/TrueGlide-ESC-Configurator/onglet/v40/static/js/main.8ef23776.js",
-    "static/js/27.37ff10b1.chunk.js": "/TrueGlide-ESC-Configurator/onglet/v40/static/js/27.37ff10b1.chunk.js",
+    "main.js": "/TrueGlide-ESC-Configurator/onglet/v40/static/js/main.cb907062.js",
+    "static/js/743.9cd4aa3c.chunk.js": "/TrueGlide-ESC-Configurator/onglet/v40/static/js/743.9cd4aa3c.chunk.js",
     "service-worker.js": "/TrueGlide-ESC-Configurator/onglet/v40/service-worker.js",
     "static/media/trueglide_hors_ligne.webp": "/TrueGlide-ESC-Configurator/onglet/v40/static/media/trueglide_hors_ligne.aaa6bea5f2a14cbce1fb.webp",
     "static/media/bluejay_logo.png": "/TrueGlide-ESC-Configurator/onglet/v40/static/media/bluejay_logo.3272ddcf195ab7d55e45.png",
@@ -13,6 +13,6 @@
   },
   "entrypoints": [
     "static/css/main.0bb3f571.css",
-    "static/js/main.8ef23776.js"
+    "static/js/main.cb907062.js"
   ]
 }

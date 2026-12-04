@@ -1,19 +1,18 @@
 {
   "files": {
-    "main.css": "/TrueGlide-ESC-Configurator/test/static/css/main.0c27bbd3.css",
-    "main.js": "/TrueGlide-ESC-Configurator/test/static/js/main.07d3aaab.js",
-    "static/js/787.4f513e20.chunk.js": "/TrueGlide-ESC-Configurator/test/static/js/787.4f513e20.chunk.js",
+    "main.css": "/TrueGlide-ESC-Configurator/test/static/css/main.03789ad0.css",
+    "main.js": "/TrueGlide-ESC-Configurator/test/static/js/main.894f6c37.js",
+    "static/js/743.9cd4aa3c.chunk.js": "/TrueGlide-ESC-Configurator/test/static/js/743.9cd4aa3c.chunk.js",
     "service-worker.js": "/TrueGlide-ESC-Configurator/test/service-worker.js",
+    "static/media/trueglide_hors_ligne.webp": "/TrueGlide-ESC-Configurator/test/static/media/trueglide_hors_ligne.aaa6bea5f2a14cbce1fb.webp",
     "static/media/bluejay_logo.png": "/TrueGlide-ESC-Configurator/test/static/media/bluejay_logo.3272ddcf195ab7d55e45.png",
+    "static/media/trueglide_mode_3d.webp": "/TrueGlide-ESC-Configurator/test/static/media/trueglide_mode_3d.d467127af07e8def1794.webp",
     "index.html": "/TrueGlide-ESC-Configurator/test/index.html",
     "static/media/cf_icon_usb1_white.svg": "/TrueGlide-ESC-Configurator/test/static/media/cf_icon_usb1_white.fc73b153eb35d0c282bb.svg",
-    "static/media/cf_icon_usb2_white.svg": "/TrueGlide-ESC-Configurator/test/static/media/cf_icon_usb2_white.d90b668541e9c6d1ca24.svg",
-    "main.0c27bbd3.css.map": "/TrueGlide-ESC-Configurator/test/static/css/main.0c27bbd3.css.map",
-    "main.07d3aaab.js.map": "/TrueGlide-ESC-Configurator/test/static/js/main.07d3aaab.js.map",
-    "787.4f513e20.chunk.js.map": "/TrueGlide-ESC-Configurator/test/static/js/787.4f513e20.chunk.js.map"
+    "static/media/cf_icon_usb2_white.svg": "/TrueGlide-ESC-Configurator/test/static/media/cf_icon_usb2_white.d90b668541e9c6d1ca24.svg"
   },
   "entrypoints": [
-    "static/css/main.0c27bbd3.css",
-    "static/js/main.07d3aaab.js"
+    "static/css/main.03789ad0.css",
+    "static/js/main.894f6c37.js"
   ]
 }

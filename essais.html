@@ -86,7 +86,7 @@
 
   <article>
 <h1>Essais</h1>
-<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v36 : 717 tests automatiques).</p>
+<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v41 : 741 tests automatiques).</p>
 <div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 n'a pas encore été essayé.</div>
 
 <h2 id="firmwares">Firmwares essayés</h2>
@@ -110,6 +110,10 @@
     <tr><td class="date">10/11/2026</td><td>Banc d'essai, ESC J-H-40 dont une sortie est hors service : batterie débranchée pendant le flash d'un ESC, puis réparation.</td><td><span class="ok">réussi</span> : l'ESC se répare avec le logiciel. Défaut trouvé : le logiciel restait bloqué après la coupure. Corrigé (v23, v24 : abandon en moins de 60 s), vérifié au banc le jour même, puis accepté dans ESC Configurator.</td></tr>
     <tr><td class="date">19/11/2026</td><td>Drone d'essai, 4 ESC J-H-40 en Bluejay 0.19, v28 : changer un réglage commun avec des sens de moteurs différents.</td><td><span class="ok">réussi</span> : chaque ESC garde son sens.</td></tr>
     <tr><td class="date">23/11/2026</td><td>Drone d'essai, v36 sur /test/ : batterie 4S puis 3S détectée et fichier _4S proposé ; ESC 1 flashé en <b>TGlide_8 0.1</b> 48 kHz, ESC 2 à 4 en Bluejay 0.19 ; retour à l'état de départ.</td><td><span class="ok">réussi</span> : réglages communs sans « ??? », note sur les ESC d'une autre version, chaque ESC relu identique à ce qui a été écrit, 4 ESC revenus en Bluejay 0.19.</td></tr>
+    <tr><td class="date">04/12/2026</td><td>v37, sans matériel : page d'accueil (textes, photos, liens, anglais) ; fermeture d'un fichier hors ligne modifié (« Fermer quand même ? »).</td><td><span class="ok">réussi</span>. Un lien corrigé pendant l'essai, vérifié ensuite.</td></tr>
+    <tr><td class="date">04/12/2026</td><td>Banc, SpeedyBee F405 Mini et 4 ESC J-H-40 en Bluejay 0.19, sans moteur, v38 et v39 : garder les ESC d'un drone, les ouvrir sans USB, changer un réglage, enregistrer le fichier, supprimer.</td><td><span class="ok">réussi</span> : nom du drone lu sur la carte, rien d'écrit dans les ESC. 2 remarques d'affichage (heure, ligne batterie) corrigées en v39 et vérifiées au banc.</td></tr>
+    <tr><td class="date">04/12/2026</td><td>Même banc, v40 : fichier modifié hors ligne (Timing et sens de l'ESC 1), puis rechargé dans les ESC ; retour à l'état de départ avec la sauvegarde.</td><td><span class="ok">réussi</span> : Timing écrit et relu identique sur les 4 ESC ; le sens changé hors ligne n'est pas écrit. Date en heure UTC trouvée, corrigée en v41.</td></tr>
+    <tr><td class="date">04/12/2026</td><td>Même banc, v41 : date de la question avant rechargement, puis Annuler.</td><td><span class="ok">réussi</span> : date à l'heure locale, rien d'écrit.</td></tr>
   </tbody>
 </table></div>
 
@@ -121,7 +125,7 @@
 </ul>
 
 <h2 id="tests-automatiques">Tests automatiques</h2>
-<p>v36 : 717 tests automatiques, en 52 groupes, tous réussis. Un test automatique ne remplace pas un essai au banc.</p>
+<p>v41 : 741 tests automatiques, en 53 groupes, tous réussis. Un test automatique ne remplace pas un essai au banc.</p>
 
 <h2 id="signaler">Signaler un résultat</h2>
 <p>Vous avez essayé un autre ESC ou AM32 ? Ouvrez une « issue » sur <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues">GitHub</a>, avec le journal de débogage (bouton « Enregistrer le journal de débogage »).</p>
