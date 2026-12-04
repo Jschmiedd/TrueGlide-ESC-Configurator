@@ -28,6 +28,7 @@ import {
   selectTargets,
 } from '../../Containers/App/escsSlice';
 import { selectFeatures } from '../../Containers/App/mspSlice';
+import { localDate } from '../../utils/LocalDate';
 
 import './style.scss';
 
@@ -72,16 +73,6 @@ function WarningWrapper() {
       </div>
     </>
   );
-}
-
-// TrueGlide (v38): the date of an offline file in local time, as on the watch
-function localDate(isoDate) {
-  const date = new Date(isoDate);
-  if(Number.isNaN(date.getTime())) {
-    return isoDate;
-  }
-
-  return date.toLocaleString();
 }
 
 function MainContent({

@@ -39,6 +39,7 @@ import {
   keepDrone,
   listDrones,
 } from '../../utils/KeptDrones';
+import { localDate } from '../../utils/LocalDate';
 import {
   disableLowVoltageCut,
   getLowVoltageText,
@@ -1127,7 +1128,7 @@ class App extends Component {
     if(lines.length > 0) {
       lines.unshift(...notes);
       if(backup.editedOffline) {
-        lines.unshift(this.translate('restorePreviewEditedOffline', { date: backup.editedDate }));
+        lines.unshift(this.translate('restorePreviewEditedOffline', { date: localDate(backup.editedDate) }));
       }
 
       let text = this.translate('confirmRestorePreview', { changes: lines.join('\n') });

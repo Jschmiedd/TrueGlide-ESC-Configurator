@@ -2636,7 +2636,8 @@ describe('App with a settings file offline', () => {
     window.confirm = confirm;
     await app.handleRestoreSettings(JSON.stringify(backup));
 
-    expect(confirm.mock.calls[0][0]).toMatch(/restorePreviewEditedOffline 2026-11-21T10:00:00.000Z/);
+    expect(confirm.mock.calls[0][0]).toContain(`restorePreviewEditedOffline ${new Date('2026-11-21T10:00:00.000Z').toLocaleString()}`);
+    expect(confirm.mock.calls[0][0]).not.toContain('2026-11-21T10:00:00.000Z');
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
     delete window.confirm;
   });
