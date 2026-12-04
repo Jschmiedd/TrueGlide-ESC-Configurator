@@ -40,6 +40,7 @@ function Buttonbar({
   onOfflineSave,
   onRestoreBeforeFlash,
   onRestoreSettings,
+  onKeepOffline,
   onSaveEscSettings,
 }) {
   const { t } = useTranslation('common');
@@ -154,6 +155,13 @@ function Buttonbar({
             text={t('escButtonSaveSettings')}
           />}
 
+        {onKeepOffline && !offline &&
+          <GenericButton
+            disabled={!canWrite}
+            onClick={onKeepOffline}
+            text={t('escButtonKeepOffline')}
+          />}
+
         {onRestoreBeforeFlash && beforeFlash &&
           <GenericButton
             disabled={!canWrite}
@@ -196,6 +204,7 @@ function Buttonbar({
 }
 
 Buttonbar.defaultProps = {
+  onKeepOffline: null,
   onOfflineSave: null,
   onRestoreBeforeFlash: null,
   onRestoreSettings: null,
@@ -203,6 +212,7 @@ Buttonbar.defaultProps = {
 };
 
 Buttonbar.propTypes = {
+  onKeepOffline: PropTypes.func,
   onOfflineSave: PropTypes.func,
   onReadSetup: PropTypes.func.isRequired,
   onResetDefaults: PropTypes.func.isRequired,

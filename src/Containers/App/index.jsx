@@ -33,6 +33,13 @@ import {
 } from '../../utils/SettingsBackup';
 import { getDetectedCells } from '../../utils/Battery';
 import {
+  MAX_DRONES,
+  droneLabel,
+  findDrone,
+  keepDrone,
+  listDrones,
+} from '../../utils/KeptDrones';
+import {
   disableLowVoltageCut,
   getLowVoltageText,
 } from '../../utils/LowVoltage';
@@ -436,6 +443,22 @@ class App extends Component {
       }
       this.addLogMessage('mspUid', { id: uidHex });
 
+      // TrueGlide (v38): which drone these ESCs belong to, for « Keep these ESCs offline »
+      let craftName = '';
+      try {
+        const name = await this.serial.getCraftName();
+        if(name && name.craftName) {
+          craftName = name.craftName;
+        }
+      } catch(e) {
+        // No name: the flight controller names the drone
+      }
+      this.fcIdentity = {
+        uid: String(uidHex),
+        name: craftName,
+        board: boardInfo.boardName || boardInfo.targetName || boardInfo.boardIdentifier,
+      };
+
       let motorData = await this.serial.getMotorData();
       motorData = motorData.filter((motor) => motor > 0);
 
@@ -603,7 +626,61 @@ class App extends Component {
    * Shows the ESCs of a settings file, with no port open. Nothing can be
    * written from there: the file is loaded later on the real ESCs.
    */
-  handleOpenOffline = (text, fileName) => {
+  /**
+   * Keeps the ESCs read in this browser, under the name of the drone
+   * (TrueGlide v38). Nothing is written to the ESCs.
+   */
+  handleKeepOffline = () => {
+    if(this.isOffline()) {
+      return;
+    }
+
+    const {
+      batteryBeforeRead,
+      individual,
+    } = store.getState().escs;
+    if(individual.length === 0 || !this.fcIdentity) {
+      return;
+    }
+
+    const backup = buildBackup(individual.map(this.getEscInEscs), new Date(), getDetectedCells(batteryBeforeRead));
+    if(backup.escs.length === 0) {
+      return;
+    }
+
+    const drone = {
+      ...this.fcIdentity,
+      backup,
+    };
+    const label = droneLabel(drone);
+    if(!findDrone(drone.uid) && listDrones().length >= MAX_DRONES) {
+      this.addLogMessage('droneKeptFull', { max: MAX_DRONES });
+      return;
+    }
+
+    if(!keepDrone(drone)) {
+      this.addLogMessage('droneKeptFailed');
+      return;
+    }
+
+    this.addLogMessage('droneKept', { drone: label });
+  };
+
+  /**
+   * Opens offline the ESCs of a drone kept in this browser.
+   *
+   * @param {string} uid
+   */
+  handleOpenKeptDrone = (uid) => {
+    const drone = findDrone(uid);
+    if(!drone) {
+      return;
+    }
+
+    this.handleOpenOffline(JSON.stringify(drone.backup), droneLabel(drone), drone);
+  };
+
+  handleOpenOffline = (text, fileName, keptDrone = null) => {
     const {
       serial,
       state,
@@ -636,13 +713,18 @@ class App extends Component {
     });
 
     this.offlineFile = backup;
+    this.keptDrone = keptDrone;
     store.dispatch(setIndividual(individual));
     store.dispatch(setMaster(getMasterSettings(individual)));
-    store.dispatch(setOffline({
+    const offline = {
       fileName,
       date: backup.date,
       count: getBackupCount(backup),
-    }));
+    };
+    if(keptDrone) {
+      offline.drone = fileName;
+    }
+    store.dispatch(setOffline(offline));
     store.dispatch(setFourWay(true));
     store.dispatch(setOpen(true));
     this.offlineSavedSettings = this.getScreenSettings();
@@ -723,6 +805,18 @@ class App extends Component {
     }
 
     const fileName = backupFileName(now, cells).replace('.json', '_hors-ligne.json');
+    if(this.keptDrone) {
+      this.keptDrone = {
+        ...this.keptDrone,
+        backup,
+      };
+      if(keepDrone(this.keptDrone)) {
+        this.addLogMessage('droneKept', { drone: droneLabel(this.keptDrone) });
+      } else {
+        this.addLogMessage('droneKeptFailed');
+      }
+    }
+
     if(downloadBackup(backup, fileName)) {
       this.offlineSavedSettings = this.getScreenSettings();
       this.addLogMessage('offlineSaved', { fileName });
@@ -1870,9 +1964,11 @@ class App extends Component {
         onEscsRestoreSettings={this.handleRestoreSettings}
         onEscsWriteDefaults={this.handleResetDefaultls}
         onEscsWriteSettings={this.handleWriteSettings}
+        onKeepOffline={this.handleKeepOffline}
         onMelodyWrite={this.handleMelodyWrite}
         onOfflineOpen={this.handleOpenOffline}
         onOfflineSave={this.handleSaveOffline}
+        onOpenKeptDrone={this.handleOpenKeptDrone}
         onSaveEscSettings={this.handleSaveEscSettings}
         onSerialConnect={this.handleConnect}
         onSerialDisconnect={this.handleDisconnect}

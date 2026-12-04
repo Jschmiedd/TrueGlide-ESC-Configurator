@@ -268,10 +268,54 @@
       width: 100%;
     }
   }
+
+  // TrueGlide (v38): the drones kept in this browser
+  .tg-drones {
+    grid-column: span 2;
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    li {
+      border-top: 1px solid var(--color-neutral-200, #ddd);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      padding: 6px 0;
+    }
+
+    .tg-drones-count {
+      font-weight: bold;
+    }
+
+    .tg-drone-line {
+      opacity: 0.75;
+      width: 100%;
+    }
+
+    .tg-drone-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+
+      button {
+        padding: 2px 10px;
+        width: auto;
+      }
+    }
+
+    .tg-drone-remove {
+      color: var(--color-red, #a00);
+    }
+  }
 }
 
 @media (max-width: 700px) {
-  .content_trueglide .tg-feature.with-photo {
+  .content_trueglide .tg-feature.with-photo,
+  .content_trueglide .tg-drones {
     grid-column: auto;
   }
 }

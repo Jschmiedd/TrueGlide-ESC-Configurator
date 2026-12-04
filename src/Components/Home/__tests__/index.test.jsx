@@ -63,6 +63,36 @@ describe('Home', () => {
     expect(screen.getByRole('link', { name: 'signalement sur GitHub' })).toHaveAttribute('target', '_blank');
   });
 
+  it('should list the kept drones, open one and remove one', async () => {
+    const { keepDrone } = require('../../../utils/KeptDrones');
+    localStorage.clear();
+    keepDrone({
+      uid: 'abc',
+      name: 'Mini',
+      board: 'SPEEDYBEEF405MINI',
+      backup: {
+        date: '2026-12-04T10:50:00.000Z',
+        cells: 4,
+        escs: [{
+          index: 0,
+          firmwareName: 'Bluejay',
+          settings: {},
+        }],
+      },
+    });
+    const onOpenKeptDrone = jest.fn();
+    render(<Home onOpenKeptDrone={onOpenKeptDrone} />, { wrapper: storeRef.wrapper });
+
+    expect(screen.getByText('Mini (SPEEDYBEEF405MINI)')).toBeInTheDocument();
+    userEvent.click(screen.getByText('homeTgDronesOpen'));
+    expect(onOpenKeptDrone).toHaveBeenCalledWith('abc');
+
+    window.confirm = jest.fn(() => true);
+    userEvent.click(screen.getByText('homeTgDronesRemove'));
+    expect(await screen.findByText('homeTgDronesEmpty')).toBeInTheDocument();
+    delete window.confirm;
+  });
+
   it('should render home screen', async () => {
     const onChangePort = jest.fn();
     const onConnect = jest.fn();

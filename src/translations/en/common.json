@@ -283,5 +283,16 @@
   "homeTgFirmwareHeader": "Recognised firmwares",
   "homeTgFirmwareText": "Bluejay 0.21, TGlide_8 (shown as \"TGlide_8 0.1 (Bluejay 0.21.0)\"), AM32 up to 2.22, BLHeli_S; BLHeli_32 is recognised and guided to AM32. Common settings stay right between ESCs of different versions.",
   "homeTgPhotoOffline": "Offline mode: a settings file of 4 ESCs opened with no USB",
-  "homeTgPhoto3d": "Motor direction in 3D mode"
+  "homeTgPhoto3d": "Motor direction in 3D mode",
+  "escButtonKeepOffline": "Keep these ESCs offline",
+  "offlineBannerDrone": "Offline: {{drone}}, {{count}} ESCs read on {{date}}. Nothing is written to an ESC. \"Save the file\" also keeps the changes in this browser. To write later: Disconnect (offline), connect the ESCs, read them, then \"Load saved settings\" with the saved file.",
+  "homeTgDronesHeader": "Set up offline",
+  "homeTgDronesHelp": "After \"Read Settings\", \"Keep these ESCs offline\" keeps them in this browser, with the drone name read from the flight controller. Then, without USB: \"Open\". Nothing is ever written to an ESC in this mode.",
+  "homeTgDronesKept": "ESCs kept in this browser: {{count}} of {{max}}.",
+  "homeTgDronesEmpty": "No drone kept yet.",
+  "homeTgDronesLine": "{{count}} ESCs {{firmware}} · read on {{date}}",
+  "homeTgDronesOpen": "Open",
+  "homeTgDronesSave": "Save the file",
+  "homeTgDronesRemove": "Remove",
+  "confirmRemoveDrone": "Remove {{drone}} from this browser? Its settings will no longer be kept here. Files already saved do not change."
 }

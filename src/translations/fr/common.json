@@ -285,5 +285,16 @@
   "homeTgFirmwareHeader": "Firmwares reconnus",
   "homeTgFirmwareText": "Bluejay 0.21, TGlide_8 (affiché « TGlide_8 0.1 (Bluejay 0.21.0) »), AM32 jusqu'à 2.22, BLHeli_S ; BLHeli_32 est reconnu et guidé vers AM32. Les réglages communs restent justes entre ESC de versions différentes.",
   "homeTgPhotoOffline": "Mode hors ligne : un fichier de réglages de 4 ESC ouvert sans USB",
-  "homeTgPhoto3d": "Direction des moteurs en mode 3D"
+  "homeTgPhoto3d": "Direction des moteurs en mode 3D",
+  "escButtonKeepOffline": "Garder ces ESC hors ligne",
+  "offlineBannerDrone": "Hors ligne : {{drone}}, {{count}} ESC lus le {{date}}. Aucune écriture vers un ESC. « Enregistrer le fichier » garde aussi les changements dans ce navigateur. Pour écrire plus tard : Déconnexion (hors ligne), connectez les ESC, lisez-les, puis « Recharger des réglages sauvegardés » avec le fichier enregistré.",
+  "homeTgDronesHeader": "Régler hors ligne",
+  "homeTgDronesHelp": "Après « Lire les paramètres », « Garder ces ESC hors ligne » les garde dans ce navigateur, avec le nom du drone lu sur la carte. Ensuite, sans USB : « Ouvrir ». Rien n'est jamais écrit dans un ESC dans ce mode.",
+  "homeTgDronesKept": "ESC gardés dans ce navigateur : {{count}} sur {{max}}.",
+  "homeTgDronesEmpty": "Aucun drone gardé pour l'instant.",
+  "homeTgDronesLine": "{{count}} ESC {{firmware}} · lus le {{date}}",
+  "homeTgDronesOpen": "Ouvrir",
+  "homeTgDronesSave": "Enregistrer le fichier",
+  "homeTgDronesRemove": "Supprimer",
+  "confirmRemoveDrone": "Supprimer {{drone}} de ce navigateur ? Ses réglages ne seront plus gardés ici. Les fichiers déjà enregistrés ne changent pas."
 }

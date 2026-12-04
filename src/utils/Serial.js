@@ -235,6 +235,8 @@ class Serial {
   getMotorData = () => this.msp.getMotorData();
   getStatus = () => this.msp.getStatus();
   getUid = () => this.msp.getUid();
+
+  getCraftName = () => this.msp.getCraftName();
   spinAllMotors = (speed) => this.msp.spinAllMotors(speed);
   spinMotor = (index, speed) => this.msp.spinMotor(index, speed);
   setMotorStopValue = (speed) => this.msp.setMotorStopValue(speed);

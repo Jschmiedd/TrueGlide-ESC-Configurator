@@ -1575,6 +1575,45 @@ describe('App connection with a slow flight controller', () => {
     store.dispatch(setMspFeatures({}));
   });
 
+  it('should note which drone the ESCs belong to (v38)', async() => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.serial = makeSerial(async() => ({ apiVersion: '1.46.0' }), async() => true);
+    app.serial.getBoardInfo = jest.fn(async() => ({
+      boardIdentifier: 'S4MN',
+      targetName: 'STM32F405',
+      boardName: 'SPEEDYBEEF405MINI',
+    }));
+    app.serial.getCraftName = jest.fn(async() => ({ craftName: 'Mini' }));
+
+    await app.handleConnect({ preventDefault: () => {} });
+
+    expect(app.fcIdentity).toEqual({
+      uid: '012',
+      name: 'Mini',
+      board: 'SPEEDYBEEF405MINI',
+    });
+  });
+
+  it('should name the drone by its flight controller when it has no name (v38)', async() => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.serial = makeSerial(async() => ({ apiVersion: '1.46.0' }), async() => true);
+    app.serial.getCraftName = jest.fn(async() => {
+      throw new Error('Timed out after 1000ms');
+    });
+
+    await app.handleConnect({ preventDefault: () => {} });
+
+    expect(app.fcIdentity).toEqual({
+      uid: '012',
+      name: '',
+      board: 'S7X2',
+    });
+  });
+
   it('should forget the settings from before a flash on a new connection', async() => {
     const { App: AppClass } = require('../');
     const { setBeforeFlash } = require('../escsSlice');
@@ -2223,6 +2262,124 @@ describe('App with a settings file offline', () => {
     expect(store.getState().serial.offline).toBeNull();
     expect(store.getState().serial.open).toBeFalsy();
     expect(store.getState().escs.individual).toEqual([]);
+  });
+
+  describe('drones kept in this browser (v38)', () => {
+    const fcIdentity = {
+      uid: 'abc123',
+      name: "Drone d'essai",
+      board: 'SPEEDYBEEF405MINI',
+    };
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    it('should keep the ESCs read under the name of the drone, writing nothing', () => {
+      const { App: AppClass } = require('../');
+      const { setIndividual } = require('../escsSlice');
+      const { listDrones } = require('../../../utils/KeptDrones');
+      const app = new AppClass();
+      app.addLogMessage = jest.fn();
+      app.serial = serialSpy();
+      app.fcIdentity = fcIdentity;
+      store.dispatch(setIndividual([bluejay(0, 40), bluejay(1, 60)]));
+
+      app.handleKeepOffline();
+
+      const [drone] = listDrones();
+      expect(drone).toEqual(expect.objectContaining(fcIdentity));
+      expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([40, 60]);
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKept', { drone: "Drone d'essai (SPEEDYBEEF405MINI)" });
+      expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
+      store.dispatch(setIndividual([]));
+    });
+
+    it('should refuse to keep an eleventh drone', () => {
+      const { App: AppClass } = require('../');
+      const { setIndividual } = require('../escsSlice');
+      const { buildBackup } = require('../../../utils/SettingsBackup');
+      const {
+        MAX_DRONES, keepDrone, listDrones,
+      } = require('../../../utils/KeptDrones');
+      for(let i = 0; i < MAX_DRONES; i += 1) {
+        keepDrone({
+          uid: `other${i}`,
+          name: '',
+          board: 'X',
+          backup: buildBackup([bluejay(0, 40)]),
+        });
+      }
+      const app = new AppClass();
+      app.addLogMessage = jest.fn();
+      app.fcIdentity = fcIdentity;
+      store.dispatch(setIndividual([bluejay(0, 40)]));
+
+      app.handleKeepOffline();
+
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptFull', { max: MAX_DRONES });
+      expect(listDrones().find((drone) => drone.uid === fcIdentity.uid)).toBeUndefined();
+      store.dispatch(setIndividual([]));
+    });
+
+    it('should say when the browser cannot keep the ESCs', () => {
+      const { App: AppClass } = require('../');
+      const { setIndividual } = require('../escsSlice');
+      const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      const app = new AppClass();
+      app.addLogMessage = jest.fn();
+      app.fcIdentity = fcIdentity;
+      store.dispatch(setIndividual([bluejay(0, 40)]));
+
+      app.handleKeepOffline();
+
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptFailed');
+      setItem.mockRestore();
+      store.dispatch(setIndividual([]));
+    });
+
+    it('should open a kept drone offline, and keep the changes saved there', () => {
+      const { App: AppClass } = require('../');
+      const { setMaster } = require('../escsSlice');
+      const { buildBackup } = require('../../../utils/SettingsBackup');
+      const {
+        findDrone, keepDrone,
+      } = require('../../../utils/KeptDrones');
+      keepDrone({
+        ...fcIdentity,
+        backup: buildBackup([bluejay(0, 40), bluejay(1, 40)], new Date('2026-12-04T10:50:00Z')),
+      });
+      const app = new AppClass();
+      app.addLogMessage = jest.fn();
+      const RealBlob = global.Blob;
+      global.Blob = class {};
+      const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      app.handleOpenKeptDrone(fcIdentity.uid);
+
+      expect(store.getState().serial.offline).toEqual(expect.objectContaining({
+        drone: "Drone d'essai (SPEEDYBEEF405MINI)",
+        count: 2,
+      }));
+
+      store.dispatch(setMaster({
+        ...store.getState().escs.master,
+        BEEP_STRENGTH: 70,
+      }));
+      app.handleSaveOffline();
+
+      const kept = findDrone(fcIdentity.uid).backup;
+      expect(kept.editedOffline).toBeTruthy();
+      expect(kept.date).toEqual('2026-12-04T10:50:00.000Z');
+      expect(kept.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
+
+      app.handleCloseOffline();
+      expect(store.getState().serial.offline).toBeNull();
+      click.mockRestore();
+      global.Blob = RealBlob;
+    });
   });
 
   it('should save the settings changed offline to a file marked as edited offline', () => {

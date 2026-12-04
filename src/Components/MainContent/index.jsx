@@ -79,7 +79,9 @@ function MainContent({
   progress,
   onReadEscs,
   onResetDefaultls,
+  onKeepOffline,
   onOfflineSave,
+  onOpenKeptDrone,
   onRestoreBeforeFlash,
   onRestoreSettings,
   onSaveEscSettings,
@@ -155,7 +157,7 @@ function MainContent({
   if (!open) {
     return (
       <>
-        <Home />
+        <Home onOpenKeptDrone={onOpenKeptDrone} />
 
         <Changelog />
       </>
@@ -238,11 +240,19 @@ function MainContent({
                 className="note warning offline-banner"
                 data-testid="offline-banner"
               >
-                {t('offlineBanner', {
-                  fileName: offline.fileName,
-                  date: offline.date,
-                  count: offline.count,
-                })}
+                {offline.drone &&
+                  t('offlineBannerDrone', {
+                    drone: offline.drone,
+                    date: offline.date,
+                    count: offline.count,
+                  })}
+
+                {!offline.drone &&
+                  t('offlineBanner', {
+                    fileName: offline.fileName,
+                    date: offline.date,
+                    count: offline.count,
+                  })}
               </div>}
 
             <WarningWrapper />
@@ -255,6 +265,7 @@ function MainContent({
       </div>
 
       <Buttonbar
+        onKeepOffline={onKeepOffline}
         onOfflineSave={onOfflineSave}
         onReadSetup={onReadEscs}
         onResetDefaults={onResetDefaultls}
@@ -270,7 +281,9 @@ function MainContent({
 
 MainContent.defaultProps = {
   getBatteryState: undefined,
+  onKeepOffline: null,
   onOfflineSave: null,
+  onOpenKeptDrone: null,
   onRestoreBeforeFlash: null,
   onRestoreSettings: null,
   onSaveEscSettings: null,
@@ -281,8 +294,10 @@ MainContent.propTypes = {
   onAllMotorSpeed: PropTypes.func.isRequired,
   onFirmwareDump: PropTypes.func.isRequired,
   onFlashUrl: PropTypes.func.isRequired,
+  onKeepOffline: PropTypes.func,
   onLocalSubmit: PropTypes.func.isRequired,
   onOfflineSave: PropTypes.func,
+  onOpenKeptDrone: PropTypes.func,
   onReadEscs: PropTypes.func.isRequired,
   onResetDefaultls: PropTypes.func.isRequired,
   onRestoreBeforeFlash: PropTypes.func,

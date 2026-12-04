@@ -435,6 +435,49 @@ describe('Msp', () => {
     });
   });
 
+  it('should read the target and board names in MSP_BOARD_INFO', () => {
+    const text = (value) => [value.length, ...[...value].map((c) => c.charCodeAt(0))];
+    const messageArray = new Uint8Array([
+      83, 52, 77, 78,
+      0, 0,
+      0,
+      1,
+      ...text('STM32F405'),
+      ...text('SPEEDYBEEF405MINI'),
+      ...text('SPBE'),
+    ]);
+    const result = msp.processData(MSP.MSP_BOARD_INFO, messageArray.buffer, messageArray.length);
+
+    expect(result).toMatchObject({
+      boardIdentifier: 'S4MN',
+      targetName: 'STM32F405',
+      boardName: 'SPEEDYBEEF405MINI',
+    });
+  });
+
+  it('should not read past a truncated MSP_BOARD_INFO', () => {
+    const messageArray = new Uint8Array([
+      83, 52, 77, 78,
+      0, 0,
+      0,
+      1,
+      20, 65, 66,
+    ]);
+    const result = msp.processData(MSP.MSP_BOARD_INFO, messageArray.buffer, messageArray.length);
+
+    expect(result).toMatchObject({
+      targetName: 'AB',
+      boardName: '',
+    });
+  });
+
+  it('should process MSP_NAME command', () => {
+    const messageArray = new Uint8Array([...' Mini '].map((c) => c.charCodeAt(0)));
+    const result = msp.processData(MSP.MSP_NAME, messageArray.buffer, messageArray.length);
+
+    expect(result).toEqual({ craftName: 'Mini' });
+  });
+
   it('should process MSP_FEATURE_CONFIG command', () => {
     const messageArray = new Uint8Array([
       1, 0, 0, 0,

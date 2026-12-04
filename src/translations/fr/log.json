@@ -108,5 +108,8 @@
   "settingsBackupSavedDefaults": "Réglages des ESC sauvegardés avant de restaurer les paramètres d'usine : fichier {{fileName}} (dans les téléchargements)",
   "writeSettingsOtherVersion": "ESC {{index}} : autre version de firmware que le premier ESC, ses réglages communs ne sont pas changés (flashez les ESC à la même version pour les régler ensemble)",
   "batteryCellsProposal": "Batterie {{cells}}S détectée : rechargez vos réglages ESC {{cells}}S si besoin (« Recharger des réglages sauvegardés »), rien n'est chargé automatiquement",
-  "settingsRestoreCells": "{{text}}"
+  "settingsRestoreCells": "{{text}}",
+  "droneKept": "{{drone}} : réglages des ESC gardés dans ce navigateur (rien n'est écrit dans les ESC)",
+  "droneKeptFull": "{{max}} drones sont déjà gardés : en supprimer un sur la page d'accueil (« Régler hors ligne »), puis recommencer",
+  "droneKeptFailed": "Les réglages n'ont pas pu être gardés dans ce navigateur (fenêtre privée ou mémoire pleine ?) : utilisez « Enregistrer les réglages des ESC »"
 }

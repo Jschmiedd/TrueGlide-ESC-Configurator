@@ -39,9 +39,11 @@ function App({
   onEscsRestoreSettings,
   onEscsWriteDefaults,
   onEscsWriteSettings,
+  onKeepOffline,
   onMelodyWrite,
   onOfflineOpen,
   onOfflineSave,
+  onOpenKeptDrone,
   onSaveEscSettings,
   onSerialConnect,
   onSerialDisconnect,
@@ -132,8 +134,10 @@ function App({
           onAllMotorSpeed={onAllMotorSpeed}
           onFirmwareDump={onEscDump}
           onFlashUrl={onEscsFlashUrl}
+          onKeepOffline={onKeepOffline}
           onLocalSubmit={onEscsFlashFile}
           onOfflineSave={onOfflineSave}
+          onOpenKeptDrone={onOpenKeptDrone}
           onReadEscs={onEscsRead}
           onResetDefaultls={onEscsWriteDefaults}
           onRestoreBeforeFlash={onEscsRestoreBeforeFlash}
@@ -162,8 +166,10 @@ App.defaultProps = {
   getUtilization: null,
   onEscsRestoreBeforeFlash: null,
   onEscsRestoreSettings: null,
+  onKeepOffline: null,
   onOfflineOpen: null,
   onOfflineSave: null,
+  onOpenKeptDrone: null,
   onSaveEscSettings: null,
 };
 
@@ -179,9 +185,11 @@ App.propTypes = {
   onEscsRestoreSettings: PropTypes.func,
   onEscsWriteDefaults: PropTypes.func.isRequired,
   onEscsWriteSettings: PropTypes.func.isRequired,
+  onKeepOffline: PropTypes.func,
   onMelodyWrite: PropTypes.func.isRequired,
   onOfflineOpen: PropTypes.func,
   onOfflineSave: PropTypes.func,
+  onOpenKeptDrone: PropTypes.func,
   onSaveEscSettings: PropTypes.func,
   onSerialConnect: PropTypes.func.isRequired,
   onSerialDisconnect: PropTypes.func.isRequired,

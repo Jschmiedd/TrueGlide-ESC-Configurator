@@ -16,6 +16,7 @@ const MSP = {
   MSP_FC_VERSION: 3,
   MSP_BOARD_INFO: 4,
   MSP_BUILD_INFO: 5,
+  MSP_NAME: 10,
 
   MSP_FEATURE_CONFIG: 36,
   MSP_MOTOR_3D_CONFIG: 124,
@@ -542,7 +543,30 @@ class Msp {
             offset,
             1
           );
-          // Offset += 2; // ???
+
+          // TrueGlide (v38): target name, then board name, each after its length
+          const readText = (start) => {
+            if(start >= messageLength) {
+              return {
+                text: '',
+                end: messageLength,
+              };
+            }
+
+            const end = Math.min(start + 1 + data.getUint8(start), messageLength);
+            let text = '';
+            for(let i = start + 1; i < end; i += 1) {
+              text += String.fromCharCode(data.getUint8(i));
+            }
+
+            return {
+              text,
+              end,
+            };
+          };
+          const target = readText(offset + 4);
+          config.targetName = target.text;
+          config.boardName = readText(target.end).text;
 
           return config;
         }
@@ -587,6 +611,16 @@ class Msp {
         case MSP.MSP_SET_MOTOR: {
           // Motor speeds updated
         } break;
+
+        case MSP.MSP_NAME: {
+          let name = '';
+          for(let i = 0; i < messageLength; i += 1) {
+            name += String.fromCharCode(data.getUint8(i));
+          }
+          config.craftName = name.trim();
+
+          return config;
+        }
 
         default: {
           console.debug('Unknown command detected:', command);
@@ -772,6 +806,15 @@ class Msp {
    */
   getBoardInfo() {
     return this.send(MSP.MSP_BOARD_INFO);
+  }
+
+  /**
+   * Get the name of the drone (craft name)
+   *
+   * @returns {Promise<object>}
+   */
+  getCraftName() {
+    return this.send(MSP.MSP_NAME);
   }
 
   /**

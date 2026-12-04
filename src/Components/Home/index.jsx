@@ -6,11 +6,22 @@ import React, {
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
+import PropTypes from 'prop-types';
 
 import {
   dummy as melodyEditorDummy,
   show as showMelodyEditor,
 } from '../MelodyEditor/melodiesSlice';
+import {
+  MAX_DRONES,
+  droneLabel,
+  listDrones,
+  removeDrone,
+} from '../../utils/KeptDrones';
+import {
+  backupFileName,
+  downloadBackup,
+} from '../../utils/SettingsBackup';
 
 import bluejay from './images/bluejay_logo.png';
 import photoOffline from './images/trueglide_hors_ligne.webp';
@@ -341,7 +352,145 @@ const TRUEGLIDE_FEATURES = [
   { key: 'Firmware' },
 ];
 
-function HomeTrueGlide() {
+// TrueGlide (v38): a drone whose ESCs are kept in this browser
+function KeptDrone({
+  drone,
+  onOpenKeptDrone,
+  onRemoved,
+}) {
+  const { t } = useTranslation('common');
+  const label = droneLabel(drone);
+  const firmware = [...new Set(drone.backup.escs.map((esc) => esc.firmwareName))].join(', ');
+  let cells = '';
+  if(drone.backup.cells) {
+    cells = ` · ${drone.backup.cells}S`;
+  }
+
+  const handleOpen = useCallback(() => {
+    onOpenKeptDrone(drone.uid);
+  }, [drone, onOpenKeptDrone]);
+
+  const handleSave = useCallback(() => {
+    downloadBackup(drone.backup, backupFileName(new Date(drone.date), drone.backup.cells));
+  }, [drone]);
+
+  const handleRemove = useCallback(() => {
+    if(window.confirm(t('confirmRemoveDrone', { drone: label }))) {
+      removeDrone(drone.uid);
+      onRemoved();
+    }
+  }, [drone, label, onRemoved, t]);
+
+  return (
+    <li>
+      <strong>
+        {label}
+      </strong>
+
+      <span className="tg-drone-line">
+        {t('homeTgDronesLine', {
+          count: drone.backup.escs.length,
+          firmware,
+          date: new Date(drone.date).toLocaleString(),
+        })}
+
+        {cells}
+      </span>
+
+      <span className="tg-drone-buttons default-btn">
+        <button
+          onClick={handleOpen}
+          type="button"
+        >
+          {t('homeTgDronesOpen')}
+        </button>
+
+        <button
+          onClick={handleSave}
+          type="button"
+        >
+          {t('homeTgDronesSave')}
+        </button>
+
+        <button
+          className="tg-drone-remove"
+          onClick={handleRemove}
+          type="button"
+        >
+          {t('homeTgDronesRemove')}
+        </button>
+      </span>
+    </li>
+  );
+}
+KeptDrone.propTypes = {
+  drone: PropTypes.shape({
+    backup: PropTypes.shape({
+      cells: PropTypes.number,
+      escs: PropTypes.arrayOf(PropTypes.shape()).isRequired,
+    }).isRequired,
+    date: PropTypes.string.isRequired,
+    uid: PropTypes.string.isRequired,
+  }).isRequired,
+  onOpenKeptDrone: PropTypes.func.isRequired,
+  onRemoved: PropTypes.func.isRequired,
+};
+
+// TrueGlide (v38): the drones whose ESCs are kept in this browser, opened offline in one click
+function HomeKeptDrones({ onOpenKeptDrone }) {
+  const { t } = useTranslation('common');
+  const [drones, setDrones] = useState(listDrones);
+
+  const handleRemoved = useCallback(() => {
+    setDrones(listDrones());
+  }, []);
+
+  const lines = drones.map((drone) => (
+    <KeptDrone
+      drone={drone}
+      key={drone.uid}
+      onOpenKeptDrone={onOpenKeptDrone}
+      onRemoved={handleRemoved}
+    />
+  ));
+
+  return (
+    <article
+      className="tg-feature tg-drones"
+      data-testid="kept-drones"
+    >
+      <h3>
+        {t('homeTgDronesHeader')}
+      </h3>
+
+      <p>
+        {t('homeTgDronesHelp')}
+      </p>
+
+      {drones.length === 0 &&
+        <p>
+          {t('homeTgDronesEmpty')}
+        </p>}
+
+      {drones.length > 0 &&
+        <>
+          <p className="tg-drones-count">
+            {t('homeTgDronesKept', {
+              count: drones.length,
+              max: MAX_DRONES,
+            })}
+          </p>
+
+          <ul>
+            {lines}
+          </ul>
+        </>}
+    </article>
+  );
+}
+HomeKeptDrones.propTypes = { onOpenKeptDrone: PropTypes.func.isRequired };
+
+function HomeTrueGlide({ onOpenKeptDrone }) {
   const { t } = useTranslation('common');
 
   const cards = TRUEGLIDE_FEATURES.map((feature) => (
@@ -384,12 +533,17 @@ function HomeTrueGlide() {
 
       <div className="tg-features">
         {cards}
+
+        {onOpenKeptDrone &&
+          <HomeKeptDrones onOpenKeptDrone={onOpenKeptDrone} />}
       </div>
     </div>
   );
 }
+HomeTrueGlide.defaultProps = { onOpenKeptDrone: null };
+HomeTrueGlide.propTypes = { onOpenKeptDrone: PropTypes.func };
 
-function Home() {
+function Home({ onOpenKeptDrone }) {
   const { t } = useTranslation('common');
 
   return (
@@ -446,7 +600,7 @@ function Home() {
             </div>
           </div>
 
-          <HomeTrueGlide />
+          <HomeTrueGlide onOpenKeptDrone={onOpenKeptDrone} />
 
           <div className="content_mid">
             <HomeColumnLeft />
@@ -460,4 +614,7 @@ function Home() {
     </div>
   );
 }
+Home.defaultProps = { onOpenKeptDrone: null };
+Home.propTypes = { onOpenKeptDrone: PropTypes.func };
+
 export default Home;

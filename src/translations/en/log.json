@@ -108,5 +108,8 @@
   "settingsBackupSavedDefaults": "ESC settings saved before restoring the factory settings: file {{fileName}} (in your downloads)",
   "writeSettingsOtherVersion": "ESC {{index}}: other firmware version than the first ESC, its common settings are not changed (flash the ESCs to the same version to set them together)",
   "batteryCellsProposal": "{{cells}}S battery detected: load your {{cells}}S ESC settings if needed (\"Load saved settings\"), nothing is loaded automatically",
-  "settingsRestoreCells": "{{text}}"
+  "settingsRestoreCells": "{{text}}",
+  "droneKept": "{{drone}}: ESC settings kept in this browser (nothing is written to the ESCs)",
+  "droneKeptFull": "{{max}} drones are already kept: remove one on the home page (\"Set up offline\"), then try again",
+  "droneKeptFailed": "The settings could not be kept in this browser (private window or storage full?): use \"Save the ESC settings\""
 }
