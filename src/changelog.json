@@ -19,7 +19,8 @@
       "AM32 : un ESC dont l'octet de démarrage n'est pas 1 (flash interrompu) est affiché « FLASH FIRMWARE », rien n'y est écrit, il peut être reflashé ; avertissement avant de flasher un ESC dont le bootloader est plus ancien que v12",
       "Réglages communs : quand les ESC n'ont pas tous la même version de firmware, ceux du premier ESC sont affichés avec leurs vraies valeurs (plus de « ??? ») ; ils ne sont ni copiés ni écrits sur les ESC d'une autre version, qui gardent les leurs, et une note le signale",
       "Batterie : « Enregistrer les réglages des ESC » note le nombre de cellules lu avant la lecture des ESC (champ « cells », jamais quand il est douteux) et ajoute _3S, _4S… au nom du fichier ; après la lecture, une note propose de recharger les réglages de la batterie détectée, sans rien charger ; un fichier d'une autre batterie, ou rechargé avec une batterie inconnue ou douteuse, est signalé en tête de l'aperçu, sans bloquer. Les fichiers de la v35 se rechargent comme avant",
-      "Hors ligne : fermer un fichier dont les modifications ne sont pas enregistrées demande « Fermer quand même ? » ; Annuler garde le fichier ouvert. Une liste remise à sa valeur ne compte pas comme une modification"
+      "Hors ligne : fermer un fichier dont les modifications ne sont pas enregistrées demande « Fermer quand même ? » ; Annuler garde le fichier ouvert. Une liste remise à sa valeur ne compte pas comme une modification",
+      "Accueil : chaque lien s'ouvre dans un nouvel onglet, il marche aussi dans l'onglet ESC de TrueGlide Configurator (GitHub refusait de s'y afficher)"
     ]
   },
   {

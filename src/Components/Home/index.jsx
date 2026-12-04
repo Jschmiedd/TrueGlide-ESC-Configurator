@@ -38,11 +38,11 @@ function Install() {
     <div className={`install-wrapper ${showInstall ? 'active' : ''}`}>
       <div className="install">
         <div className="description">
-          <ReactMarkdown>
+          <ReactMarkdown linkTarget="_blank">
             {t('homeInstallLine1')}
           </ReactMarkdown>
 
-          <ReactMarkdown>
+          <ReactMarkdown linkTarget="_blank">
             {t('homeInstallLine2')}
           </ReactMarkdown>
         </div>
@@ -67,7 +67,10 @@ function HomeColumnLeft() {
     const line = `homeDisclaimerTextLine${index}`;
 
     return (
-      <ReactMarkdown key={line}>
+      <ReactMarkdown
+        key={line}
+        linkTarget="_blank"
+      >
         {t(line)}
       </ReactMarkdown>
     );
@@ -92,7 +95,7 @@ function HomeColumnLeft() {
           </h2>
 
           <div>
-            <ReactMarkdown>
+            <ReactMarkdown linkTarget="_blank">
               {t('homeAttributionText')}
             </ReactMarkdown>
           </div>
@@ -171,11 +174,11 @@ function HomeColumnCenter() {
 
           <section>
             <div>
-              <ReactMarkdown>
+              <ReactMarkdown linkTarget="_blank">
                 {t('blhelisTextLine1')}
               </ReactMarkdown>
 
-              <ReactMarkdown>
+              <ReactMarkdown linkTarget="_blank">
                 {t('blhelisTextLine2')}
               </ReactMarkdown>
             </div>
@@ -195,11 +198,11 @@ function HomeColumnCenter() {
 
             <div>
               <div>
-                <ReactMarkdown>
+                <ReactMarkdown linkTarget="_blank">
                   {t('bluejayTextLine1')}
                 </ReactMarkdown>
 
-                <ReactMarkdown>
+                <ReactMarkdown linkTarget="_blank">
                   {t('bluejayTextLine2')}
                 </ReactMarkdown>
               </div>
@@ -214,11 +217,11 @@ function HomeColumnCenter() {
               </div>
 
               <div>
-                <ReactMarkdown>
+                <ReactMarkdown linkTarget="_blank">
                   {t('bluejaySupportedHardwareLine1')}
                 </ReactMarkdown>
 
-                <ReactMarkdown>
+                <ReactMarkdown linkTarget="_blank">
                   {t('bluejaySupportedHardwareLine2')}
                 </ReactMarkdown>
               </div>
@@ -233,11 +236,11 @@ function HomeColumnCenter() {
 
           <section>
             <div>
-              <ReactMarkdown>
+              <ReactMarkdown linkTarget="_blank">
                 {t('blheli32ToAM32Line1')}
               </ReactMarkdown>
 
-              <ReactMarkdown>
+              <ReactMarkdown linkTarget="_blank">
                 {t('blheli32ToAM32Line2')}
               </ReactMarkdown>
             </div>
@@ -257,6 +260,7 @@ function HomeColumnRight() {
       <ReactMarkdown
         components={{ p: 'li' }}
         key={line}
+        linkTarget="_blank"
       >
         {t(line)}
       </ReactMarkdown>
@@ -271,7 +275,10 @@ function HomeColumnRight() {
             {t('homeContactHeader')}
           </h2>
 
-          <ReactMarkdown components={{ p: 'div' }}>
+          <ReactMarkdown
+            components={{ p: 'div' }}
+            linkTarget="_blank"
+          >
             {t('homeContactText')}
           </ReactMarkdown>
         </div>
@@ -282,7 +289,10 @@ function HomeColumnRight() {
           </h2>
 
           <div>
-            <ReactMarkdown components={{ p: 'div' }}>
+            <ReactMarkdown
+              components={{ p: 'div' }}
+              linkTarget="_blank"
+            >
               {t('homeContributionText')}
             </ReactMarkdown>
 
@@ -298,7 +308,10 @@ function HomeColumnRight() {
           </h3>
 
           <section>
-            <ReactMarkdown components={{ p: 'div' }}>
+            <ReactMarkdown
+              components={{ p: 'div' }}
+              linkTarget="_blank"
+            >
               {t('whatsNextText')}
             </ReactMarkdown>
           </section>
@@ -353,7 +366,7 @@ function HomeTrueGlide() {
           />
         </a>}
 
-      <ReactMarkdown>
+      <ReactMarkdown linkTarget="_blank">
         {t(`homeTg${feature.key}Text`)}
       </ReactMarkdown>
     </article>
@@ -392,7 +405,10 @@ function Home() {
                 align="center"
                 className="line-1"
               >
-                <ReactMarkdown components={{ p: 'span' }}>
+                <ReactMarkdown
+                  components={{ p: 'span' }}
+                  linkTarget="_blank"
+                >
                   {t('homeWelcome')}
                 </ReactMarkdown>
               </div>
@@ -401,19 +417,28 @@ function Home() {
 
               <div>
                 <div align="center">
-                  <ReactMarkdown components={{ p: 'div' }}>
+                  <ReactMarkdown
+                    components={{ p: 'div' }}
+                    linkTarget="_blank"
+                  >
                     {t('betaWarningLine1')}
                   </ReactMarkdown>
 
                   <br />
 
-                  <ReactMarkdown components={{ p: 'div' }}>
+                  <ReactMarkdown
+                    components={{ p: 'div' }}
+                    linkTarget="_blank"
+                  >
                     {t('betaWarningLine2')}
                   </ReactMarkdown>
                 </div>
 
                 <div align="center">
-                  <ReactMarkdown components={{ p: 'div' }}>
+                  <ReactMarkdown
+                    components={{ p: 'div' }}
+                    linkTarget="_blank"
+                  >
                     {t('findHelp')}
                   </ReactMarkdown>
                 </div>

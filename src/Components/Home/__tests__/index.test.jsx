@@ -11,7 +11,8 @@ import Home from '../';
 
 import melodiesReducer from '../../MelodyEditor/melodiesSlice';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+const mockTexts = {};
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => mockTexts[key] || key }) }));
 
 function setupTestStore() {
   const refObj = {};
@@ -52,6 +53,14 @@ describe('Home', () => {
     });
     expect(screen.getByAltText('homeTgPhotoOffline')).toBeInTheDocument();
     expect(screen.getByAltText('homeTgPhoto3d')).toBeInTheDocument();
+  });
+
+  it('should open the contact link in a new tab, so it also works inside TrueGlide Configurator', () => {
+    mockTexts.homeContactText = '[signalement sur GitHub](https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues/new)';
+    render(<Home />, { wrapper: storeRef.wrapper });
+    delete mockTexts.homeContactText;
+
+    expect(screen.getByRole('link', { name: 'signalement sur GitHub' })).toHaveAttribute('target', '_blank');
   });
 
   it('should render home screen', async () => {
