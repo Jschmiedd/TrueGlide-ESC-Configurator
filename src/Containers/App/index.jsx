@@ -714,6 +714,8 @@ class App extends Component {
 
     this.offlineFile = backup;
     this.keptDrone = keptDrone;
+    // No battery offline: the one measured before the last reading is not shown
+    store.dispatch(setBatteryBeforeRead(null));
     store.dispatch(setIndividual(individual));
     store.dispatch(setMaster(getMasterSettings(individual)));
     const offline = {

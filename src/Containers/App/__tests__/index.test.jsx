@@ -2357,8 +2357,17 @@ describe('App with a settings file offline', () => {
       global.Blob = class {};
       const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
+      const { setBatteryBeforeRead } = require('../escsSlice');
+      store.dispatch(setBatteryBeforeRead({
+        time: '15:38:50',
+        cellCount: 3,
+        voltage: 11.02,
+      }));
+
       app.handleOpenKeptDrone(fcIdentity.uid);
 
+      // No battery offline: the one of the last reading is not shown any more
+      expect(store.getState().escs.batteryBeforeRead).toBeNull();
       expect(store.getState().serial.offline).toEqual(expect.objectContaining({
         drone: "Drone d'essai (SPEEDYBEEF405MINI)",
         count: 2,

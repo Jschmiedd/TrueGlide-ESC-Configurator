@@ -74,6 +74,16 @@ function WarningWrapper() {
   );
 }
 
+// TrueGlide (v38): the date of an offline file in local time, as on the watch
+function localDate(isoDate) {
+  const date = new Date(isoDate);
+  if(Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+
+  return date.toLocaleString();
+}
+
 function MainContent({
   getBatteryState,
   progress,
@@ -243,14 +253,14 @@ function MainContent({
                 {offline.drone &&
                   t('offlineBannerDrone', {
                     drone: offline.drone,
-                    date: offline.date,
+                    date: localDate(offline.date),
                     count: offline.count,
                   })}
 
                 {!offline.drone &&
                   t('offlineBanner', {
                     fileName: offline.fileName,
-                    date: offline.date,
+                    date: localDate(offline.date),
                     count: offline.count,
                   })}
               </div>}

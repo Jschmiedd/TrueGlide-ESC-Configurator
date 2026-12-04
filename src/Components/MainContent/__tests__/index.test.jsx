@@ -30,7 +30,7 @@ import escsReducer, {
 import mspReducer, { set } from '../../../Containers/App/mspSlice';
 
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, params = {}) => [key, params.date].filter(Boolean).join(' ') }) }));
 
 let onWriteSetup;
 let onSettingsUpdate;
@@ -191,6 +191,36 @@ describe('MainContent', () => {
     expect(screen.getByText(/masterSpeed/i)).toBeInTheDocument();
 
     expect(screen.getByText(/escButtonFlashAll/i)).toBeInTheDocument();
+  });
+
+  it('should show the date of a drone kept offline in local time (v38)', () => {
+    storeRef.store.dispatch(setOpen(true));
+    storeRef.store.dispatch(setFourWay(true));
+    storeRef.store.dispatch(setOffline({
+      fileName: 'Mini (F4)',
+      drone: 'Mini (F4)',
+      date: '2026-12-04T14:40:06.419Z',
+      count: 4,
+    }));
+
+    render(
+      <MainContent
+        onAllMotorSpeed={jest.fn()}
+        onFirmwareDump={jest.fn()}
+        onFlashUrl={jest.fn()}
+        onLocalSubmit={jest.fn()}
+        onReadEscs={jest.fn()}
+        onResetDefaultls={jest.fn()}
+        onSingleMotorSpeed={jest.fn()}
+        onWriteSetup={jest.fn()}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    const banner = screen.getByTestId('offline-banner');
+    expect(banner).toHaveTextContent(`offlineBannerDrone ${new Date('2026-12-04T14:40:06.419Z').toLocaleString()}`);
+    expect(banner).not.toHaveTextContent('T14:40');
+    storeRef.store.dispatch(setOffline(null));
   });
 
   it('should say that a file is open offline, with no motor control', () => {

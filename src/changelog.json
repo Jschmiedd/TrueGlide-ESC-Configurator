@@ -21,7 +21,8 @@
       "Batterie : « Enregistrer les réglages des ESC » note le nombre de cellules lu avant la lecture des ESC (champ « cells », jamais quand il est douteux) et ajoute _3S, _4S… au nom du fichier ; après la lecture, une note propose de recharger les réglages de la batterie détectée, sans rien charger ; un fichier d'une autre batterie, ou rechargé avec une batterie inconnue ou douteuse, est signalé en tête de l'aperçu, sans bloquer. Les fichiers de la v35 se rechargent comme avant",
       "Hors ligne : fermer un fichier dont les modifications ne sont pas enregistrées demande « Fermer quand même ? » ; Annuler garde le fichier ouvert. Une liste remise à sa valeur ne compte pas comme une modification",
       "Accueil : chaque lien s'ouvre dans un nouvel onglet, il marche aussi dans l'onglet ESC de TrueGlide Configurator (GitHub refusait de s'y afficher)",
-      "Hors ligne : « Garder ces ESC hors ligne » garde les réglages lus dans ce navigateur, avec le nom du drone et la carte de vol lus sur la carte (10 drones au plus) ; « Régler hors ligne » sur la page d'accueil les ouvre sans USB, les enregistre dans un fichier ou les supprime ; « Enregistrer le fichier » hors ligne met aussi à jour le drone gardé"
+      "Hors ligne : « Garder ces ESC hors ligne » garde les réglages lus dans ce navigateur, avec le nom du drone et la carte de vol lus sur la carte (10 drones au plus) ; « Régler hors ligne » sur la page d'accueil les ouvre sans USB, les enregistre dans un fichier ou les supprime ; « Enregistrer le fichier » hors ligne met aussi à jour le drone gardé",
+      "Hors ligne : la date du bandeau est à l'heure locale ; la ligne « Batterie avant la lecture » de la dernière lecture n'est plus affichée hors ligne"
     ]
   },
   {
