@@ -106,8 +106,9 @@
 <div class="tableau"><table>
   <thead><tr><th>Date</th><th>Essai</th><th>Résultat</th></tr></thead>
   <tbody>
-    <tr><td class="date">31/10/2026<br>01/11/2026</td><td>Drone d'essai, SpeedyBee F405 Mini sous TRUEGLIDE, 4 ESC J-H-40 en Bluejay 0.19 : lecture, écriture, reflash Bluejay 0.19.2 avec reprise des réglages et du sens des moteurs, refus d'un mauvais layout, mélodies, test des moteurs (1300 µs au plus), onglet ESC de TRUEGLIDE CONFIGURATOR.</td><td><span class="ok">réussi</span>. Défaut trouvé et corrigé pendant l'essai : moteurs restés en marche en quittant l'onglet ESC ; refait ensuite, moteur arrêté. Mode 3D pas essayé.</td></tr>
+    <tr><td class="date">31/10/2026<br>01/11/2026</td><td>Drone d'essai, SpeedyBee F405 Mini sous TRUEGLIDE, 4 ESC J-H-40 en Bluejay 0.19 : lecture, écriture, reflash Bluejay 0.19.2 avec reprise des réglages et du sens des moteurs, refus d'un mauvais layout, mélodies, test des moteurs (1300 µs au plus), onglet ESC de TRUEGLIDE CONFIGURATOR.</td><td><span class="ok">réussi</span>. Défaut trouvé et corrigé pendant l'essai : moteurs restés en marche en quittant l'onglet ESC ; refait ensuite, moteur arrêté. Mode 3D pas essayé ce jour-là (voir 19/11).</td></tr>
     <tr><td class="date">10/11/2026</td><td>Banc d'essai, ESC J-H-40 dont une sortie est hors service : batterie débranchée pendant le flash d'un ESC, puis réparation.</td><td><span class="ok">réussi</span> : l'ESC se répare avec le logiciel. Défaut trouvé : le logiciel restait bloqué après la coupure. Corrigé (v23, v24 : abandon en moins de 60 s), vérifié au banc le jour même, puis accepté dans ESC Configurator.</td></tr>
+    <tr><td class="date">19/11/2026</td><td>Banc, sans hélices, v29 : test des moteurs en mode 3D (1350 à 1650 µs).</td><td><span class="ok">réussi</span> : moteur 1 dans les deux sens, arrêt au neutre (1500). Jamais essayé en vol.</td></tr>
     <tr><td class="date">19/11/2026</td><td>Drone d'essai, 4 ESC J-H-40 en Bluejay 0.19, v28 : changer un réglage commun avec des sens de moteurs différents.</td><td><span class="ok">réussi</span> : chaque ESC garde son sens.</td></tr>
     <tr><td class="date">23/11/2026</td><td>Drone d'essai, v36 sur /test/ : batterie 4S puis 3S détectée et fichier _4S proposé ; ESC 1 flashé en <b>TGlide_8 0.1</b> 48 kHz, ESC 2 à 4 en Bluejay 0.19 ; retour à l'état de départ.</td><td><span class="ok">réussi</span> : réglages communs sans « ??? », note sur les ESC d'une autre version, chaque ESC relu identique à ce qui a été écrit, 4 ESC revenus en Bluejay 0.19.</td></tr>
     <tr><td class="date">04/12/2026</td><td>v37, sans matériel : page d'accueil (textes, photos, liens, anglais) ; fermeture d'un fichier hors ligne modifié (« Fermer quand même ? »).</td><td><span class="ok">réussi</span>. Un lien corrigé pendant l'essai, vérifié ensuite.</td></tr>
@@ -121,7 +122,6 @@
 <ul>
   <li>AM32 : lecture, écriture et flash sur un vrai ESC.</li>
   <li>Retour de Bluejay vers BLHeli_S.</li>
-  <li>Mode 3D du test des moteurs.</li>
 </ul>
 
 <h2 id="tests-automatiques">Tests automatiques</h2>
