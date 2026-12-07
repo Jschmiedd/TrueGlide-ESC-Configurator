@@ -133,7 +133,7 @@
 <tr><td>« Les réglages actuels n'ont pas pu être sauvegardés dans un fichier : rien n'a été écrit »</td><td>Le téléchargement a échoué. Autorisez les téléchargements, puis recommencez.</td></tr>
 <tr><td>« ESC 1 : relu différent de ce qui a été écrit : … »</td><td>Une question propose : « Remettre les réglages sauvegardés juste avant l'écriture ? ». Répondez « OK » pour revenir en arrière, puis envoyez le journal à TalkTrueFPV.</td></tr>
 <tr><td>« ESC 1 : non relu après l'écriture, vérifiez-le avant de voler »</td><td>L'ESC n'a pas répondu à la relecture. Relancez « Lire les paramètres » et vérifiez ses réglages.</td></tr></table></div>
-<p>Un ESC dont le flash a raté (« **FLASH*FAILED** » ou « FLASH FIRMWARE ») ne reçoit jamais de fichier. À partir de la v35 (version d'essai), un ESC AM32 dont la forme des réglages n'est pas connue n'en reçoit pas non plus.</p>
+<p>Un ESC dont le flash a raté (« **FLASH*FAILED** » ou « FLASH FIRMWARE ») ne reçoit jamais de fichier. À partir de la v35, un ESC AM32 dont la forme des réglages n'est pas connue n'en reçoit pas non plus.</p>
 
 <h2 id="regles-sur-le-sens-des-moteurs">3. Règles sur le sens des moteurs</h2>
 <ul><li>Fichier enregistré avec « OK » (vérifié au banc) : il peut remettre le sens. La question sur le sens est quand même posée quand il change.</li>
@@ -144,7 +144,7 @@
 <h2 id="coupure-tension-basse">4. Coupure tension basse</h2>
 <p>Quel que soit le fichier, TrueGlide écrit toujours la coupure tension basse des ESC <b>désactivée</b> (AM32, ancien BLHeli). La question le montre sur une ligne à part, par exemple « ESC 1 · Coupure basse tension : 3.1V/c → Off (règle TrueGlide, pas le fichier : la carte de vol gère la batterie, l'ESC ne coupe jamais) ». C'est normal. La relecture en tient compte.</p>
 
-<h2 id="batterie-3s-ou-4s-a-partir-de-la-v36-version-d-e">5. Batterie 3S ou 4S (à partir de la v36, version d'essai)</h2>
+<h2 id="batterie-3s-ou-4s-a-partir-de-la-v36-version-d-e">5. Batterie 3S ou 4S (à partir de la v36)</h2>
 <p><b>Ce que ça fait :</b> le fichier note le nombre de cellules de la batterie vue juste avant la lecture des ESC. Le nom du fichier se termine par <code>_3S</code>, <code>_4S</code>… Utile si vous avez des réglages différents selon la batterie.</p>
 <ol><li>Brancher la batterie 4S <b>avant</b> l'USB (sinon le nombre de cellules peut être faux).</li>
 <li>« Connecter », « Lire les paramètres », puis « Enregistrer les réglages des ESC ». Le fichier s'appelle par exemple <code>trueglide-esc-reglages_2026-11-23_14-05-12_4S.json</code>.</li>

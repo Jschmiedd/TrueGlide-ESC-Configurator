@@ -132,7 +132,7 @@
 <p>La case « Autoriser un layout différent ? » n'apparaît qu'en mode avancé (Paramètres). Elle permet <b>seulement</b> un autre layout du même microcontrôleur. Le microcontrôleur n'est <b>jamais</b> forçable, et pour AM32 le type de microcontrôleur est toujours vérifié (avec certains chargeurs AM32, seulement sa famille : le journal le dit). Un mauvais layout peut détruire l'ESC ou le moteur au premier démarrage : ne cochez pas cette case pour « débloquer » un refus.</p>
 
 <h2 id="reglages-apres-le-flash">Réglages après le flash</h2><p>Entre deux versions du même firmware, les réglages compatibles sont repris (sens des moteurs, bips, balise…). Entre firmwares différents (BLHeli_S → Bluejay), seulement si « Migrer les paramètres entre les différents firmwares » est choisi. La coupure tension basse reste toujours désactivée.</p>
-<p>À partir de la v35 (version d'essai), un ESC AM32 dont la forme des réglages n'est pas connue est flashé, mais aucun réglage n'y est repris ni écrit : « ESC 1 : layout de réglages AM32 … non décrit, aucun réglage n'est migré ni écrit après le flash ».</p>
+<p>À partir de la v35, un ESC AM32 dont la forme des réglages n'est pas connue est flashé, mais aucun réglage n'y est repris ni écrit : « ESC 1 : layout de réglages AM32 … non décrit, aucun réglage n'est migré ni écrit après le flash ».</p>
 
 <h2 id="bluejay-0-19-0-21-trois-reglages-remis-a-neuf">Bluejay 0.19 → 0.21 : trois réglages remis à neuf</h2>
 <p>En passant de Bluejay 0.19 à 0.21 avec « Migrer les paramètres », trois réglages ne sont <b>pas</b> repris : ils prennent la valeur d'usine de la 0.21.</p>
@@ -142,7 +142,7 @@
 <p>Les autres réglages (sens, bips…) sont repris. Après le flash : relisez les ESC, vérifiez ces trois réglages dans « Paramètres communs », changez-les si besoin, puis « Écrire les paramètres ». Si vous cliquez « Remettre les réglages d'avant le flash », la question peut proposer de remettre leurs valeurs de la 0.19 : décidez en lisant chaque ligne.</p>
 <p>Tant que tous les ESC ne sont pas à la même version, ils ne se règlent pas ensemble (voir <a href="reglages.html">Réglages des ESC</a>).</p>
 
-<h2 id="am32-flash-interrompu-et-ancien-chargeur-a-parti">AM32 : flash interrompu et ancien chargeur (à partir de la v35, version d'essai)</h2>
+<h2 id="am32-flash-interrompu-et-ancien-chargeur-a-parti">AM32 : flash interrompu et ancien chargeur (à partir de la v35)</h2>
 <p>Pendant le flash d'un ESC AM32, le logiciel met d'abord à 0 le premier octet des réglages (octet de démarrage), et ne le remet à 1 qu'une fois toutes les pages vérifiées. Le chargeur AM32 ne lance le firmware que si cet octet vaut 1. Un flash interrompu laisse donc l'ESC sur son chargeur, et la carte affiche « FLASH FIRMWARE » : voir <a href="recuperation.html">Récupérer un ESC</a>.</p>
 <p>Cette protection est prouvée pour les chargeurs AM32 v12 et plus récents. Avec un chargeur plus ancien, le journal prévient au début du flash : « ESC 1 : bootloader v…, plus ancien que v12. … si ce flash est interrompu, l'ESC peut démarrer un firmware cassé. Ne l'interrompez pas, et reflashez-le jusqu'à ce qu'il réussisse. » Que faire : batterie bien chargée, ne touchez à rien pendant le flash.</p>
 

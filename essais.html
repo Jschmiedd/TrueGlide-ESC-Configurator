@@ -87,7 +87,7 @@
   <article>
 <h1>Essais</h1>
 <p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v41 : 741 tests automatiques).</p>
-<div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 n'a pas encore été essayé.</div>
+<div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 : lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026 sur 1 modèle d'ESC (SEQURE E70 G2, AM32 2.17) ; flash AM32 pas encore essayé.</div>
 
 <h2 id="firmwares">Firmwares essayés</h2>
 <div class="tableau"><table>
@@ -96,7 +96,7 @@
     <tr><td>BLHeli_S</td><td>livré d'origine sur l'ESC J-H-40</td><td>Retour de Bluejay vers BLHeli_S pas encore essayé.</td></tr>
     <tr><td>Bluejay 0.19</td><td><span class="ok">oui</span></td><td>Bluejay 0.19.2, J-H-40, 24 kHz et 48 kHz : les firmwares validés par TrueGlide (empreinte SHA-256 vérifiée).</td></tr>
     <tr><td>Bluejay 0.21 · <b>TGlide_8 0.1</b></td><td><span class="ok">oui</span>, v36</td><td><b>TGlide_8 0.1</b> est Bluejay 0.21.0 au code inchangé, seul le nom change. Validé par TrueGlide au banc le 23/11/2026.</td></tr>
-    <tr><td>AM32</td><td>non</td><td>Pas encore essayé.</td></tr>
+    <tr><td>AM32 2.17</td><td><span class="ok">oui</span>, v41</td><td>1 modèle d'ESC : SEQURE E70 G2 (4 ESC, MCU G071). Lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026. Flash AM32 pas encore essayé.</td></tr>
     <tr><td>BLHeli_32</td><td>non</td><td>Reconnu, jamais lu ni modifié.</td></tr>
   </tbody>
 </table></div>
@@ -114,13 +114,15 @@
     <tr><td class="date">04/12/2026</td><td>v37, sans matériel : page d'accueil (textes, photos, liens, anglais) ; fermeture d'un fichier hors ligne modifié (« Fermer quand même ? »).</td><td><span class="ok">réussi</span>. Un lien corrigé pendant l'essai, vérifié ensuite.</td></tr>
     <tr><td class="date">04/12/2026</td><td>Banc, SpeedyBee F405 Mini et 4 ESC J-H-40 en Bluejay 0.19, sans moteur, v38 et v39 : garder les ESC d'un drone, les ouvrir sans USB, changer un réglage, enregistrer le fichier, supprimer.</td><td><span class="ok">réussi</span> : nom du drone lu sur la carte, rien d'écrit dans les ESC. 2 remarques d'affichage (heure, ligne batterie) corrigées en v39 et vérifiées au banc.</td></tr>
     <tr><td class="date">04/12/2026</td><td>Même banc, v40 : fichier modifié hors ligne (Timing et sens de l'ESC 1), puis rechargé dans les ESC ; retour à l'état de départ avec la sauvegarde.</td><td><span class="ok">réussi</span> : Timing écrit et relu identique sur les 4 ESC ; le sens changé hors ligne n'est pas écrit. Date en heure UTC trouvée, corrigée en v41.</td></tr>
+    <tr><td class="date">07/12/2026</td><td>Drone, carte SEQURE H743 V2 neuve, ESC 4-en-1 SEQURE E70 G2 en AM32 2.17, moteurs soudés, hélices retirées, radio éteinte, v41 : lire, garder hors ligne, changer le volume des bips et le sens de l'ESC 1 dans le fichier, recharger, puis remettre la sauvegarde.</td><td><span class="ok">réussi</span> : volume écrit et relu identique sur les 4 ESC, sens changé hors ligne non écrit, retour à l'état de départ. La 1re lecture juste après le branchement de l'USB a échoué 2 fois ; la 2e a réussi. Si la 1re lecture des ESC échoue juste après le branchement de l'USB, relancez « Lire les paramètres ».</td></tr>
     <tr><td class="date">04/12/2026</td><td>Même banc, v41 : date de la question avant rechargement, puis Annuler.</td><td><span class="ok">réussi</span> : date à l'heure locale, rien d'écrit.</td></tr>
   </tbody>
 </table></div>
 
 <h2 id="a-venir">À venir</h2>
 <ul>
-  <li>AM32 : lecture, écriture et flash sur un vrai ESC.</li>
+  <li>AM32 : flash sur un vrai ESC, et d'autres modèles d'ESC.</li>
+  <li>Vérifier si l'échec de la 1re lecture juste après le branchement de l'USB existe aussi en v34.</li>
   <li>Retour de Bluejay vers BLHeli_S.</li>
 </ul>
 
