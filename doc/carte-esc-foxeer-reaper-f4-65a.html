@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foxeer Reaper F4 65A 128K (4-en-1) · TrueGlide ESC Configurator</title>
+<meta name="description" content="Fiche de l&#x27;ESC Foxeer Reaper F4 65A 128K (4-en-1) : caractéristiques, câblage, photos et essais TrueGlide.">
+<link rel="icon" href="assets/img/embleme.png">
+<link rel="stylesheet" href="fonts/polices.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/doc-esc.css">
+<script src="assets/theme.js"></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="../index.html"><img src="assets/img/embleme.png" alt="" width="38" height="38"><b>TRUE<span>GLIDE</span></b></a>
+    <button class="bouton-icone theme-bouton" type="button" aria-pressed="false" title="Thème clair ou sombre">
+      <span class="visuellement-cache">Thème sombre</span>
+      <svg class="icone-lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icone-soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="bouton-icone menu-bouton" type="button" aria-expanded="false" aria-controls="menu-site">
+      <span class="visuellement-cache">Menu</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="menu-site" id="menu-site">
+      <nav class="principal" aria-label="Site">
+        <a href="index.html">Wiki</a>
+        <a href="../telecharger.html">Télécharger</a>
+        <a href="../essais.html">Essais</a>
+        <a href="../nouvelles.html">Nouvelles</a>
+        <a href="../developpement.html">Développement</a>
+      </nav>
+      <div class="outils">
+        <details class="deroulant">
+          <summary>Ouvrir</summary>
+          <ul>
+            <li class="en-avant"><a href="https://jschmiedd.github.io/TrueGlide-ESC-Configurator/" target="_blank" rel="noopener"><b>TRUEGLIDE ESC CONFIGURATOR</b><span>réglage et flash des ESC</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/" target="_blank" rel="noopener"><b>TRUEGLIDE CONFIGURATOR</b><span>le logiciel de réglage</span></a></li>
+            <li><a href="https://jschmiedd.github.io/TrueGlide-Configurator/app/#studio" target="_blank" rel="noopener"><b>TRUEGLIDE STUDIO</b><span>réglage de départ, ports, missions</span></a></li>
+          </ul>
+        </details>
+        <details class="deroulant">
+          <summary>GitHub</summary>
+          <ul>
+            <li><a href="https://github.com/Jschmiedd/Firmware-TrueGlide" target="_blank" rel="noopener"><b>Firmware-TrueGlide</b><span>firmware</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-Configurator" target="_blank" rel="noopener"><b>TrueGlide-Configurator</b><span>logiciel et site</span></a></li>
+            <li><a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator" target="_blank" rel="noopener"><b>TrueGlide-ESC-Configurator</b><span>ESC</span></a></li>
+          </ul>
+        </details>
+        <div class="recherche" role="search">
+          <label class="visuellement-cache" for="recherche">Rechercher dans la documentation</label>
+          <input id="recherche" type="search" placeholder="Rechercher…" autocomplete="off" data-index="recherche.json" data-base="">
+          <ul class="resultats" hidden></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="large doc">
+  <aside>
+    <h2>Documentation</h2>
+    <ul>
+      <li><a href="index.html">Toute la documentation</a></li>
+      <li><a href="mise-en-route.html">Mise en route</a></li>
+      <li><a href="reglages.html">Réglages des ESC</a></li>
+      <li><a href="fichiers-reglages.html">Fichiers de réglages</a></li>
+      <li><a href="hors-ligne.html">Mode hors ligne</a></li>
+      <li><a href="flash.html">Flasher un firmware</a></li>
+      <li><a href="recuperation.html">Récupérer un ESC</a></li>
+      <li><a href="melodies.html">Mélodies de démarrage</a></li>
+      <li><a href="moteurs.html">Test des moteurs</a></li>
+      <li><a href="blheli32-am32.html">BLHeli_32 → AM32</a></li>
+      <li><a href="parametres-journal.html">Paramètres et journal</a></li>
+    </ul>
+    <h2>Cartes ESC</h2>
+    <ul>
+      <li><a href="cartes-esc.html">Toutes les cartes ESC</a></li>
+      <li><a href="carte-esc-sequre-e70-g2.html">SEQURE E70 G2 (4-en-1)</a></li>
+      <li><a href="carte-esc-speedybee-bls-35a-mini-v2.html">SpeedyBee BLS 35A Mini V2 (4-en-1)</a></li>
+      <li><a href="carte-esc-sequre-e160-g2.html">SEQURE E160 G2 (4-en-1)</a></li>
+      <li><a href="carte-esc-sequre-blueson-a2.html">SEQURE Blueson A2 (4-en-1)</a></li>
+      <li><a href="carte-esc-foxeer-reaper-f4-65a.html" aria-current="page">Foxeer Reaper F4 65A 128K (4-en-1)</a></li>
+    </ul>
+    <h2>Mentions</h2>
+    <ul>
+      <li><a href="confidentialite.html">Confidentialité</a></li>
+    </ul>
+  </aside>
+
+  <article>
+<p class="fil"><a href="index.html">Wiki</a> › <a href="cartes-esc.html">Cartes ESC</a> › Foxeer Reaper F4 65A 128K (4-en-1)</p>
+<h1>Foxeer Reaper F4 65A 128K (4-en-1)</h1>
+<p class="chapeau">Fiche de l'ESC Foxeer Reaper F4 65A 128K (4-en-1) : layout <b>non relevé</b>, processeur non relevé (« F4 » d&#x27;après le fabricant). Pas encore essayé sous TrueGlide.</p>
+<div class="onglets" role="tablist" aria-label="Parties de la fiche"><button type="button" role="tab" id="onglet-caracteristiques" aria-controls="panneau-caracteristiques" aria-selected="true">Caractéristiques</button><button type="button" role="tab" id="onglet-plans" aria-controls="panneau-plans" aria-selected="false" tabindex="-1">Plans de câblage</button><button type="button" role="tab" id="onglet-photos" aria-controls="panneau-photos" aria-selected="false" tabindex="-1">Photos</button><button type="button" role="tab" id="onglet-notes" aria-controls="panneau-notes" aria-selected="false" tabindex="-1">Notes</button></div>
+
+<section class="panneau" id="panneau-caracteristiques" role="tabpanel" aria-labelledby="onglet-caracteristiques">
+<div class="tuiles">
+<div class="tuile cible"><span>Cible (layout)</span><b>non relevé</b></div>
+<div class="tuile"><span>Processeur</span><b>non relevé (« F4 » d&#x27;après le fabricant)</b></div>
+<div class="tuile"><span>Firmware</span><b>non relevé</b></div>
+<div class="tuile"><span>Tension</span><b>9 à 40 V</b></div>
+<div class="tuile"><span>Courant</span><b>65 A continu, 100 A en pointe</b></div>
+<div class="tuile"><span>Dimensions</span><b>42,5 × 42 × 5,5 mm · trous 30,5 × 30,5 mm (Φ 4 mm / M3) · poids non relevé</b></div>
+</div>
+<p class="etat-fiche"><span>Pas encore essayé sous TrueGlide</span></p>
+<p>Source des caractéristiques : fiche du fabricant Foxeer « Reaper F4 65A 128K ». Valeur inconnue : « non relevé ».</p>
+<h2 id="autres-fonctions">Autres fonctions</h2>
+<ul>
+  <li>Télémétrie : oui (fil TELE)</li>
+  <li>Capteur de courant : oui (fil CURR)</li>
+  <li>Prévu pour la carte Foxeer F722 (prise directe)</li>
+</ul>
+<h2 id="entrees-sorties">Entrées / sorties</h2>
+<ul>
+  <li>4 sorties moteur (M1 à M4)</li>
+  <li>Entrée batterie : pads B+ et B−</li>
+  <li>Prise 8 fils vers la carte de vol</li>
+</ul>
+<h2 id="connecteurs">Connecteurs</h2>
+<div class="tableau"><table>
+  <thead><tr><th>Prise</th><th>Ordre des fils</th></tr></thead>
+  <tbody>
+    <tr><td>Prise 8 fils vers la carte de vol</td><td>GND, VCC, S1, S2, S3, S4, CURR, TELE (ordre du schéma du fabricant)</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section class="panneau" id="panneau-plans" role="tabpanel" aria-labelledby="onglet-plans">
+<h2 id="plans-de-cablage">Plans de câblage</h2>
+<p class="vide-fiche">Plans du fabricant (pads, prise 8 fils, dimensions) : voir le <a href="https://www.foxeer.com/">site de Foxeer</a>.</p>
+</section>
+
+<section class="panneau" id="panneau-photos" role="tabpanel" aria-labelledby="onglet-photos">
+<h2 id="photos">Photos</h2>
+<p class="vide-fiche">Photos du fabricant : voir le <a href="https://www.foxeer.com/">site de Foxeer</a>.</p>
+</section>
+
+<section class="panneau" id="panneau-notes" role="tabpanel" aria-labelledby="onglet-notes">
+<h2 id="notes">Notes</h2>
+<ul>
+  <li>Fabricant : Foxeer — <a href="https://www.foxeer.com/">site du fabricant</a>.</li>
+  <li>Le fabricant ne dit pas quel firmware est installé (BLHeli_32 ou AM32) : la 1re lecture dans le logiciel le dira. Sous BLHeli_32, ses réglages ne sont ni lus ni écrits.</li>
+  <li>Le fabricant écrit « 9 V-40 V » : vérifiez la batterie avant de brancher.</li>
+</ul>
+<h3>Nos essais</h3>
+<p class="vide-fiche">Pas encore essayé par TrueGlide.</p>
+</section>
+  </article>
+</div>
+
+<footer class="pied">
+  <div class="large">
+  <p><b>TRUEGLIDE</b> · Talk True FPV</p>
+  <p>Logiciel libre (licence AGPL v3), adapté d'<a href="https://github.com/stylesuxx/esc-configurator">ESC Configurator</a> de Chris Landa (stylesuxx) et ses contributeurs, fourni sans garantie. <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator">Code source</a>. <a href="confidentialite.html">Confidentialité et mentions légales</a>. Le nom et le logo TRUEGLIDE sont la marque de Talk True FPV.</p>
+  </div>
+</footer>
+</body>
+</html>
