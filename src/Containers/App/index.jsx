@@ -1328,8 +1328,15 @@ class App extends Component {
     }
 
     await this.handleReadEscs();
-    const verified = await this.checkWritten(written, beforeWrite, canRestore);
-    result.done.push(...verified);
+    const checked = await this.checkWritten(written, beforeWrite, canRestore);
+    if(checked.restored) {
+      // The settings saved before were written back to all the ESCs: none
+      // holds what was written (audit v43)
+      result.restored = true;
+      result.done = [];
+    } else {
+      result.done.push(...checked.verified);
+    }
     if(written.length > 0) {
       this.addLogMessage('checkMotorsOnBench');
     }
@@ -1367,15 +1374,26 @@ class App extends Component {
     });
 
     if(different.length === 0 || !canRestore || !beforeWrite) {
-      return verified;
+      return {
+        restored: false,
+        verified,
+      };
     }
 
     if(typeof window.confirm === 'function' &&
       window.confirm(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') }))) {
       await this.writeBackup(beforeWrite, false, false, true);
+
+      return {
+        restored: true,
+        verified: [],
+      };
     }
 
-    return verified;
+    return {
+      restored: false,
+      verified,
+    };
   };
 
   /**
@@ -1489,6 +1507,14 @@ class App extends Component {
     }
 
     if(!result || result.cancelled) {
+      this.updateSendPrepared(true);
+      return;
+    }
+
+    // The settings saved before the send were written back: everything
+    // prepared stays prepared, nothing is lost (audit v43)
+    if(result.restored) {
+      this.addLogMessage('sendRestored', { fileName });
       this.updateSendPrepared(true);
       return;
     }

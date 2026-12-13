@@ -119,6 +119,7 @@
   "sendEscNotRead": "{{read}} of {{connected}} ESCs read: read the ESCs again, nothing was sent",
   "sendOtherEscs": "{{count}} change(s) prepared with another firmware or other ESCs ({{detail}}): harvest again before sending. Nothing was sent",
   "settingsBackupSavedSend": "ESC settings saved before sending: file {{fileName}} (in your downloads)",
+  "sendRestored": "Backup written back ({{fileName}}): the prepared changes are kept, nothing is lost. Read the ESCs again",
   "sendCancelled": "Sending cancelled: nothing was written",
   "sendDone": "{{count}} change(s) sent and read back the same",
   "sendPartial": "Sending incomplete: {{count}} change(s) stay prepared (the ESCs written and read back the same are up to date). Backup: {{fileName}}. Read the ESCs again"

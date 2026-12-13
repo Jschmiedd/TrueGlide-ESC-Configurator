@@ -3701,6 +3701,55 @@ describe('App sending the changes prepared offline (v43)', () => {
     cleanUp();
   });
 
+  it('should keep everything prepared when the backup is written back after a difference (audit v43)', async() => {
+    const { findDrone } = require('../../../utils/KeptDrones');
+    const { countPrepared } = require('../../../utils/PreparedChanges');
+    const { setIndividual } = require('../escsSlice');
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup();
+    // ESC 2 is read back with another beep than written
+    const readBack = app.handleReadEscs;
+    app.handleReadEscs = jest.fn(async() => {
+      await readBack();
+      const escs = store.getState().escs.individual.map((esc) => (esc.index === 1 ? {
+        ...esc,
+        settings: {
+          ...esc.settings,
+          BEEP_STRENGTH: 33,
+        },
+      } : esc));
+      app.keepEscSettings(escs);
+      store.dispatch(setIndividual(escs));
+    });
+    // Restore after the difference accepted: the backup goes back
+    const saved = { escs: [] };
+    app.saveSettingsBackup = jest.fn(() => ({
+      saved: true,
+      backup: saved,
+      fileName: 'avant-envoi.json',
+    }));
+    const restore = jest.fn(async() => ({
+      cancelled: false,
+      done: [],
+    }));
+    const realWrite = app.writeBackup;
+    app.writeBackup = jest.fn((backup, ...rest) => (backup === saved ? restore() : realWrite(backup, ...rest)));
+
+    await app.handleSendPrepared();
+
+    expect(window.confirm.mock.calls.some((call) => /confirmRestoreAfterMismatch/.test(call[0]))).toBeTruthy();
+    expect(restore).toHaveBeenCalled();
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendRestored', { fileName: 'avant-envoi.json' });
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('sendDone', expect.anything());
+    const drone = findDrone(fcIdentity.uid);
+    expect(drone.prepared.escs).toHaveLength(2);
+    expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([40, 40]);
+    expect(countPrepared(drone)).toEqual(3);
+    cleanUp();
+  });
+
   it('should ask before a new harvest replaces changes not sent', () => {
     const { findDrone } = require('../../../utils/KeptDrones');
     harvest();

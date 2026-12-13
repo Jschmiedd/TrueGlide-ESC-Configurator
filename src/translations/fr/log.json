@@ -119,6 +119,7 @@
   "sendEscNotRead": "{{read}} ESC lus sur {{connected}} : relisez les ESC, rien n'a été envoyé",
   "sendOtherEscs": "{{count}} changement(s) préparé(s) avec un autre firmware ou d'autres ESC ({{detail}}) : refaire la récolte avant d'envoyer. Rien n'a été envoyé",
   "settingsBackupSavedSend": "Réglages des ESC sauvegardés avant l'envoi : fichier {{fileName}} (dans les téléchargements)",
+  "sendRestored": "Sauvegarde remise ({{fileName}}) : les changements préparés sont gardés, rien n'est perdu. Relisez les ESC",
   "sendCancelled": "Envoi annulé : rien n'a été écrit",
   "sendDone": "{{count}} changement(s) envoyé(s) et relu(s) identiques",
   "sendPartial": "Envoi incomplet : {{count}} changement(s) restent préparés (les ESC écrits et relus identiques sont à jour). Sauvegarde : {{fileName}}. Relisez les ESC"
