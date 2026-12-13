@@ -215,6 +215,7 @@ describe('Buttonbar', () => {
     );
 
     expect(screen.getByText(/sendPreparedLine/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /escButtonSendPrepared/ })).toHaveClass('warning');
     userEvent.click(screen.getByText(/escButtonSendPrepared/));
     expect(onSendPrepared).toHaveBeenCalled();
     storeRef.store.dispatch(setSendPrepared(null));

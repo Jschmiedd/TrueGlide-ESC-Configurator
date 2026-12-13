@@ -176,6 +176,7 @@ function Buttonbar({
               disabled={!canWrite}
               onClick={onSendPrepared}
               text={t('escButtonSendPrepared')}
+              warning
             />
           </>}
 

@@ -39,4 +39,14 @@
     text-shadow: none;
     opacity: 0.5;
   }
+
+  button.warning:not([disabled]) {
+    background-color: #F97316;
+    border-color: #F97316;
+  }
+
+  button.warning:not([disabled]):hover {
+    background-color: #EA580C;
+    border-color: #EA580C;
+  }
 }
