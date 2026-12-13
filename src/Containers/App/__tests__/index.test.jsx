@@ -3603,6 +3603,21 @@ describe('App sending the changes prepared offline (v43)', () => {
     // Changes waiting are not an action: « Déconnecter » stays usable (bench TGE-V43)
     const { selectIsIdle } = require('../stateSlice');
     expect(selectIsIdle(store.getState())).toBeTruthy();
+    // ... but every running action still blocks it (audit v43)
+    const stateActions = require('../stateSlice');
+    [
+      'setReading',
+      'setWriting',
+      'setSelecting',
+      'setFlashing',
+      'setConnecting',
+      'setDisconnecting',
+    ].forEach((action) => {
+      store.dispatch(stateActions[action](true));
+      expect(selectIsIdle(store.getState())).toBeFalsy();
+      store.dispatch(stateActions[action](false));
+    });
+    expect(Object.keys(store.getState().state).filter((key) => !key.startsWith('is'))).toEqual(['sendPrepared']);
 
     // Flash, write or a new read hide it until the next read
     app.updateSendPrepared(false);
