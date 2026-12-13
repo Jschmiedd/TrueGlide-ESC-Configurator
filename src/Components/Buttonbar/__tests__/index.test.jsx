@@ -171,6 +171,29 @@ describe('Buttonbar', () => {
     expect(melodies.show).toBeTruthy();
   });
 
+  it('should open the melody editor offline (v42)', () => {
+    storeRef.store.dispatch(updateAll(['test', 'test']));
+    storeRef.store.dispatch(setOffline({
+      fileName: 'mini.json',
+      count: 2,
+    }));
+
+    render(
+      <Buttonbar
+        onReadSetup={jest.fn()}
+        onResetDefaults={jest.fn()}
+        onSeletFirmwareForAll={jest.fn()}
+        onWriteSetup={jest.fn()}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    const openButtons = screen.getAllByText(/escButtonOpenMelodyEditor/i);
+    expect(openButtons[1].getAttribute('disabled')).toBeNull();
+    userEvent.click(openButtons[1]);
+    expect(storeRef.store.getState().melodies.show).toBeTruthy();
+  });
+
   it('should load a backup file only when asked', async() => {
     storeRef.store.dispatch(setWriting(false));
     const onRestoreSettings = jest.fn();

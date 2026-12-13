@@ -2255,10 +2255,13 @@ describe('App with a settings file offline', () => {
 
     expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
     expect(app.addLogMessage).toHaveBeenCalledWith('offlineNothingWritten');
+    // v42: the melodies only change on the screen
+    expect(app.addLogMessage).toHaveBeenCalledWith('offlineMelodiesChanged');
     expect(store.getState().serial.offline).not.toBeNull();
-    delete window.confirm;
 
+    // The melody changed is not saved: closing asks first
     await app.handleDisconnect(event);
+    delete window.confirm;
     expect(store.getState().serial.offline).toBeNull();
     expect(store.getState().serial.open).toBeFalsy();
     expect(store.getState().escs.individual).toEqual([]);
@@ -2444,6 +2447,127 @@ describe('App with a settings file offline', () => {
     expect(backup.count).toEqual(2);
     expect(backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
     expect(backup.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([2, 1]);
+  });
+
+  it('should change the melodies offline in the saved file only (v42)', () => {
+    const { App: AppClass } = require('../');
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const Rtttl = require('bluejay-rtttl-parse').default;
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.serial = serialSpy();
+    URL.createObjectURL = jest.fn(() => 'blob:x');
+    URL.revokeObjectURL = jest.fn();
+    let saved = null;
+    const RealBlob = global.Blob;
+    global.Blob = class {
+      constructor(parts) {
+        saved = parts.join('');
+      }
+    };
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const first = 'bluejay:b=570,o=4,d=32:4b,p,4e5';
+    const withMelody = (index) => {
+      const esc = bluejay(index, 40);
+      esc.settings.STARTUP_MELODY = Array.from(Rtttl.toBluejayStartupMelody(first).data);
+      esc.settings.STARTUP_MELODY_WAIT_MS = 0;
+
+      return esc;
+    };
+    app.handleOpenOffline(JSON.stringify(buildBackup([withMelody(0), withMelody(1)])), 'mini.json');
+
+    // The editor gets the melodies of the file
+    let state = store.getState();
+    expect(state.melodies.supported).toBeTruthy();
+    expect(state.melodies.current).toHaveLength(2);
+    expect(app.hasUnsavedOfflineChanges()).toBeFalsy();
+
+    const other = 'other:d=4,o=5,b=100:c,e,g';
+    app.handleMelodyWrite([other, other]);
+
+    // Changed on the screen, nothing sent to an ESC
+    expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('offlineMelodiesChanged');
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('offlineNothingWritten');
+    state = store.getState();
+    expect(state.melodies.current).toEqual([other, other]);
+    expect(app.hasUnsavedOfflineChanges()).toBeTruthy();
+
+    app.handleSaveOffline();
+    global.Blob = RealBlob;
+    click.mockRestore();
+
+    const expected = Array.from(Rtttl.toBluejayStartupMelody(other).data);
+    const backup = JSON.parse(saved);
+    expect(backup.editedOffline).toBeTruthy();
+    expect(backup.escs.map((esc) => esc.settings.STARTUP_MELODY)).toEqual([expected, expected]);
+    expect(app.hasUnsavedOfflineChanges()).toBeFalsy();
+
+    app.handleCloseOffline();
+    expect(store.getState().serial.offline).toBeNull();
+    expect(store.getState().melodies.supported).toBeFalsy();
+  });
+
+  it('should change the melodies of AM32 ESCs offline, and load them later on the ESCs (v42)', () => {
+    const { App: AppClass } = require('../');
+    const {
+      buildBackup, getRestoredSettings,
+    } = require('../../../utils/SettingsBackup');
+    const Rtttl = require('bluejay-rtttl-parse').default;
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.serial = serialSpy();
+    URL.createObjectURL = jest.fn(() => 'blob:x');
+    URL.revokeObjectURL = jest.fn();
+    let saved = null;
+    const RealBlob = global.Blob;
+    global.Blob = class {
+      constructor(parts) {
+        saved = parts.join('');
+      }
+    };
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const before = Array.from(Rtttl.toBluejayStartupMelody('a:d=4,o=5,b=100:c').data);
+    const am32 = (index) => ({
+      index,
+      firmwareName: 'AM32',
+      displayName: 'SEQURE_4IN1 - AM32, 2.17',
+      layoutRevision: '2',
+      meta: { available: true },
+      settings: {
+        NAME: 'AM32',
+        LAYOUT: 'SEQURE_4IN1',
+        MAIN_REVISION: 2,
+        SUB_REVISION: 17,
+        BEEP_VOLUME: 5,
+        MOTOR_DIRECTION: 0,
+        STARTUP_MELODY: [...before],
+      },
+    });
+    app.handleOpenOffline(JSON.stringify(buildBackup([am32(0), am32(1)])), 'am32.json');
+    expect(store.getState().melodies.supported).toBeTruthy();
+
+    const other = 'other:d=4,o=5,b=100:c,e,g';
+    app.handleMelodyWrite([other, other]);
+    expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('offlineMelodiesChanged');
+
+    app.handleSaveOffline();
+    global.Blob = RealBlob;
+    click.mockRestore();
+    app.handleCloseOffline();
+
+    const expected = Array.from(Rtttl.toBluejayStartupMelody(other).data);
+    const backup = JSON.parse(saved);
+    expect(backup.escs.map((esc) => esc.settings.STARTUP_MELODY)).toEqual([expected, expected]);
+
+    // Loaded later on the same ESCs, connected: the new melody is written
+    const rejected = [];
+    const restored = getRestoredSettings(am32(0), backup, rejected);
+    expect(restored.STARTUP_MELODY).toEqual(expected);
+    expect(rejected).toEqual([]);
   });
 
   it('should keep the bench check offline only while no direction changes', () => {

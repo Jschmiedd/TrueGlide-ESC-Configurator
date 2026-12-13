@@ -76,6 +76,7 @@
   "settingsRestoreNotReadBack": "ESC {{index}}: not read back after writing, check it before flying",
   "settingsRestoreVerified": "ESC {{index}}: read back, same as written",
   "offlineOpened": "Offline: file {{fileName}} opened, {{count}} ESCs shown, no port open",
+  "offlineMelodiesChanged": "Offline: melodies changed on the screen, nothing is written to the ESCs. Click \"Save the file\" to keep them.",
   "offlineClosed": "Offline: file closed",
   "offlineSaved": "Offline: settings saved to the file {{fileName}} (in your downloads)",
   "escSettingsSaved": "ESC settings saved to the file {{fileName}} (in your downloads), not checked on the bench: it will not write the motor direction",

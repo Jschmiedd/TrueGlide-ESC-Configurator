@@ -24,6 +24,7 @@ import melodiesReducer, {
   updateAll,
 } from '../melodiesSlice';
 import stateReducer, { setWriting } from '../../../Containers/App/stateSlice';
+import serialReducer, { setOffline } from '../../../Containers/App/serialSlice';
 
 import MelodyEditor from '../';
 
@@ -45,6 +46,7 @@ function setupTestStore() {
       reducer: {
         state: stateReducer,
         melodies: melodiesReducer,
+        serial: serialReducer,
       },
     });
     refObj.store = store;
@@ -66,6 +68,7 @@ function setupCustomTestStore() {
       reducer: {
         state: stateReducer,
         melodies: melodiesReducer,
+        serial: serialReducer,
       },
       preloadedState: {
         melodies: {
@@ -101,6 +104,7 @@ function setupSyncedTestStore() {
       reducer: {
         state: stateReducer,
         melodies: melodiesReducer,
+        serial: serialReducer,
       },
       preloadedState: {
         melodies: {
@@ -224,6 +228,24 @@ describe('MelodyEditor', () => {
 
     userEvent.click(screen.getByText(/common:melodyEditorAccept/i));
     userEvent.click(screen.getByText(/common:melodyEditorWrite/i));
+    expect(onWrite).toHaveBeenCalled();
+  });
+
+  it('should say offline that the melodies go in the file (v42)', () => {
+    storeRef.store.dispatch(prod());
+    storeRef.store.dispatch(setOffline({
+      fileName: 'mini.json',
+      count: 4,
+    }));
+
+    render(
+      <MelodyEditor onWrite={onWrite} />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    expect(screen.queryByText(/common:melodyEditorWrite/i)).not.toBeInTheDocument();
+    userEvent.click(screen.getByText(/common:melodyEditorAccept/i));
+    userEvent.click(screen.getByText(/common:melodyEditorOffline/i));
     expect(onWrite).toHaveBeenCalled();
   });
 

@@ -719,6 +719,9 @@ class App extends Component {
     store.dispatch(setBatteryBeforeRead(null));
     store.dispatch(setIndividual(individual));
     store.dispatch(setMaster(getMasterSettings(individual)));
+    // Only the melodies of this file (TrueGlide v42)
+    store.dispatch(resetMelodyEditor());
+    this.showEscMelodies(individual);
     const offline = {
       fileName,
       date: backup.date,
@@ -735,6 +738,26 @@ class App extends Component {
       fileName,
       count: individual.length,
     });
+  };
+
+  /**
+   * Gives the melody editor the melodies of the ESCs, when their firmware has
+   * one (read from the ESCs, or from a file opened offline).
+   */
+  showEscMelodies = (individual) => {
+    const master = getMasterSettings(individual);
+    if(master && master.STARTUP_MELODY) {
+      const melodies = individual.map((esc) => {
+        if(esc.individualSettings.STARTUP_MELODY) {
+          const melody = esc.individualSettings.STARTUP_MELODY;
+          return Rtttl.fromBluejayStartupMelody(melody);
+        }
+
+        return "";
+      });
+
+      store.dispatch(updatatAllMelodies(melodies));
+    }
   };
 
   /**
@@ -881,6 +904,7 @@ class App extends Component {
     store.dispatch(setOffline(null));
     store.dispatch(setIndividual([]));
     store.dispatch(setMaster({}));
+    store.dispatch(resetMelodyEditor());
     this.addLogMessage('offlineClosed');
   };
 
@@ -1594,18 +1618,7 @@ class App extends Component {
 
     // Set flashed melodies if available
     const master = getMasterSettings(individual);
-    if(master && master.STARTUP_MELODY) {
-      const melodies = individual.map((esc) => {
-        if(esc.individualSettings.STARTUP_MELODY) {
-          const melody = esc.individualSettings.STARTUP_MELODY;
-          return Rtttl.fromBluejayStartupMelody(melody);
-        }
-
-        return "";
-      });
-
-      store.dispatch(updatatAllMelodies(melodies));
-    }
+    this.showEscMelodies(individual);
 
     store.dispatch(setConnectedEscs(connected));
     this.keepEscSettings(individual);
@@ -1915,12 +1928,16 @@ class App extends Component {
     await this.serial.spinMotor(index, clamped);
   };
 
+  /**
+   * Online the melodies are written to the ESCs. Offline (TrueGlide v42) they
+   * only change on the screen, like any other setting: « Enregistrer le
+   * fichier » puts them in the new file, nothing is sent to an ESC.
+   */
   handleMelodyWrite = (melodies) => {
-    if(this.isOffline()) {
-      return;
-    }
-
-    const { escs } = store.getState();
+    const {
+      escs,
+      serial,
+    } = store.getState();
     let individual = [ ...escs.individual ];
     const converted = melodies.map((melody) => Array.from(Rtttl.toBluejayStartupMelody(melody).data));
 
@@ -1941,9 +1958,14 @@ class App extends Component {
       };
     }
 
-    // Update individual settings, then write them.
+    // Update individual settings, then write them (online only).
     store.dispatch(setIndividual(individual));
     store.dispatch(updatatAllMelodies(melodies));
+    if(serial.offline) {
+      this.addLogMessage('offlineMelodiesChanged');
+      return;
+    }
+
     this.handleWriteSettings();
   };
 

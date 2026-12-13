@@ -17,6 +17,7 @@ import {
   selectSupported,
 } from '../MelodyEditor/melodiesSlice';
 import {
+  selectCanEdit,
   selectCanFlash,
   selectCanRead,
   selectCanWrite,
@@ -52,10 +53,13 @@ function Buttonbar({
   const canFlash = useSelector(selectCanFlash);
   const canRead = useSelector(selectCanRead);
   const canWrite = useSelector(selectCanWrite);
+  const canEdit = useSelector(selectCanEdit);
 
   const escs = useSelector(selectIndividual);
   const beforeFlash = useSelector(selectBeforeFlash);
   const offline = useSelector(selectIsOffline);
+  // Offline (v42) the melodies only change on the screen, like other settings
+  const canOpenMelodies = offline ? canEdit : canRead;
   const cells = getDetectedCells(useSelector(selectBatteryBeforeRead));
 
   const onSeletFirmwareForAll = useCallback(() => {
@@ -101,7 +105,7 @@ function Buttonbar({
       <div className="buttons-bottom mobile-show">
         {showMelodyEditor &&
           <GenericButton
-            disabled={!canRead}
+            disabled={!canOpenMelodies}
             onClick={handleOpenMelodyEditor}
             text={t('escButtonOpenMelodyEditor')}
           />}
@@ -194,7 +198,7 @@ function Buttonbar({
 
         {showMelodyEditor &&
           <GenericButton
-            disabled={!canRead}
+            disabled={!canOpenMelodies}
             onClick={handleOpenMelodyEditor}
             text={t('escButtonOpenMelodyEditor')}
           />}

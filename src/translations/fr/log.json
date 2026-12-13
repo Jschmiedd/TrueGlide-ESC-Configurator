@@ -76,6 +76,7 @@
   "settingsRestoreNotReadBack": "ESC {{index}} : non relu après l'écriture, vérifiez-le avant de voler",
   "settingsRestoreVerified": "ESC {{index}} : relu, identique à ce qui a été écrit",
   "offlineOpened": "Hors ligne : fichier {{fileName}} ouvert, {{count}} ESC affichés, aucun port ouvert",
+  "offlineMelodiesChanged": "Hors ligne : mélodies changées à l'écran, rien n'est écrit dans les ESC. Cliquez « Enregistrer le fichier » pour les garder.",
   "offlineClosed": "Hors ligne : fichier fermé",
   "offlineSaved": "Hors ligne : réglages enregistrés dans le fichier {{fileName}} (dans les téléchargements)",
   "escSettingsSaved": "Réglages des ESC enregistrés dans le fichier {{fileName}} (dans les téléchargements), non vérifié au banc : il ne remettra pas le sens des moteurs",

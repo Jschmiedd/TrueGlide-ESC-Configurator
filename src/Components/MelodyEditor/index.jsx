@@ -26,6 +26,7 @@ import {
   selectDummy,
 } from './melodiesSlice';
 import { selectIsWriting } from '../../Containers/App/stateSlice';
+import { selectOffline } from '../../Containers/App/serialSlice';
 
 import './style.scss';
 
@@ -240,6 +241,7 @@ function MelodyEditor({ onWrite }) {
   const dispatch = useDispatch();
 
   const writing = useSelector(selectIsWriting);
+  const offline = useSelector(selectOffline);
   const defaultMelodies = useSelector(selectDefault);
   const customMelodies = useSelector(selectCustom);
   const dummy = useSelector(selectDummy);
@@ -459,7 +461,7 @@ function MelodyEditor({ onWrite }) {
               onClick={handleSave}
               type="button"
             >
-              {t('common:melodyEditorWrite')}
+              {offline ? t('common:melodyEditorOffline') : t('common:melodyEditorWrite')}
             </button>}
         </div>
       </Overlay>
