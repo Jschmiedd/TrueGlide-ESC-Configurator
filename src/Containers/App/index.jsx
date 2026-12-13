@@ -1317,7 +1317,8 @@ class App extends Component {
             settings,
           });
           await this.serial.writeSettings(esc.index, esc, settings);
-          this.addLogMessage('settingsRestoreDone', { index: esc.index + 1 });
+          // TrueGlide v43: when sending, what is written is the prepared changes
+          this.addLogMessage(send ? 'sendEscWritten' : 'settingsRestoreDone', { index: esc.index + 1 });
         } catch(e) {
           this.addLogMessage('writeSettingsFailed', { index: esc.index + 1 });
           console.debug(e);

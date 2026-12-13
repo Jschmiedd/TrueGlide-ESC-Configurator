@@ -3639,6 +3639,9 @@ describe('App sending the changes prepared offline (v43)', () => {
     const question = window.confirm.mock.calls[0][0];
     expect(question).toMatch(/confirmSendPrepared/);
     expect(question).toMatch(/sendPreviewRotationNotWritten/);
+    // The log names what is written: the prepared changes, not a backup (bench TGE-V43)
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendEscWritten', { index: 1 });
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('settingsRestoreDone', expect.anything());
 
     // Beep written on both ESCs, the direction of ESC 2 kept
     const written = app.serial.writeSettings.mock.calls.map((call) => [call[0], call[2].BEEP_STRENGTH, call[2].MOTOR_DIRECTION]);

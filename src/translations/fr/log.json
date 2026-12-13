@@ -87,6 +87,7 @@
   "offlineNothingWritten": "Hors ligne : rien n'est écrit ni envoyé vers un ESC",
   "settingsBackupSavedRestore": "Réglages des ESC sauvegardés avant le rechargement : fichier {{fileName}} (dans les téléchargements)",
   "settingsRestoreDone": "ESC {{index}} : réglages rechargés depuis la sauvegarde",
+  "sendEscWritten": "ESC {{index}} : changements préparés écrits",
   "firmwareIntegrityOk": "Firmware validé par TrueGlide : empreinte SHA-256 vérifiée",
   "firmwareIntegrityFailed": "Firmware refusé : son empreinte SHA-256 ne correspond pas au fichier validé (fichier modifié ou abîmé en route). Rien n'a été écrit dans les ESC",
   "firmwareNotValidated": "Attention : cette version n'a pas été validée par TrueGlide sur un drone, le fichier n'est pas contrôlé",
