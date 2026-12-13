@@ -112,5 +112,6 @@
   "settingsRestoreCells": "{{text}}",
   "droneKept": "{{drone}} : réglages des ESC gardés dans ce navigateur (rien n'est écrit dans les ESC)",
   "droneKeptFull": "{{max}} drones sont déjà gardés : en supprimer un sur la page d'accueil (« Régler hors ligne »), puis recommencer",
+  "droneKeptEscNotRead": "{{read}} ESC lus sur {{connected}} : rien n'a été gardé. Branchez la batterie, relancez « Lire les paramètres », puis « Garder ces ESC hors ligne »",
   "droneKeptFailed": "Les réglages n'ont pas pu être gardés dans ce navigateur (fenêtre privée ou mémoire pleine ?) : utilisez « Enregistrer les réglages des ESC »"
 }

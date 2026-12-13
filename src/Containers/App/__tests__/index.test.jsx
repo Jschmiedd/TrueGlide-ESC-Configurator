@@ -2276,6 +2276,9 @@ describe('App with a settings file offline', () => {
 
     beforeEach(() => {
       localStorage.clear();
+      // Number of ESCs given by the flight controller, as after a read
+      const { setConnected } = require('../escsSlice');
+      store.dispatch(setConnected(0));
     });
 
     it('should keep the ESCs read under the name of the drone, writing nothing', () => {
@@ -2296,6 +2299,37 @@ describe('App with a settings file offline', () => {
       expect(app.addLogMessage).toHaveBeenCalledWith('droneKept', { drone: "Drone d'essai (SPEEDYBEEF405MINI)" });
       expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
       store.dispatch(setIndividual([]));
+    });
+
+    it('should keep nothing while an ESC is not read (banc du 13/12)', () => {
+      const { App: AppClass } = require('../');
+      const {
+        setConnected, setIndividual,
+      } = require('../escsSlice');
+      const { listDrones } = require('../../../utils/KeptDrones');
+      const app = new AppClass();
+      app.addLogMessage = jest.fn();
+      app.serial = serialSpy();
+      app.fcIdentity = fcIdentity;
+      // 4 ESCs connected, only ESC 4 read (no battery)
+      store.dispatch(setConnected(4));
+      store.dispatch(setIndividual([bluejay(3, 40)]));
+
+      app.handleKeepOffline();
+
+      expect(listDrones()).toEqual([]);
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptEscNotRead', {
+        read: 1,
+        connected: 4,
+      });
+      expect(app.addLogMessage).not.toHaveBeenCalledWith('droneKept', expect.anything());
+
+      // All 4 read: kept
+      store.dispatch(setIndividual([bluejay(0, 40), bluejay(1, 40), bluejay(2, 40), bluejay(3, 40)]));
+      app.handleKeepOffline();
+      expect(listDrones()[0].backup.escs).toHaveLength(4);
+      store.dispatch(setIndividual([]));
+      store.dispatch(setConnected(0));
     });
 
     it('should refuse to keep an eleventh drone', () => {

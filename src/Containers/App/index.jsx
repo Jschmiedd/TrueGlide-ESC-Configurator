@@ -638,9 +638,21 @@ class App extends Component {
 
     const {
       batteryBeforeRead,
+      connected,
       individual,
     } = store.getState().escs;
     if(individual.length === 0 || !this.fcIdentity) {
+      return;
+    }
+
+    // An ESC not read (no battery, ESC not ready) must not leave a drone kept
+    // with fewer ESCs than it has (banc du 13/12 : 1 ESC lu sur 4 gardé)
+    const read = individual.filter((esc) => esc).length;
+    if(read < connected) {
+      this.addLogMessage('droneKeptEscNotRead', {
+        read,
+        connected,
+      });
       return;
     }
 

@@ -112,5 +112,6 @@
   "settingsRestoreCells": "{{text}}",
   "droneKept": "{{drone}}: ESC settings kept in this browser (nothing is written to the ESCs)",
   "droneKeptFull": "{{max}} drones are already kept: remove one on the home page (\"Set up offline\"), then try again",
+  "droneKeptEscNotRead": "{{read}} of {{connected}} ESCs read: nothing was kept. Plug in the battery, click \"Read Settings\" again, then \"Keep these ESCs offline\"",
   "droneKeptFailed": "The settings could not be kept in this browser (private window or storage full?): use \"Save the ESC settings\""
 }
