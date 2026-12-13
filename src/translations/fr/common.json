@@ -148,6 +148,7 @@
   "homeChinaHeader": "Pour les visiteurs chinois",
   "homeChinaText": "Dites à vos amis derrière le grand pare-feu de la Chine, qu'ils peuvent nous joindre via un [miroir local directement en Chine](https://esc-configurator.pitronic.top).",
   "STARTUP_MELODY": "Mélodie de démarrage",
+  "STARTUP_MELODY_WAIT_MS": "Attente après la mélodie (ms)",
   "startupMelody": "Mélodie de démarrage",
   "melodyEditorHeader": "Éditeur de mélodie",
   "melodyEditorOffline": "Mettre les mélodies dans le fichier",

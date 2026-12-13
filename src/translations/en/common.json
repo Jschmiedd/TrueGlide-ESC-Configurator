@@ -151,6 +151,7 @@
   "homeChinaHeader": "For our Chinese visitors",
   "homeChinaText": "Tell your friends behind the great firewall of China, that they can reach us via a local [mirror directly in China](https://esc-configurator.pitronic.top).",
   "STARTUP_MELODY": "Startup melody",
+  "STARTUP_MELODY_WAIT_MS": "Wait after the melody (ms)",
   "startupMelody": "Startup melody",
   "melodyEditorHeader": "Melody Editor",
   "melodyEditorOffline": "Put the melodies in the file",
