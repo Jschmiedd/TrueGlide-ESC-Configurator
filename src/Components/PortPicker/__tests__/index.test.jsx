@@ -286,6 +286,81 @@ describe('PortPicker', () => {
     expect(screen.getByRole('button', { name: 'offlineOpenFile' })).toBeInTheDocument();
   });
 
+  it('should list the drones harvested as offline ESCs, and open one when chosen (v43)', () => {
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const { keepDrone } = require('../../../utils/KeptDrones');
+    localStorage.clear();
+    keepDrone({
+      uid: 'abc123',
+      name: 'Banc',
+      board: 'SPEEDYBEEF405MINI',
+      backup: buildBackup([{
+        index: 0,
+        firmwareName: 'Bluejay',
+        layoutRevision: '208',
+        settings: { NAME: 'Bluejay' },
+      }], new Date('2026-12-13T10:00:00Z')),
+    });
+    storeRef.store.dispatch(setConnected(true));
+    storeRef.store.dispatch(setHasSerial(true));
+    storeRef.store.dispatch(setPortNames(['p1']));
+    const onOpenKeptDrone = jest.fn();
+
+    render(
+      <PortPicker
+        isIdle
+        onChangePort={onChangePort}
+        onConnect={onConnect}
+        onDisconnect={onDisconnect}
+        onOfflineOpen={jest.fn()}
+        onOpenKeptDrone={onOpenKeptDrone}
+        onSetPort={onSetPort}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'kept:abc123' } });
+    expect(onOpenKeptDrone).toHaveBeenCalledWith('abc123');
+    expect(onChangePort).not.toHaveBeenCalled();
+    localStorage.clear();
+  });
+
+  it('should offer the offline ESCs even before a port is allowed (v43)', () => {
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const { keepDrone } = require('../../../utils/KeptDrones');
+    localStorage.clear();
+    keepDrone({
+      uid: 'abc123',
+      name: 'Banc',
+      board: 'SPEEDYBEEF405MINI',
+      backup: buildBackup([{
+        index: 0,
+        firmwareName: 'Bluejay',
+        layoutRevision: '208',
+        settings: { NAME: 'Bluejay' },
+      }], new Date('2026-12-13T10:00:00Z')),
+    });
+    storeRef.store.dispatch(setHasSerial(true));
+    const onOpenKeptDrone = jest.fn();
+
+    render(
+      <PortPicker
+        isIdle
+        onChangePort={onChangePort}
+        onConnect={onConnect}
+        onDisconnect={onDisconnect}
+        onOfflineOpen={jest.fn()}
+        onOpenKeptDrone={onOpenKeptDrone}
+        onSetPort={onSetPort}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    fireEvent.change(screen.getByTestId('kept-drones-port'), { target: { value: 'kept:abc123' } });
+    expect(onOpenKeptDrone).toHaveBeenCalledWith('abc123');
+    localStorage.clear();
+  });
+
   it('should offer the offline file even before a port is allowed', () => {
     storeRef.store.dispatch(setHasSerial(true));
 

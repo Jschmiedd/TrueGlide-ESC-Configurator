@@ -110,8 +110,16 @@
   "writeSettingsOtherVersion": "ESC {{index}}: other firmware version than the first ESC, its common settings are not changed (flash the ESCs to the same version to set them together)",
   "batteryCellsProposal": "{{cells}}S battery detected: load your {{cells}}S ESC settings if needed (\"Load saved settings\"), nothing is loaded automatically",
   "settingsRestoreCells": "{{text}}",
-  "droneKept": "{{drone}}: ESC settings kept in this browser (nothing is written to the ESCs)",
-  "droneKeptFull": "{{max}} drones are already kept: remove one on the home page (\"Set up offline\"), then try again",
-  "droneKeptEscNotRead": "{{read}} of {{connected}} ESCs read: nothing was kept. Plug in the battery, click \"Read Settings\" again, then \"Keep these ESCs offline\"",
-  "droneKeptFailed": "The settings could not be kept in this browser (private window or storage full?): use \"Save the ESC settings\""
+  "droneKept": "ESCs harvested: {{drone}}. They are kept in this browser (nothing is written to the ESCs)",
+  "droneKeptFull": "{{max}} drones are already harvested: first remove one (\"Set up offline\" box), then harvest",
+  "droneKeptEscNotRead": "{{read}} of {{connected}} ESCs read: nothing was harvested. Plug in the battery, click \"Read Settings\" again, then \"Harvest these ESCs\"",
+  "droneKeptFailed": "The settings could not be kept in this browser (private window or storage full?): use \"Save the ESC settings\"",
+  "offlinePrepared": "Offline: {{count}} change(s) prepared, nothing is written to the ESCs",
+  "sendPreparedPending": "{{count}} change(s) prepared offline for this drone, not sent yet: \"Send the prepared changes\"",
+  "sendEscNotRead": "{{read}} of {{connected}} ESCs read: read the ESCs again, nothing was sent",
+  "sendOtherEscs": "{{count}} change(s) prepared with another firmware or other ESCs ({{detail}}): harvest again before sending. Nothing was sent",
+  "settingsBackupSavedSend": "ESC settings saved before sending: file {{fileName}} (in your downloads)",
+  "sendCancelled": "Sending cancelled: nothing was written",
+  "sendDone": "{{count}} change(s) sent and read back the same",
+  "sendPartial": "Sending incomplete: {{count}} change(s) stay prepared (the ESCs written and read back the same are up to date). Backup: {{fileName}}. Read the ESCs again"
 }

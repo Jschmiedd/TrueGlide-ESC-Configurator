@@ -461,7 +461,7 @@ function MelodyEditor({ onWrite }) {
               onClick={handleSave}
               type="button"
             >
-              {offline ? t('common:melodyEditorOffline') : t('common:melodyEditorWrite')}
+              {offline && !offline.drone ? t('common:melodyEditorOffline') : t('common:melodyEditorWrite')}
             </button>}
         </div>
       </Overlay>

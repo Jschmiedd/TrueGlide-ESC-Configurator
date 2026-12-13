@@ -45,6 +45,7 @@ function App({
   onOfflineSave,
   onOpenKeptDrone,
   onSaveEscSettings,
+  onSendPrepared,
   onSerialConnect,
   onSerialDisconnect,
   onSerialPortChange,
@@ -108,6 +109,7 @@ function App({
               onConnect={onSerialConnect}
               onDisconnect={onSerialDisconnect}
               onOfflineOpen={onOfflineOpen}
+              onOpenKeptDrone={onOpenKeptDrone}
               onSetPort={onSerialSetPort}
             />
 
@@ -143,6 +145,7 @@ function App({
           onRestoreBeforeFlash={onEscsRestoreBeforeFlash}
           onRestoreSettings={onEscsRestoreSettings}
           onSaveEscSettings={onSaveEscSettings}
+          onSendPrepared={onSendPrepared}
           onSingleMotorSpeed={onSingleMotorSpeed}
           onWriteSetup={onEscsWriteSettings}
           progressReferences={progressReferences}
@@ -171,6 +174,7 @@ App.defaultProps = {
   onOfflineSave: null,
   onOpenKeptDrone: null,
   onSaveEscSettings: null,
+  onSendPrepared: null,
 };
 
 App.propTypes = {
@@ -191,6 +195,7 @@ App.propTypes = {
   onOfflineSave: PropTypes.func,
   onOpenKeptDrone: PropTypes.func,
   onSaveEscSettings: PropTypes.func,
+  onSendPrepared: PropTypes.func,
   onSerialConnect: PropTypes.func.isRequired,
   onSerialDisconnect: PropTypes.func.isRequired,
   onSerialPortChange: PropTypes.func.isRequired,

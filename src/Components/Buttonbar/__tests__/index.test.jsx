@@ -194,6 +194,55 @@ describe('Buttonbar', () => {
     expect(storeRef.store.getState().melodies.show).toBeTruthy();
   });
 
+  it('should offer to send the changes prepared offline after a read (v43)', () => {
+    const { setSendPrepared } = require('../../../Containers/App/stateSlice');
+    storeRef.store.dispatch(setSendPrepared({
+      count: 3,
+      drone: 'Banc (SPEEDYBEEF405MINI)',
+      read: 4,
+    }));
+    storeRef.store.dispatch(setIndividual([{}]));
+    const onSendPrepared = jest.fn();
+
+    render(
+      <Buttonbar
+        onReadSetup={jest.fn()}
+        onResetDefaults={jest.fn()}
+        onSendPrepared={onSendPrepared}
+        onWriteSetup={jest.fn()}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    expect(screen.getByText(/sendPreparedLine/)).toBeInTheDocument();
+    userEvent.click(screen.getByText(/escButtonSendPrepared/));
+    expect(onSendPrepared).toHaveBeenCalled();
+    storeRef.store.dispatch(setSendPrepared(null));
+    storeRef.store.dispatch(setIndividual([]));
+  });
+
+  it('should let « Écrire » prepare the changes of ESCs kept offline (v43)', () => {
+    storeRef.store.dispatch(setOffline({
+      drone: 'Banc (SPEEDYBEEF405MINI)',
+      count: 4,
+      prepared: 0,
+    }));
+    const onWriteSetup = jest.fn();
+
+    render(
+      <Buttonbar
+        onReadSetup={jest.fn()}
+        onResetDefaults={jest.fn()}
+        onWriteSetup={onWriteSetup}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    userEvent.click(screen.getByText(/escButtonWrite/));
+    expect(onWriteSetup).toHaveBeenCalled();
+    storeRef.store.dispatch(setOffline(null));
+  });
+
   it('should load a backup file only when asked', async() => {
     storeRef.store.dispatch(setWriting(false));
     const onRestoreSettings = jest.fn();

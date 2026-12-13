@@ -2324,6 +2324,15 @@ describe('App with a settings file offline', () => {
       });
       expect(app.addLogMessage).not.toHaveBeenCalledWith('droneKept', expect.anything());
 
+      // No ESC read at all: said too
+      store.dispatch(setIndividual([]));
+      app.handleKeepOffline();
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptEscNotRead', {
+        read: 0,
+        connected: 4,
+      });
+      expect(listDrones()).toEqual([]);
+
       // All 4 read: kept
       store.dispatch(setIndividual([bluejay(0, 40), bluejay(1, 40), bluejay(2, 40), bluejay(3, 40)]));
       app.handleKeepOffline();
@@ -2377,7 +2386,7 @@ describe('App with a settings file offline', () => {
       store.dispatch(setIndividual([]));
     });
 
-    it('should open a kept drone offline, and keep the changes saved there', () => {
+    it('should open a kept drone offline, and prepare the changes written there (v43)', async() => {
       const { App: AppClass } = require('../');
       const { setMaster } = require('../escsSlice');
       const { buildBackup } = require('../../../utils/SettingsBackup');
@@ -2414,15 +2423,32 @@ describe('App with a settings file offline', () => {
         ...store.getState().escs.master,
         BEEP_STRENGTH: 70,
       }));
+      // v43: a file saved offline is a copy, the harvest does not change
       app.handleSaveOffline();
+      expect(findDrone(fcIdentity.uid).prepared).toBeFalsy();
 
-      const kept = findDrone(fcIdentity.uid).backup;
-      expect(kept.editedOffline).toBeTruthy();
-      expect(kept.date).toEqual('2026-12-04T10:50:00.000Z');
-      expect(kept.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
+      // « Écrire les paramètres » offline prepares the changes, nothing is sent
+      app.serial = serialSpy();
+      await app.handleWriteSettings();
+      expect(Object.keys(app.serial).filter((name) => app.serial[name].mock.calls.length > 0)).toEqual([]);
+      expect(app.addLogMessage).toHaveBeenCalledWith('offlinePrepared', { count: 2 });
+      expect(store.getState().serial.offline.prepared).toEqual(2);
+      const kept = findDrone(fcIdentity.uid);
+      expect(kept.backup.date).toEqual('2026-12-04T10:50:00.000Z');
+      expect(kept.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([40, 40]);
+      expect(kept.prepared.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
 
+      // Prepared: closing asks nothing
+      window.confirm = jest.fn(() => false);
       app.handleCloseOffline();
+      expect(window.confirm).not.toHaveBeenCalled();
       expect(store.getState().serial.offline).toBeNull();
+
+      // Opened again: the screen shows the prepared changes
+      app.handleOpenKeptDrone(fcIdentity.uid);
+      expect(store.getState().escs.master.BEEP_STRENGTH).toEqual(70);
+      app.handleCloseOffline();
+      delete window.confirm;
       click.mockRestore();
       global.Blob = RealBlob;
     });
@@ -3453,6 +3479,244 @@ describe('App battery cell count and settings files', () => {
     expect(getCellsLines(app)).toEqual([]);
 
     click.mockRestore();
+    cleanUp();
+  });
+});
+
+describe('App sending the changes prepared offline (v43)', () => {
+  const fcIdentity = {
+    uid: 'abc123',
+    name: "Drone d'essai",
+    board: 'SPEEDYBEEF405MINI',
+  };
+
+  const bluejay = (index, beep, direction = 2, sub = 19) => ({
+    index,
+    firmwareName: 'Bluejay',
+    displayName: `J-H-40 - Bluejay, 0.${sub}, 48kHz`,
+    layoutRevision: '208',
+    settings: {
+      NAME: 'Bluejay',
+      LAYOUT: '#J_H_40#',
+      MAIN_REVISION: 0,
+      SUB_REVISION: sub,
+      BEEP_STRENGTH: beep,
+      MOTOR_DIRECTION: direction,
+    },
+    meta: { available: true },
+  });
+
+  // A drone harvested with 2 ESCs, and changes prepared: beep 70 on both,
+  // direction changed on ESC 2
+  const harvest = () => {
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const { keepDrone } = require('../../../utils/KeptDrones');
+    keepDrone({
+      ...fcIdentity,
+      backup: buildBackup([bluejay(0, 40), bluejay(1, 40)], new Date('2026-12-13T10:00:00Z')),
+      prepared: {
+        escs: [
+          {
+            index: 0,
+            settings: bluejay(0, 70).settings,
+          },
+          {
+            index: 1,
+            settings: bluejay(1, 70, 1).settings,
+          },
+        ],
+      },
+    });
+  };
+
+  // The ESCs as read now; the ESCs keep what is written, read back after
+  const setup = (individual = [bluejay(0, 40), bluejay(1, 40)], failOn = null) => {
+    const { App: AppClass } = require('../');
+    const {
+      setConnected, setIndividual, setMaster,
+    } = require('../escsSlice');
+    const { getMasterSettings } = require('../../../utils/helpers/Settings');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.fcIdentity = fcIdentity;
+    app.saveSettingsBackup = jest.fn(() => ({
+      saved: true,
+      backup: null,
+      fileName: 'avant-envoi.json',
+    }));
+    app.confirmAction = jest.fn(() => true);
+    window.confirm = jest.fn(() => true);
+    let escs = individual;
+    app.serial = {
+      writeSettings: jest.fn(async(index, esc, settings) => {
+        if(index === failOn) {
+          throw new Error('no answer');
+        }
+
+        escs = escs.map((item) => (item.index === index ? {
+          ...item,
+          settings: { ...settings },
+        } : item));
+      }),
+    };
+    app.handleReadEscs = jest.fn(async() => {
+      app.keepEscSettings(escs);
+      store.dispatch(setIndividual(escs));
+    });
+
+    store.dispatch(setConnected(individual.length));
+    app.keepEscSettings(individual);
+    store.dispatch(setIndividual(individual));
+    store.dispatch(setMaster(getMasterSettings(individual)));
+
+    const cleanUp = () => {
+      store.dispatch(setIndividual([]));
+      store.dispatch(setMaster({}));
+      store.dispatch(setConnected(0));
+      delete window.confirm;
+    };
+
+    return {
+      app,
+      cleanUp,
+    };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('should count the prepared changes and show them only right after a read', () => {
+    const { countPrepared } = require('../../../utils/PreparedChanges');
+    const { findDrone } = require('../../../utils/KeptDrones');
+    const { selectSendPrepared } = require('../stateSlice');
+    harvest();
+    // beep on 2 ESCs + direction of ESC 2
+    expect(countPrepared(findDrone(fcIdentity.uid))).toEqual(3);
+
+    const {
+      app, cleanUp,
+    } = setup();
+    app.updateSendPrepared(true);
+    expect(selectSendPrepared(store.getState())).toEqual(expect.objectContaining({ count: 3 }));
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendPreparedPending', { count: 3 });
+
+    // Flash, write or a new read hide it until the next read
+    app.updateSendPrepared(false);
+    expect(selectSendPrepared(store.getState())).toBeNull();
+    cleanUp();
+  });
+
+  it('should send the prepared changes, never the direction, and start again from what was read back', async() => {
+    const { findDrone } = require('../../../utils/KeptDrones');
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup();
+
+    await app.handleSendPrepared();
+
+    // Saved first, one question with what will be sent
+    expect(app.saveSettingsBackup).toHaveBeenCalledWith('settingsBackupSavedSend');
+    const question = window.confirm.mock.calls[0][0];
+    expect(question).toMatch(/confirmSendPrepared/);
+    expect(question).toMatch(/sendPreviewRotationNotWritten/);
+
+    // Beep written on both ESCs, the direction of ESC 2 kept
+    const written = app.serial.writeSettings.mock.calls.map((call) => [call[0], call[2].BEEP_STRENGTH, call[2].MOTOR_DIRECTION]);
+    expect(written).toEqual([[0, 70, 2], [1, 70, 2]]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendDone', { count: 3 });
+
+    // Nothing prepared any more, the harvest is what was read back
+    const drone = findDrone(fcIdentity.uid);
+    expect(drone.prepared).toBeNull();
+    expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
+    expect(drone.backup.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([2, 2]);
+    cleanUp();
+  });
+
+  it('should send nothing when an ESC is not read, or when the ESCs are not the ones harvested', async() => {
+    harvest();
+    let {
+      app, cleanUp,
+    } = setup([bluejay(0, 40)]);
+    const { setConnected } = require('../escsSlice');
+    store.dispatch(setConnected(2));
+    await app.handleSendPrepared();
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendEscNotRead', {
+      read: 1,
+      connected: 2,
+    });
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(app.saveSettingsBackup).not.toHaveBeenCalled();
+    cleanUp();
+
+    ({
+      app, cleanUp,
+    } = setup([bluejay(0, 40, 2, 21), bluejay(1, 40, 2, 21)]));
+    await app.handleSendPrepared();
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendOtherEscs', expect.objectContaining({ count: 3 }));
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    cleanUp();
+  });
+
+  it('should ask when the ESCs changed since the harvest, and write nothing when cancelled', async() => {
+    const { findDrone } = require('../../../utils/KeptDrones');
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup([bluejay(0, 55), bluejay(1, 40)]);
+    app.confirmAction = jest.fn(() => false);
+
+    await app.handleSendPrepared();
+
+    expect(app.confirmAction).toHaveBeenCalledWith('confirmSendEscsChanged', expect.objectContaining({
+      count: 1,
+      fileName: 'avant-envoi.json',
+    }));
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendCancelled');
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(findDrone(fcIdentity.uid).prepared.escs).toHaveLength(2);
+    cleanUp();
+  });
+
+  it('should keep prepared only the changes of the ESCs not written', async() => {
+    const { findDrone } = require('../../../utils/KeptDrones');
+    const { countPrepared } = require('../../../utils/PreparedChanges');
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup(undefined, 1);
+
+    await app.handleSendPrepared();
+
+    const drone = findDrone(fcIdentity.uid);
+    expect(drone.prepared.escs.map((esc) => esc.index)).toEqual([1]);
+    expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 40]);
+    expect(countPrepared(drone)).toEqual(2);
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendPartial', {
+      count: 2,
+      fileName: 'avant-envoi.json',
+    });
+    cleanUp();
+  });
+
+  it('should ask before a new harvest replaces changes not sent', () => {
+    const { findDrone } = require('../../../utils/KeptDrones');
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup();
+    app.confirmAction = jest.fn(() => false);
+
+    app.handleKeepOffline();
+
+    expect(app.confirmAction).toHaveBeenCalledWith('confirmHarvestDiscard', { count: 3 });
+    expect(findDrone(fcIdentity.uid).prepared.escs).toHaveLength(2);
+
+    app.confirmAction = jest.fn(() => true);
+    app.handleKeepOffline();
+    expect(findDrone(fcIdentity.uid).prepared).toBeNull();
     cleanUp();
   });
 });

@@ -19,6 +19,10 @@ import {
   removeDrone,
 } from '../../utils/KeptDrones';
 import {
+  countPrepared,
+  withPrepared,
+} from '../../utils/PreparedChanges';
+import {
   backupFileName,
   downloadBackup,
 } from '../../utils/SettingsBackup';
@@ -370,16 +374,39 @@ function KeptDrone({
     onOpenKeptDrone(drone.uid);
   }, [drone, onOpenKeptDrone]);
 
+  // v43: the file holds the harvest with the prepared changes
+  const prepared = countPrepared(drone);
   const handleSave = useCallback(() => {
-    downloadBackup(drone.backup, backupFileName(new Date(drone.date), drone.backup.cells));
-  }, [drone]);
+    const now = new Date();
+    let backup = drone.backup;
+    let fileName = backupFileName(new Date(drone.date), drone.backup.cells);
+    if(prepared > 0) {
+      backup = {
+        ...withPrepared(drone),
+        editedOffline: true,
+        editedDate: now.toISOString(),
+        benchChecked: false,
+      };
+      fileName = fileName.replace('.json', '_hors-ligne.json');
+    }
+
+    downloadBackup(backup, fileName);
+  }, [drone, prepared]);
 
   const handleRemove = useCallback(() => {
-    if(window.confirm(t('confirmRemoveDrone', { drone: label }))) {
+    let question = t('confirmRemoveDrone', { drone: label });
+    if(prepared > 0) {
+      question = t('confirmRemoveDronePending', {
+        drone: label,
+        count: prepared,
+      });
+    }
+
+    if(window.confirm(question)) {
       removeDrone(drone.uid);
       onRemoved();
     }
-  }, [drone, label, onRemoved, t]);
+  }, [drone, label, onRemoved, prepared, t]);
 
   return (
     <li>
@@ -392,6 +419,7 @@ function KeptDrone({
           count: drone.backup.escs.length,
           firmware,
           date: new Date(drone.date).toLocaleString(),
+          prepared,
         })}
 
         {cells}

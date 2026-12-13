@@ -233,6 +233,27 @@ function getMismatchedSettings(esc, written, read) {
     .filter((name) => !isSameValue(written[name], read[name]));
 }
 
+/**
+ * Changes between two sets of settings of an ESC, limited to what a file or a
+ * preparation may write: the settings of the screen and the melody, never
+ * the identity of the ESC (TrueGlide v43).
+ */
+function getWritableChanges(esc, before, after) {
+  if(!esc || !esc.settings || isFlashBlocked(esc) || isFlashFailed(esc) || isLayoutNotDescribed(esc)) {
+    return [];
+  }
+
+  const descriptions = getDescriptions(esc);
+  const writable = Object.fromEntries(Object.keys(after)
+    .filter((name) => !IDENTITY_KEYS.includes(name))
+    // The wait after the melody only exists on Bluejay: never a change on AM32
+    .filter((name) => (descriptions[name] && descriptions[name].type !== 'dummy') ||
+      (MELODY_KEYS.includes(name) && before[name] !== undefined))
+    .map((name) => [name, after[name]]));
+
+  return getSettingChanges(esc, before, writable);
+}
+
 function isSameCount(backup, individual) {
   return getBackupCount(backup) === individual.filter((esc) => esc).length;
 }
@@ -394,6 +415,7 @@ export {
   getMismatchedSettings,
   getRestoredSettings,
   getSettingChanges,
+  getWritableChanges,
   isSameCount,
   isSameSettings,
   parseBackup,

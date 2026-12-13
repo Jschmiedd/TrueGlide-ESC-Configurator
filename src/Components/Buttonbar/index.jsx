@@ -22,8 +22,10 @@ import {
   selectCanRead,
   selectCanWrite,
   selectIsOffline,
+  selectSendPrepared,
   setSelecting,
 } from '../../Containers/App/stateSlice';
+import { selectOffline } from '../../Containers/App/serialSlice';
 import {
   selectBatteryBeforeRead,
   selectBeforeFlash,
@@ -43,6 +45,7 @@ function Buttonbar({
   onRestoreSettings,
   onKeepOffline,
   onSaveEscSettings,
+  onSendPrepared,
 }) {
   const { t } = useTranslation('common');
   const dispatch = useDispatch();
@@ -58,6 +61,10 @@ function Buttonbar({
   const escs = useSelector(selectIndividual);
   const beforeFlash = useSelector(selectBeforeFlash);
   const offline = useSelector(selectIsOffline);
+  // v43: on ESCs kept offline, « Écrire » prepares the changes
+  const offlineState = useSelector(selectOffline);
+  const canPrepare = Boolean(offline && offlineState && offlineState.drone) && canEdit;
+  const sendPrepared = useSelector(selectSendPrepared);
   // Offline (v42) the melodies only change on the screen, like other settings
   const canOpenMelodies = offline ? canEdit : canRead;
   const cells = getDetectedCells(useSelector(selectBatteryBeforeRead));
@@ -129,7 +136,7 @@ function Buttonbar({
         />
 
         <GenericButton
-          disabled={!canWrite}
+          disabled={!canWrite && !canPrepare}
           onClick={onWriteSetup}
           text={t('escButtonWrite')}
         />
@@ -158,6 +165,19 @@ function Buttonbar({
             onClick={onSaveEscSettings}
             text={t('escButtonSaveSettings')}
           />}
+
+        {onSendPrepared && !offline && sendPrepared &&
+          <>
+            <div className="cells-proposal">
+              {t('sendPreparedLine', { count: sendPrepared.count })}
+            </div>
+
+            <GenericButton
+              disabled={!canWrite}
+              onClick={onSendPrepared}
+              text={t('escButtonSendPrepared')}
+            />
+          </>}
 
         {onKeepOffline && !offline &&
           <GenericButton
@@ -213,6 +233,7 @@ Buttonbar.defaultProps = {
   onRestoreBeforeFlash: null,
   onRestoreSettings: null,
   onSaveEscSettings: null,
+  onSendPrepared: null,
 };
 
 Buttonbar.propTypes = {
@@ -223,6 +244,7 @@ Buttonbar.propTypes = {
   onRestoreBeforeFlash: PropTypes.func,
   onRestoreSettings: PropTypes.func,
   onSaveEscSettings: PropTypes.func,
+  onSendPrepared: PropTypes.func,
   onWriteSetup: PropTypes.func.isRequired,
 };
 

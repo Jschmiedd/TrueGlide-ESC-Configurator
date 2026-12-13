@@ -26,6 +26,7 @@ import {
   getMismatchedSettings,
   getRestoredSettings,
   getSettingChanges,
+  getWritableChanges,
   isSameCount,
   isSameSettings,
   parseBackup,
@@ -39,6 +40,10 @@ import {
   keepDrone,
   listDrones,
 } from '../../utils/KeptDrones';
+import {
+  countPrepared,
+  withPrepared,
+} from '../../utils/PreparedChanges';
 import { localDate } from '../../utils/LocalDate';
 import {
   disableLowVoltageCut,
@@ -91,6 +96,7 @@ import {
   setFlashing,
   setReading,
   setSelecting,
+  setSendPrepared,
   setWriting,
 } from './stateSlice';
 import {
@@ -610,6 +616,7 @@ class App extends Component {
 
     return {
       backup,
+      fileName,
       saved,
     };
   };
@@ -641,14 +648,15 @@ class App extends Component {
       connected,
       individual,
     } = store.getState().escs;
-    if(individual.length === 0 || !this.fcIdentity) {
+    if(!this.fcIdentity) {
       return;
     }
 
     // An ESC not read (no battery, ESC not ready) must not leave a drone kept
-    // with fewer ESCs than it has (banc du 13/12 : 1 ESC lu sur 4 gardé)
+    // with fewer ESCs than it has (banc du 13/12 : 1 ESC lu sur 4 gardé),
+    // and no ESC read at all is said too
     const read = individual.filter((esc) => esc).length;
-    if(read < connected) {
+    if(read < connected || read === 0) {
       this.addLogMessage('droneKeptEscNotRead', {
         read,
         connected,
@@ -661,9 +669,17 @@ class App extends Component {
       return;
     }
 
+    // v43: a new harvest replaces the ESCs kept offline, prepared changes
+    // included: asked first when some were not sent
+    const pending = countPrepared(findDrone(this.fcIdentity.uid));
+    if(pending > 0 && !this.confirmAction('confirmHarvestDiscard', { count: pending })) {
+      return;
+    }
+
     const drone = {
       ...this.fcIdentity,
       backup,
+      prepared: null,
     };
     const label = droneLabel(drone);
     if(!findDrone(drone.uid) && listDrones().length >= MAX_DRONES) {
@@ -677,6 +693,7 @@ class App extends Component {
     }
 
     this.addLogMessage('droneKept', { drone: label });
+    this.updateSendPrepared(false);
   };
 
   /**
@@ -690,7 +707,7 @@ class App extends Component {
       return;
     }
 
-    this.handleOpenOffline(JSON.stringify(drone.backup), droneLabel(drone), drone);
+    this.handleOpenOffline(JSON.stringify(withPrepared(drone)), droneLabel(drone), drone);
   };
 
   handleOpenOffline = (text, fileName, keptDrone = null) => {
@@ -741,6 +758,7 @@ class App extends Component {
     };
     if(keptDrone) {
       offline.drone = fileName;
+      offline.prepared = countPrepared(keptDrone);
     }
     store.dispatch(setOffline(offline));
     store.dispatch(setFourWay(true));
@@ -793,17 +811,15 @@ class App extends Component {
    * Saves the settings changed offline to a new file. The mark « edited
    * offline » is only shown again when the file is loaded, it allows nothing.
    */
-  handleSaveOffline = () => {
-    const {
-      escs,
-      serial,
-    } = store.getState();
-    if(!serial.offline) {
-      return;
-    }
-
+  /**
+   * The ESCs of the file or of the drone opened offline, with the settings of
+   * the screen, as a file saved offline holds them.
+   */
+  getOfflineScreenEscs = () => {
+    const { escs } = store.getState();
     const opened = this.offlineFile;
-    const individual = escs.individual.map((esc) => {
+
+    return escs.individual.map((esc) => {
       const saved = opened.escs.find((item) => item.index === esc.index);
 
       // Its layout is not described: the file keeps the settings it holds
@@ -819,6 +835,55 @@ class App extends Component {
         settings: withSavedTypes(this.getMergedSettings(esc, escs.master, getMaster(escs.individual)), saved.settings),
       };
     });
+  };
+
+  /**
+   * v43: « Écrire » offline on ESCs kept in this browser prepares the
+   * changes of the screen, as TrueGlide Configurator does for a flight
+   * controller. They are kept at once, nothing goes to an ESC.
+   */
+  handlePrepareOffline = () => {
+    const { serial } = store.getState();
+    const current = this.keptDrone ? findDrone(this.keptDrone.uid) : null;
+    if(!serial.offline || !current) {
+      this.isOffline();
+      return;
+    }
+
+    const drone = {
+      ...current,
+      prepared: {
+        escs: this.getOfflineScreenEscs()
+          .filter((esc) => !this.skipUndescribedLayout(esc))
+          .map((esc) => ({
+            index: esc.index,
+            settings: esc.settings,
+          })),
+      },
+    };
+    if(!keepDrone(drone)) {
+      this.addLogMessage('droneKeptFailed');
+      return;
+    }
+
+    this.keptDrone = drone;
+    const count = countPrepared(drone);
+    this.offlineSavedSettings = this.getScreenSettings();
+    store.dispatch(setOffline({
+      ...serial.offline,
+      prepared: count,
+    }));
+    this.addLogMessage('offlinePrepared', { count });
+  };
+
+  handleSaveOffline = () => {
+    const { serial } = store.getState();
+    if(!serial.offline) {
+      return;
+    }
+
+    const opened = this.offlineFile;
+    const individual = this.getOfflineScreenEscs();
     // A direction changed offline has not been checked on the bench
     const rotationChanged = individual.some((esc) => {
       const saved = opened.escs.find((item) => item.index === esc.index);
@@ -843,20 +908,12 @@ class App extends Component {
     }
 
     const fileName = backupFileName(now, cells).replace('.json', '_hors-ligne.json');
-    if(this.keptDrone) {
-      this.keptDrone = {
-        ...this.keptDrone,
-        backup,
-      };
-      if(keepDrone(this.keptDrone)) {
-        this.addLogMessage('droneKept', { drone: droneLabel(this.keptDrone) });
-      } else {
-        this.addLogMessage('droneKeptFailed');
-      }
-    }
-
     if(downloadBackup(backup, fileName)) {
-      this.offlineSavedSettings = this.getScreenSettings();
+      // v43: for ESCs kept offline, only « Écrire » prepares changes; the
+      // file is a copy, it changes nothing kept in this browser
+      if(!this.keptDrone) {
+        this.offlineSavedSettings = this.getScreenSettings();
+      }
       this.addLogMessage('offlineSaved', { fileName });
     } else {
       this.addLogMessage('settingsBackupFailed');
@@ -907,7 +964,8 @@ class App extends Component {
   };
 
   handleCloseOffline = () => {
-    if(this.hasUnsavedOfflineChanges() && !this.confirmAction('confirmCloseOffline')) {
+    const question = this.keptDrone ? 'confirmCloseOfflinePrepared' : 'confirmCloseOffline';
+    if(this.hasUnsavedOfflineChanges() && !this.confirmAction(question)) {
       return;
     }
 
@@ -1044,7 +1102,7 @@ class App extends Component {
    * it was checked on the bench: otherwise each ESC keeps its own. Even then
    * the question on the direction is asked.
    */
-  keepRotation = (esc, settings, inEscs) => {
+  keepRotation = (esc, settings, inEscs, noteKey = 'restorePreviewRotationNotWritten') => {
     const kept = { ...settings };
     const notes = [];
     ROTATION_KEYS.forEach((key) => {
@@ -1053,7 +1111,7 @@ class App extends Component {
       }
 
       const [change] = getSettingChanges(inEscs, { [key]: inEscs.settings[key] }, { [key]: kept[key] });
-      notes.push(this.translate('restorePreviewRotationNotWritten', {
+      notes.push(this.translate(noteKey, {
         index: esc.index + 1,
         file: change.after,
         esc: change.before,
@@ -1097,10 +1155,23 @@ class App extends Component {
     return null;
   };
 
-  writeBackup = async(backup, otherVersion, canRestore = true, trustRotation = false) => {
+  /**
+   * Writes a backup to the ESCs read. With « send » (v43), it sends the
+   * changes prepared offline: other texts, and the settings were already
+   * saved before the questions. Returns { cancelled, done } where done holds
+   * the ESCs that hold the backup now (written and read back the same, or
+   * nothing to change).
+   */
+  writeBackup = async(backup, otherVersion, canRestore = true, trustRotation = false, send = null) => {
+    const result = {
+      cancelled: true,
+      done: [],
+    };
     if(this.isOffline()) {
-      return;
+      return result;
     }
+
+    this.updateSendPrepared(false);
 
     const cellsWarning = this.getCellsWarning(backup);
     if(cellsWarning) {
@@ -1122,9 +1193,9 @@ class App extends Component {
 
       let notes = [];
       if(settings && !trustRotation) {
-        const result = this.keepRotation(esc, settings, inEscs);
-        settings = result.kept;
-        notes = result.notes;
+        const kept = this.keepRotation(esc, settings, inEscs, send ? 'sendPreviewRotationNotWritten' : undefined);
+        settings = kept.kept;
+        notes = kept.notes;
       }
 
       return {
@@ -1168,6 +1239,16 @@ class App extends Component {
       }
 
       let text = this.translate('confirmRestorePreview', { changes: lines.join('\n') });
+      if(send) {
+        const shown = lines.slice(0, 40);
+        if(lines.length > shown.length) {
+          shown.push(this.translate('sendPreviewMore', { count: lines.length - shown.length }));
+        }
+        text = this.translate('confirmSendPrepared', {
+          count: send.count,
+          changes: shown.join('\n'),
+        });
+      }
       if(changed.length > 0) {
         text = `${this.translate('confirmRotationChange', { escs: changed.join(', ') })}\n\n${text}`;
       }
@@ -1178,18 +1259,24 @@ class App extends Component {
 
       // Without a way to ask, nothing is written
       if(typeof window.confirm !== 'function' || !window.confirm(text)) {
-        this.addLogMessage('settingsRestoreCancelled');
-        return;
+        this.addLogMessage(send ? 'sendCancelled' : 'settingsRestoreCancelled');
+        return result;
       }
 
-      const saved = this.saveSettingsBackup('settingsBackupSavedRestore');
-      if(!saved.saved) {
-        this.addLogMessage('settingsRestoreNoBackup');
-        return;
-      }
+      if(send) {
+        beforeWrite = send.beforeWrite;
+      } else {
+        const saved = this.saveSettingsBackup('settingsBackupSavedRestore');
+        if(!saved.saved) {
+          this.addLogMessage('settingsRestoreNoBackup');
+          return result;
+        }
 
-      beforeWrite = saved.backup;
+        beforeWrite = saved.backup;
+      }
     }
+
+    result.cancelled = false;
 
     const written = [];
 
@@ -1220,6 +1307,7 @@ class App extends Component {
 
         if(isSameSettings(settings, inEscs.settings)) {
           this.addLogMessage('settingsRestoreNothingToWrite', { index: esc.index + 1 });
+          result.done.push(esc.index);
           continue;
         }
 
@@ -1240,10 +1328,13 @@ class App extends Component {
     }
 
     await this.handleReadEscs();
-    await this.checkWritten(written, beforeWrite, canRestore);
+    const verified = await this.checkWritten(written, beforeWrite, canRestore);
+    result.done.push(...verified);
     if(written.length > 0) {
       this.addLogMessage('checkMotorsOnBench');
     }
+
+    return result;
   };
 
   /**
@@ -1253,6 +1344,7 @@ class App extends Component {
   checkWritten = async(written, beforeWrite, canRestore) => {
     const { individual } = store.getState().escs;
     const different = [];
+    const verified = [];
     written.forEach((item) => {
       const read = individual.find((esc) => esc && esc.index === item.index);
       if(!read) {
@@ -1270,17 +1362,180 @@ class App extends Component {
         different.push(item.index + 1);
       } else {
         this.addLogMessage('settingsRestoreVerified', { index: item.index + 1 });
+        verified.push(item.index);
       }
     });
 
     if(different.length === 0 || !canRestore || !beforeWrite) {
-      return;
+      return verified;
     }
 
     if(typeof window.confirm === 'function' &&
       window.confirm(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') }))) {
       await this.writeBackup(beforeWrite, false, false, true);
     }
+
+    return verified;
+  };
+
+  /**
+   * v43: the ESCs of this drone as harvested differ from the ESCs read
+   * (number, position, firmware, version or layout): text of the first
+   * difference, or null.
+   */
+  getHarvestMismatch = (drone, individual) => {
+    const read = individual.filter((esc) => esc);
+    if(read.length !== drone.backup.escs.length) {
+      return this.translate('sendMismatchCount', {
+        harvest: drone.backup.escs.length,
+        read: read.length,
+      });
+    }
+
+    for(let i = 0; i < drone.backup.escs.length; i += 1) {
+      const harvest = drone.backup.escs[i];
+      const esc = read.find((item) => item.index === harvest.index);
+      const same = esc && esc.settings && esc.firmwareName === harvest.firmwareName &&
+        String(esc.layoutRevision) === String(harvest.layoutRevision) &&
+        String(esc.settings.LAYOUT) === String(harvest.settings.LAYOUT) &&
+        String(esc.settings.MAIN_REVISION) === String(harvest.settings.MAIN_REVISION) &&
+        String(esc.settings.SUB_REVISION) === String(harvest.settings.SUB_REVISION);
+      if(!same) {
+        return this.translate('sendMismatchEsc', {
+          index: harvest.index + 1,
+          harvest: harvest.displayName || harvest.firmwareName,
+          read: esc ? esc.displayName || esc.firmwareName : '—',
+        });
+      }
+    }
+
+    return null;
+  };
+
+  /**
+   * v43: sends the changes prepared offline to the same ESCs of the same
+   * drone, as TrueGlide Configurator does for a flight controller: checks,
+   * a backup, the ESCs changed since the harvest, one question, then each
+   * ESC written, read back and compared. Nothing prepared is lost on a
+   * failure.
+   */
+  handleSendPrepared = async() => {
+    if(this.isOffline()) {
+      return;
+    }
+
+    const { escs } = store.getState();
+    const uid = this.fcIdentity ? this.fcIdentity.uid : null;
+    const drone = uid ? findDrone(uid) : null;
+    const count = countPrepared(drone);
+    if(!drone || count === 0) {
+      return;
+    }
+
+    const read = escs.individual.filter((esc) => esc).length;
+    if(read < escs.connected) {
+      this.addLogMessage('sendEscNotRead', {
+        read,
+        connected: escs.connected,
+      });
+      return;
+    }
+
+    const mismatch = this.getHarvestMismatch(drone, escs.individual);
+    if(mismatch) {
+      this.addLogMessage('sendOtherEscs', {
+        count,
+        detail: mismatch,
+      });
+      return;
+    }
+
+    // The settings of the ESCs are saved before any question or write
+    const saved = this.saveSettingsBackup('settingsBackupSavedSend');
+    if(!saved.saved) {
+      this.addLogMessage('settingsRestoreNoBackup');
+      return;
+    }
+
+    const { fileName } = saved;
+    // Changed on the ESCs since the harvest: the send would replace it
+    const changes = drone.backup.escs.flatMap((harvest) => {
+      const esc = escs.individual.find((item) => item && item.index === harvest.index);
+      const inEscs = this.getEscInEscs(esc);
+
+      return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings));
+    });
+    if(changes.length > 0 && !this.confirmAction('confirmSendEscsChanged', {
+      count: changes.length,
+      changes: changes.slice(0, 10).join('\n'),
+      fileName,
+    })) {
+      this.addLogMessage('sendCancelled');
+      return;
+    }
+
+    this.sendingPrepared = true;
+    let result = null;
+    try {
+      result = await this.writeBackup({
+        ...withPrepared(drone),
+        benchChecked: false,
+      }, false, true, false, {
+        count,
+        beforeWrite: saved.backup,
+      });
+    } finally {
+      this.sendingPrepared = false;
+    }
+
+    if(!result || result.cancelled) {
+      this.updateSendPrepared(true);
+      return;
+    }
+
+    // The ESCs that hold the prepared settings now start again from what
+    // was read back; the others keep their prepared changes
+    const { individual } = store.getState().escs;
+    const current = findDrone(uid) || drone;
+    const backup = {
+      ...current.backup,
+      escs: current.backup.escs.map((harvest) => {
+        const esc = individual.find((item) => item && item.index === harvest.index);
+        if(!result.done.includes(harvest.index) || !esc) {
+          return harvest;
+        }
+
+        return {
+          ...harvest,
+          settings: { ...this.getEscInEscs(esc).settings },
+        };
+      }),
+    };
+    const preparedEscs = current.prepared && Array.isArray(current.prepared.escs) ? current.prepared.escs : [];
+    const remaining = preparedEscs.filter((item) => !result.done.includes(item.index));
+    const updated = {
+      ...current,
+      backup: remaining.length === 0 ? {
+        ...backup,
+        date: new Date().toISOString(),
+      } : backup,
+      prepared: remaining.length === 0 ? null : { escs: remaining },
+    };
+    if(!keepDrone(updated)) {
+      this.addLogMessage('droneKeptFailed');
+    }
+
+    const left = countPrepared(updated);
+    if(left === 0) {
+      this.addLogMessage('sendDone', { count });
+    } else {
+      this.addLogMessage('sendPartial', {
+        count: left,
+        fileName,
+      });
+    }
+
+    this.updateSendPrepared(true);
   };
 
   flash = async(text, force, migration) => {
@@ -1289,6 +1544,7 @@ class App extends Component {
         return;
       }
 
+      this.updateSendPrepared(false);
       store.dispatch(setBeforeFlash(this.saveSettingsBackup().backup));
       await this.flashTargets(text, force, migration);
     } finally {
@@ -1423,6 +1679,8 @@ class App extends Component {
       return;
     }
 
+    this.updateSendPrepared(false);
+
     // Audit 07/11 B1 : asked first, settings saved first, rotation kept
     if(!this.confirmAction('confirmResetDefaults')) {
       return;
@@ -1510,6 +1768,8 @@ class App extends Component {
     if(this.isOffline()) {
       return;
     }
+
+    this.updateSendPrepared(false);
 
     const { escs } = store.getState();
     const individual = [];
@@ -1636,6 +1896,38 @@ class App extends Component {
     this.keepEscSettings(individual);
     store.dispatch(setIndividual(individual));
     store.dispatch(setMaster(master));
+    this.updateSendPrepared(true);
+  };
+
+  /**
+   * v43: the changes prepared offline for this drone can be sent only right
+   * after a read of its ESCs in this connection. Flashing, writing or a new
+   * read hides the button until the next read.
+   */
+  updateSendPrepared = (afterRead) => {
+    // While sending, the read back must not show the old count
+    if(this.sendingPrepared) {
+      store.dispatch(setSendPrepared(null));
+      return;
+    }
+
+    const {
+      escs,
+      serial,
+    } = store.getState();
+    const drone = afterRead && this.fcIdentity && !serial.offline ? findDrone(this.fcIdentity.uid) : null;
+    const count = countPrepared(drone);
+    if(!drone || count === 0) {
+      store.dispatch(setSendPrepared(null));
+      return;
+    }
+
+    store.dispatch(setSendPrepared({
+      count,
+      drone: droneLabel(drone),
+      read: escs.individual.filter((esc) => esc).length,
+    }));
+    this.addLogMessage('sendPreparedPending', { count });
   };
 
   getMergedSettings = (esc, master, reference) => {
@@ -1669,9 +1961,12 @@ class App extends Component {
   };
 
   handleWriteSettings = async() => {
-    if(this.isOffline()) {
+    if(store.getState().serial.offline) {
+      this.handlePrepareOffline();
       return;
     }
+
+    this.updateSendPrepared(false);
 
     const { escs } = store.getState();
     const reference = getMaster(escs.individual);
@@ -1974,7 +2269,12 @@ class App extends Component {
     store.dispatch(setIndividual(individual));
     store.dispatch(updatatAllMelodies(melodies));
     if(serial.offline) {
-      this.addLogMessage('offlineMelodiesChanged');
+      // v43: on ESCs kept offline, the melodies become prepared changes
+      if(this.keptDrone) {
+        this.handlePrepareOffline();
+      } else {
+        this.addLogMessage('offlineMelodiesChanged');
+      }
       return;
     }
 
@@ -2007,6 +2307,7 @@ class App extends Component {
         onOfflineSave={this.handleSaveOffline}
         onOpenKeptDrone={this.handleOpenKeptDrone}
         onSaveEscSettings={this.handleSaveEscSettings}
+        onSendPrepared={this.handleSendPrepared}
         onSerialConnect={this.handleConnect}
         onSerialDisconnect={this.handleDisconnect}
         onSerialPortChange={this.handleChangePort}

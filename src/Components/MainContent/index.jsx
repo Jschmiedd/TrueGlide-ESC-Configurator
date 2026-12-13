@@ -86,6 +86,7 @@ function MainContent({
   onRestoreBeforeFlash,
   onRestoreSettings,
   onSaveEscSettings,
+  onSendPrepared,
   onWriteSetup,
   onFirmwareDump,
   onFlashUrl,
@@ -246,6 +247,7 @@ function MainContent({
                     drone: offline.drone,
                     date: localDate(offline.date),
                     count: offline.count,
+                    prepared: offline.prepared || 0,
                   })}
 
                 {!offline.drone &&
@@ -273,6 +275,7 @@ function MainContent({
         onRestoreBeforeFlash={onRestoreBeforeFlash}
         onRestoreSettings={onRestoreSettings}
         onSaveEscSettings={onSaveEscSettings}
+        onSendPrepared={onSendPrepared}
         onWriteSetup={onWriteSetup}
         showMelodyEditor={showMelodyEditor}
       />
@@ -288,6 +291,7 @@ MainContent.defaultProps = {
   onRestoreBeforeFlash: null,
   onRestoreSettings: null,
   onSaveEscSettings: null,
+  onSendPrepared: null,
   progress: [],
 };
 MainContent.propTypes = {
@@ -304,6 +308,7 @@ MainContent.propTypes = {
   onRestoreBeforeFlash: PropTypes.func,
   onRestoreSettings: PropTypes.func,
   onSaveEscSettings: PropTypes.func,
+  onSendPrepared: PropTypes.func,
   onSingleMotorSpeed: PropTypes.func.isRequired,
   onWriteSetup: PropTypes.func.isRequired,
   progress: PropTypes.arrayOf(PropTypes.number),

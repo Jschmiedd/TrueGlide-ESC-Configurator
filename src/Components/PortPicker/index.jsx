@@ -14,6 +14,11 @@ import PropTypes from 'prop-types';
 import CompatibilityWarning from './CompatibilityWarning';
 
 import {
+  droneLabel,
+  listDrones,
+} from '../../utils/KeptDrones';
+
+import {
   selectConnected,
   selectHasSerial,
   selectOffline,
@@ -60,9 +65,29 @@ BaudRates.propTypes = {
   handleChange: PropTypes.func.isRequired,
 };
 
+const KEPT = 'kept:';
+
+/**
+ * v43: the drones whose ESCs are harvested in this browser, chosen like a
+ * port (« ESC hors ligne : NOM (CARTE) »), as TrueGlide Configurator lists
+ * its offline flight controllers.
+ */
+function keptOptions(drones, t) {
+  return drones.map((drone) => (
+    <option
+      key={`${KEPT}${drone.uid}`}
+      value={`${KEPT}${drone.uid}`}
+    >
+      {t('offlineKeptPort', { drone: droneLabel(drone) })}
+    </option>
+  ));
+}
+
 function PermissionOverlay({
   handleOpenFile,
+  handleOpenKept,
   handleSetPort,
+  keptDrones,
   show,
 }) {
   const { t } = useTranslation('common');
@@ -84,6 +109,23 @@ function PermissionOverlay({
           >
             {t('offlineOpenFile')}
           </button>}
+
+        {handleOpenKept && keptDrones.length > 0 &&
+          <select
+            className="kept-drones"
+            data-testid="kept-drones-port"
+            onChange={handleOpenKept}
+            value=""
+          >
+            <option
+              disabled
+              value=""
+            >
+              {t('offlineKeptPort', { drone: '…' })}
+            </option>
+
+            {keptOptions(keptDrones, t)}
+          </select>}
       </div>
     );
   }
@@ -91,11 +133,17 @@ function PermissionOverlay({
   return null;
 }
 
-PermissionOverlay.defaultProps = { handleOpenFile: null };
+PermissionOverlay.defaultProps = {
+  handleOpenFile: null,
+  handleOpenKept: null,
+  keptDrones: [],
+};
 
 PermissionOverlay.propTypes = {
   handleOpenFile: PropTypes.func,
+  handleOpenKept: PropTypes.func,
   handleSetPort: PropTypes.func.isRequired,
+  keptDrones: PropTypes.arrayOf(PropTypes.shape({ uid: PropTypes.string.isRequired })),
   show: PropTypes.bool.isRequired,
 };
 
@@ -104,6 +152,7 @@ const OFFLINE_FILE = 'offline-file';
 function Ports({
   canOpenFile,
   disabled,
+  keptDrones,
   ports,
   handleChange,
   value,
@@ -144,6 +193,8 @@ function Ports({
     );
   }
 
+  portOptions.push(...keptOptions(keptDrones, t));
+
   return(
     <select
       className="dropdown__select"
@@ -159,12 +210,16 @@ function Ports({
   );
 }
 
-Ports.defaultProps = { canOpenFile: false };
+Ports.defaultProps = {
+  canOpenFile: false,
+  keptDrones: [],
+};
 
 Ports.propTypes = {
   canOpenFile: PropTypes.bool,
   disabled: PropTypes.bool.isRequired,
   handleChange: PropTypes.func.isRequired,
+  keptDrones: PropTypes.arrayOf(PropTypes.shape({ uid: PropTypes.string.isRequired })),
   ports: PropTypes.arrayOf(PropTypes.string.isRequired).isRequired,
   value: PropTypes.string.isRequired,
 };
@@ -176,6 +231,7 @@ function PortPicker({
   onDisconnect,
   onChangePort,
   onOfflineOpen,
+  onOpenKeptDrone,
 }) {
   const { t } = useTranslation('common');
 
@@ -208,15 +264,28 @@ function PortPicker({
     }
   }, []);
 
+  // v43: choosing offline ESCs opens them at once, as in TrueGlide
+  const handleOpenKept = useCallback((e) => {
+    const { value } = e.target;
+    if(onOpenKeptDrone && value.startsWith(KEPT)) {
+      onOpenKeptDrone(value.slice(KEPT.length));
+    }
+  }, [onOpenKeptDrone]);
+
   const handlePortChange = useCallback((e) => {
     if(e.target.value === OFFLINE_FILE) {
       handleOpenFile();
       return;
     }
 
+    if(e.target.value.startsWith(KEPT)) {
+      handleOpenKept(e);
+      return;
+    }
+
     setSelectedPort(e.target.value);
     onChangePort(e.target.value);
-  }, [handleOpenFile, onChangePort]);
+  }, [handleOpenFile, handleOpenKept, onChangePort]);
 
   const handleOfflineFile = useCallback((e) => {
     const file = e.target.files && e.target.files[0];
@@ -240,6 +309,12 @@ function PortPicker({
     openFile = handleOpenFile;
   }
 
+  // Read each time: a harvest or a removal changes the list
+  let keptDrones = [];
+  if(onOpenKeptDrone && isIdle && !open) {
+    keptDrones = listDrones();
+  }
+
   let connectText = t('connect');
   if(offline) {
     connectText = t('disconnectOffline');
@@ -255,7 +330,9 @@ function PortPicker({
     <div className="port-picker">
       <PermissionOverlay
         handleOpenFile={openFile}
+        handleOpenKept={onOpenKeptDrone ? handleOpenKept : null}
         handleSetPort={onSetPort}
+        keptDrones={keptDrones}
         show={hasPort || Boolean(offline)}
       />
 
@@ -268,6 +345,7 @@ function PortPicker({
             canOpenFile={Boolean(openFile)}
             disabled={open}
             handleChange={handlePortChange}
+            keptDrones={keptDrones}
             ports={ports}
             value={selectedPort}
           />
@@ -326,6 +404,7 @@ function PortPicker({
 PortPicker.defaultProps = {
   isIdle: false,
   onOfflineOpen: null,
+  onOpenKeptDrone: null,
 };
 PortPicker.propTypes = {
   isIdle: PropTypes.bool,
@@ -333,6 +412,7 @@ PortPicker.propTypes = {
   onConnect: PropTypes.func.isRequired,
   onDisconnect: PropTypes.func.isRequired,
   onOfflineOpen: PropTypes.func,
+  onOpenKeptDrone: PropTypes.func,
   onSetPort: PropTypes.func.isRequired,
 };
 

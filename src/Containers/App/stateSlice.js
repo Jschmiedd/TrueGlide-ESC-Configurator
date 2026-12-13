@@ -9,6 +9,9 @@ const initialState = {
   isFlashing: false,
   isConnecting: false,
   isDisconnecting: false,
+  // TrueGlide v43: changes prepared offline for the drone connected, shown
+  // only right after a read of all its ESCs ({ count, drone } or null)
+  sendPrepared: null,
 };
 
 export const stateSlice = createSlice({
@@ -33,6 +36,9 @@ export const stateSlice = createSlice({
     setDisconnecting: (state, action) => {
       state.isDisconnecting = action.payload;
     },
+    setSendPrepared: (state, action) => {
+      state.sendPrepared = action.payload;
+    },
     reset: () => initialState,
   },
 });
@@ -45,6 +51,7 @@ export const {
   setFlashing,
   setConnecting,
   setDisconnecting,
+  setSendPrepared,
 } = stateSlice.actions;
 
 export const selectState = (state) => state.state;
@@ -54,6 +61,7 @@ export const selectIsSelecting = (state) => state.state.isSelecting;
 export const selectIsFlashing = (state) => state.state.isFlashing;
 export const selectIsConnecting = (state) => state.state.isConnecting;
 export const selectIsDisconnecting = (state) => state.state.isDisconnecting;
+export const selectSendPrepared = (state) => state.state.sendPrepared;
 
 // Settings opened from a file: nothing may be read, written or flashed
 const isOffline = (state) => Boolean(state.serial && state.serial.offline);
