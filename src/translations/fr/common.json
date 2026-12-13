@@ -147,6 +147,8 @@
   "homeDiscordText": "Si vous avez des questions ou si vous avez besoin d'un coup de main, rejoignez-nous sur notre serveur Discord :",
   "homeChinaHeader": "Pour les visiteurs chinois",
   "homeChinaText": "Dites à vos amis derrière le grand pare-feu de la Chine, qu'ils peuvent nous joindre via un [miroir local directement en Chine](https://esc-configurator.pitronic.top).",
+  "STARTUP_MELODY": "Mélodie de démarrage",
+  "startupMelody": "Mélodie de démarrage",
   "melodyEditorHeader": "Éditeur de mélodie",
   "melodyEditorOffline": "Mettre les mélodies dans le fichier",
   "melodyEditorWrite": "Écrire les mélodies",
