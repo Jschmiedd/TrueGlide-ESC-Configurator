@@ -63,6 +63,11 @@ export const selectIsConnecting = (state) => state.state.isConnecting;
 export const selectIsDisconnecting = (state) => state.state.isDisconnecting;
 export const selectSendPrepared = (state) => state.state.sendPrepared;
 
+// Idle: no action running. sendPrepared is not an action: it must not block
+// « Déconnecter » or the port picker (bench TGE-V43, 13/12)
+export const selectIsIdle = (state) => !Object.entries(state.state).some(
+  ([key, value]) => key.startsWith('is') && value);
+
 // Settings opened from a file: nothing may be read, written or flashed
 const isOffline = (state) => Boolean(state.serial && state.serial.offline);
 

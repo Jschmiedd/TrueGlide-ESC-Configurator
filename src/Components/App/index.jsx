@@ -21,7 +21,7 @@ import MelodyEditor from '../../Components/MelodyEditor';
 import PortPicker from '../PortPicker';
 import Statusbar from '../Statusbar';
 
-import { selectState } from '../../Containers/App/stateSlice';
+import { selectIsIdle } from '../../Containers/App/stateSlice';
 import { show as showAppSettings } from '../AppSettings/settingsSlice';
 import { selectShow as selectShowMelodyEditor } from '../MelodyEditor/melodiesSlice';
 
@@ -57,9 +57,7 @@ function App({
   const dispatch = useDispatch();
 
   const showMelodyEditor = useSelector(selectShowMelodyEditor);
-  const actions = useSelector(selectState);
-
-  const isIdle = !Object.values(actions).some((element) => element);
+  const isIdle = useSelector(selectIsIdle);
 
   const onAppSettingsShow = useCallback((e) => {
     dispatch(showAppSettings());

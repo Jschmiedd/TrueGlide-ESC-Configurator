@@ -3600,6 +3600,9 @@ describe('App sending the changes prepared offline (v43)', () => {
     app.updateSendPrepared(true);
     expect(selectSendPrepared(store.getState())).toEqual(expect.objectContaining({ count: 3 }));
     expect(app.addLogMessage).toHaveBeenCalledWith('sendPreparedPending', { count: 3 });
+    // Changes waiting are not an action: « Déconnecter » stays usable (bench TGE-V43)
+    const { selectIsIdle } = require('../stateSlice');
+    expect(selectIsIdle(store.getState())).toBeTruthy();
 
     // Flash, write or a new read hide it until the next read
     app.updateSendPrepared(false);
