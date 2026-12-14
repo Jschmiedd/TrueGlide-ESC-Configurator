@@ -126,6 +126,8 @@ const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSIN
 // controller is thought to be left in passthrough
 const API_VERSION_ATTEMPTS = 3;
 const API_VERSION_RETRY_DELAY_MS = 250;
+// Bench TGE-V43: pause before reading again the ESCs that did not answer
+const READ_RETRY_DELAY_MS = 500;
 
 /**
  * An ESC whose melody area was never written (all bytes 0xFF): it has no
@@ -1869,6 +1871,8 @@ class App extends Component {
       await this.measureBatteryBeforeRead();
     }
 
+    // A new passthrough: the ESCs may need more time the first time
+    const freshPassthrough = this.lastConnected === 0;
     try {
       if(this.lastConnected === 0) {
         const escs = await this.serial.enable4WayInterface();
@@ -1899,7 +1903,8 @@ class App extends Component {
       }
     }
 
-    for (let i = 0; i < connected; i += 1) {
+    const failed = [];
+    const readOne = async(i) => {
       try {
         const settings = await this.handleReadEsc(i);
         settings.index = i;
@@ -1913,10 +1918,35 @@ class App extends Component {
         if(bluejaySource.isTGlide8Name(settings.settings.NAME)) {
           this.addLogMessage('tglide8Read', { index: i + 1 });
         }
+
+        return true;
       } catch(e) {
         this.addLogMessage('readEscFailed', { index: i + 1 });
         console.debug(e);
+
+        return false;
       }
+    };
+
+    for (let i = 0; i < connected; i += 1) {
+      if(!await readOne(i)) {
+        failed.push(i);
+      }
+    }
+
+    /**
+     * Bench TGE-V43: on AM32 the first read after the passthrough fails, the
+     * second one works. The ESCs that did not answer are read once more, at
+     * once, and the log says so; never more than once.
+     */
+    if(fourWay && freshPassthrough && failed.length > 0) {
+      this.addLogMessage('readEscsRetry', { count: failed.length });
+      await delay(READ_RETRY_DELAY_MS);
+      for (const i of failed) {
+        await readOne(i);
+      }
+
+      individual.sort((a, b) => a.index - b.index);
     }
 
     if(individual.length > 0) {
