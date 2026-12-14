@@ -105,24 +105,42 @@
 <p><b>Quand l'utiliser :</b> pour préparer des réglages au bureau sans alimenter le drone (pas de chauffe, pas de vidéo allumée), ou pour regarder ce que contient un fichier.</p>
 <p>Il faut un fichier fait avec « Enregistrer les réglages des ESC » ou une sauvegarde faite avant un flash (voir <a href="fichiers-reglages.html">Fichiers de réglages</a>). Comme le reste du logiciel, il faut Chrome ou Edge sur ordinateur.</p>
 
-<h2 id="garder-un-drone">0. Garder les ESC d'un drone, sans fichier (à partir de la v38)</h2>
-<p><b>Ce que ça fait :</b> garder les réglages lus d'un drone dans ce navigateur, avec le nom du drone et le nom de la carte de vol. Ensuite, sans USB ni batterie, on les ouvre en un clic, sans chercher de fichier.</p>
+<h2 id="garder-un-drone">0. Récolter les ESC d'un drone, puis préparer hors ligne (v43, version d'essai /test/)</h2>
+<p><b>Ce que ça fait :</b> comme le mode hors ligne de TrueGlide Configurator pour la carte de vol. On garde les réglages lus d'un drone dans ce navigateur (la « récolte »). Ensuite, sans USB ni batterie, on change les réglages : ils sont <b>préparés</b>, pas écrits. Au prochain branchement du drone, on les envoie aux ESC. Dans la v41 (/app/), le bouton s'appelle « Garder ces ESC hors ligne » et il n'y a pas de changements préparés.</p>
+
+<h3>Récolter</h3>
 <ol><li>Hélices démontées. Batterie, puis USB. « Connecter », puis « Lire les paramètres » (tous les ESC).</li>
-<li>Cliquer « Garder ces ESC hors ligne » (en bas).</li></ol>
-<p><b>Vous devez voir</b> dans le journal : « NOM (CARTE) : réglages des ESC gardés dans ce navigateur (rien n'est écrit dans les ESC) ». Le nom est celui du drone dans la carte de vol (<code>craft_name</code>) ; sans nom, seule la carte est affichée.</p>
-<p>Sur la page d'accueil, le premier carré, en haut à gauche, s'appelle « Régler hors ligne ». Il liste les drones gardés (10 au plus, un par carte de vol) avec, pour chacun :</p>
-<ul><li>« Ouvrir » : ouvre ses ESC en mode hors ligne. Le bandeau dit « Hors ligne : NOM (CARTE), 4 ESC lus le … » ;</li>
-<li>« Enregistrer le fichier » : enregistre ses réglages dans un fichier <code>.json</code> (Téléchargements) ;</li>
-<li>« Supprimer » : demande d'abord « Supprimer … de ce navigateur ? Ses réglages ne seront plus gardés ici. Les fichiers déjà enregistrés ne changent pas. »</li></ul>
-<p>Relire et garder le même drone remplace l'ancienne copie. Les réglages restent dans ce navigateur, sur cet ordinateur seulement. Le numéro de la carte de vol sert à reconnaître le drone ; il n'est jamais mis dans un fichier enregistré.</p>
+<li>Cliquer « Récolter ces ESC » (en bas).</li></ol>
+<p><b>Vous devez voir</b> dans le journal : « ESC récoltés : NOM (CARTE). Ils sont gardés dans ce navigateur (rien n'est écrit dans les ESC) ». Le nom est celui du drone dans la carte de vol (<code>craft_name</code>) ; sans nom, seule la carte est affichée. Récolter le même drone remplace l'ancienne récolte ; s'il reste des changements préparés, une question demande d'abord « … ils seront perdus. … Récolter quand même ? ».</p>
+
+<h3>Ouvrir sans USB et préparer</h3>
+<ol><li>Débrancher l'USB et la batterie.</li>
+<li>Dans la liste à côté de « Connecter », groupe « ESC hors ligne (récoltés) », choisir le drone (ou « Ouvrir » dans le carré « Régler hors ligne » de la page d'accueil).</li>
+<li>Changer les réglages, puis cliquer « Écrire les paramètres ». Pour les mélodies : « Écrire les mélodies » dans l'éditeur.</li>
+<li>« Déconnexion (hors ligne) ».</li></ol>
+<p><b>Vous devez voir :</b> le bandeau « ESC hors ligne : NOM (CARTE), récoltés le … Rien n'est envoyé à un ESC. Changements préparés hors ligne : 0. … », puis dans le journal « Hors ligne : 4 changement(s) préparé(s), rien n'est écrit dans les ESC ». Rien n'est écrit dans un ESC. Si un changement à l'écran n'a pas été préparé, la fermeture demande « Des changements à l'écran ne sont pas préparés (« Écrire les paramètres »). Fermer quand même ? ».</p>
+
+<h3>Envoyer les changements préparés</h3>
+<ol><li>Hélices démontées. Batterie, puis USB. « Connecter », « Lire les paramètres ».</li>
+<li>En bas : « … changement(s) préparé(s) hors ligne pour ce drone, pas encore envoyé(s). » et le bouton orange « Envoyer les changements préparés ». Cliquer dessus.</li>
+<li>Lire la question « Envoyer … changement(s) préparé(s) hors ligne aux ESC ? … Ce qui partira (valeur dans l'ESC → valeur préparée) : … », puis « OK ».</li></ol>
+<p><b>Ce qui se passe :</b> les réglages des ESC sont d'abord sauvegardés dans un fichier (« Réglages des ESC sauvegardés avant l'envoi : fichier … »), puis chaque ESC est écrit (« ESC 1 : changements préparés écrits »), relu et comparé, et le journal finit par « … changement(s) envoyé(s) et relu(s) identiques ». Un sens des moteurs préparé hors ligne n'est <b>jamais</b> écrit. Essayé au banc les 13 et 14/12/2026 (Bluejay et AM32).</p>
+
+<h3>Le carré « Régler hors ligne »</h3>
+<p>Sur la page d'accueil, il liste les drones récoltés (10 au plus, un par carte de vol), avec la date de la récolte et le nombre de changements préparés :</p>
+<ul><li>« Ouvrir » : ouvre ses ESC hors ligne ;</li>
+<li>« Enregistrer le fichier ESC » : enregistre ses réglages dans un fichier <code>.json</code> (Téléchargements) ;</li>
+<li>« Supprimer » : demande d'abord une confirmation ; s'il reste des changements préparés, la question dit qu'ils seront perdus.</li></ul>
+<p>Les réglages restent dans ce navigateur, sur cet ordinateur seulement. Le numéro de la carte de vol sert à reconnaître le drone ; il n'est jamais mis dans un fichier enregistré.</p>
 <div class="tableau"><table><tr><th>Si c'est différent</th><th>Cause probable et que faire</th></tr>
+<tr><td>« … ESC lus sur 4 : rien n'a été récolté. Branchez la batterie, relancez « Lire les paramètres », puis « Récolter ces ESC » »</td><td>Un ESC n'a pas été lu (souvent : pas de batterie). Faites ce que dit le message.</td></tr>
 <tr><td>« Les réglages n'ont pas pu être gardés dans ce navigateur (fenêtre privée ou mémoire pleine ?) … »</td><td>Fenêtre privée, ou mémoire du navigateur pleine ou bloquée. Utilisez une fenêtre normale, ou « Enregistrer les réglages des ESC ».</td></tr>
-<tr><td>« 10 drones sont déjà gardés : en supprimer un … »</td><td>La liste est pleine. Supprimez un drone dans le carré « Régler hors ligne ».</td></tr>
-<tr><td>Pas de bouton « Garder ces ESC hors ligne »</td><td>Il n'apparaît qu'avec un drone branché et lu, pas en mode hors ligne.</td></tr></table></div>
+<tr><td>« 10 drones sont déjà récoltés : supprimer d'abord un drone … »</td><td>La liste est pleine. Supprimez un drone dans le carré « Régler hors ligne ».</td></tr>
+<tr><td>Question « Les ESC ont changé depuis la récolte … Envoyer quand même ? »</td><td>Les ESC ne contiennent plus ce qui a été récolté (réglés entre-temps). Le plus sûr : « Annuler », puis récolter à nouveau.</td></tr>
+<tr><td>« … changement(s) préparé(s) avec un autre firmware ou d'autres ESC … : refaire la récolte avant d'envoyer. Rien n'a été envoyé »</td><td>Les ESC ont été flashés ou changés depuis la récolte. Refaites la récolte.</td></tr></table></div>
 
 <h2 id="ouvrir-un-fichier">1. Ouvrir un fichier</h2>
-<ol><li>Sans rien de branché : cliquer « Ouvrir un fichier de réglages (hors ligne)… », à côté de « Sélectionner un port série ».<br>
-Si un port est déjà dans la liste : choisir « Ouvrir un fichier de réglages (hors ligne)… » à la fin de la liste des ports.</li>
+<ol><li>Dans la liste à côté de « Connecter », groupe « Fichier », choisir « Ouvrir un fichier de réglages (hors ligne)… » (v43). Dans la v41 : bouton « Ouvrir un fichier de réglages (hors ligne)… », à côté de « Sélectionner un port série », ou à la fin de la liste des ports.</li>
 <li>Choisir le fichier <code>.json</code>.</li></ol>
 <p><b>Vous devez voir :</b></p>
 <ul><li>un bandeau : « Hors ligne : fichier … (date), 4 ESC. Aucune écriture vers un ESC. Pour écrire plus tard : Déconnexion (hors ligne), connectez les ESC, lisez-les, puis « Recharger des réglages sauvegardés » avec ce fichier. » La date est celle de la lecture des ESC, à l'heure de votre ordinateur à partir de la v39, en temps universel (UTC) avant ;</li>
