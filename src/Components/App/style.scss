@@ -128,6 +128,18 @@ body {
       background: #56ab1a;
       text-shadow: 0 1px rgb(0 0 0 / 40%);
     }
+
+    // Bench TGE-V43: the entries of a group of the list (ports, offline
+    // ESCs, file) were white on white in the list opened by Windows
+    .dropdown__select optgroup {
+      background: #3e403f;
+      color: #ddd;
+    }
+
+    .dropdown__select optgroup > option {
+      background: #56ab1a;
+      color: #fff;
+    }
   }
 }
 
