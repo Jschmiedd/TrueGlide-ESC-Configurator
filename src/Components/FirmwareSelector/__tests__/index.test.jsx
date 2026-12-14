@@ -499,6 +499,56 @@ describe('FirmwareSelector', () => {
     expect(onSubmit).toHaveBeenCalled();
   });
 
+  it('should show the target of an AM32 2.22 ESC, whose settings hold no name (bench TGE-V43, C4)', async() => {
+    const json = `[{ "tag_name": "v2.22", "assets": [{}] }]`;
+    global.caches = {
+      open: jest.fn().mockImplementation(() =>
+        new Promise((resolve) => {
+          resolve({ match: () => new Promise((resolve) => resolve(mockJsonResponse(json))) });
+        })
+      ),
+    };
+
+    const configs = {
+      versions: {},
+      escs: {},
+    };
+
+    for(let i = 0; i < sources.length; i += 1) {
+      const source = sources[i];
+      const name = source.getName();
+
+      configs.versions[name] = await source.getVersions();
+      configs.escs[name] = source.getEscLayouts();
+    }
+
+    storeRef.store.dispatch(set(configs));
+
+    // EEPROM layout 4: no NAME, so no LAYOUT
+    const escMock = {
+      firmwareName: 'AM32',
+      settings: {},
+      meta: {
+        am32: {
+          fileName: 'SEQURE_4IN1_G071',
+          mcuType: 'G071',
+        },
+        signature: 0x3506,
+      },
+    };
+
+    render(
+      <FirmwareSelector
+        esc={escMock}
+        onLocalSubmit={onLocalSubmit}
+        onSubmit={onSubmit}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    expect(screen.getByRole('option', { name: 'SEQURE_4IN1' })).toBeInTheDocument();
+  });
+
   it('should disable esc layout selection after version 1.93', async () => {
     const json = `[{ "tag_name": "v1.94", "assets": [{}] }]`;
     global.caches = {

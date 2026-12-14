@@ -35,6 +35,25 @@ import './style.scss';
 
 const blheliModes = blheliSource.getEeprom().MODES;
 
+/**
+ * Name of an ESC whose target is fixed by its firmware. Bench TGE-V43 (C4):
+ * from AM32 2.21 on, the settings hold no name (EEPROM layout 4); the target
+ * file name stored in the firmware is shown instead, without its MCU.
+ */
+function getFixedEscName(esc) {
+  if(esc.settings.NAME) {
+    return esc.settings.NAME;
+  }
+
+  const fileName = esc.meta && esc.meta.am32 ? esc.meta.am32.fileName : null;
+  if(fileName) {
+    const end = fileName.lastIndexOf('_');
+    return end > 0 ? fileName.slice(0, end) : fileName;
+  }
+
+  return esc.settings.NAME;
+}
+
 function FirmwareSelector({
   esc,
   onLocalSubmit,
@@ -192,7 +211,7 @@ function FirmwareSelector({
           escs: layoutSelectionDisabled ? [{
             key: 0,
             value: 0,
-            name: esc.settings.NAME,
+            name: getFixedEscName(esc),
           }] : escOptions,
           modes: modeOptions,
         };
