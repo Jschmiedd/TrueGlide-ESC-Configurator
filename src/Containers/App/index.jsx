@@ -126,8 +126,10 @@ const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSIN
 // controller is thought to be left in passthrough
 const API_VERSION_ATTEMPTS = 3;
 const API_VERSION_RETRY_DELAY_MS = 250;
-// Bench TGE-V43: pause before reading again the ESCs that did not answer
-const READ_RETRY_DELAY_MS = 500;
+// Bench TGE-V43: the ESCs that did not answer are read again up to 3 times,
+// 1 s apart (one new read was not enough for ESC 4 on AM32)
+const READ_RETRY_ROUNDS = 3;
+const READ_RETRY_DELAY_MS = 1000;
 
 /**
  * An ESC whose melody area was never written (all bytes 0xFF): it has no
@@ -1935,15 +1937,26 @@ class App extends Component {
     }
 
     /**
-     * Bench TGE-V43: on AM32 the first read after the passthrough fails, the
-     * second one works. The ESCs that did not answer are read once more, at
-     * once, and the log says so; never more than once.
+     * Bench TGE-V43: on AM32 the first read after the passthrough fails, a
+     * later one works. The ESCs that did not answer are read again, 1 s
+     * later, up to READ_RETRY_ROUNDS times; the log says so each time.
      */
-    if(fourWay && freshPassthrough && failed.length > 0) {
-      this.addLogMessage('readEscsRetry', { count: failed.length });
-      await delay(READ_RETRY_DELAY_MS);
-      for (const i of failed) {
-        await readOne(i);
+    if(fourWay && freshPassthrough) {
+      let missing = failed;
+      for (let round = 1; round <= READ_RETRY_ROUNDS && missing.length > 0; round += 1) {
+        this.addLogMessage('readEscsRetry', {
+          count: missing.length,
+          round,
+          rounds: READ_RETRY_ROUNDS,
+        });
+        await delay(READ_RETRY_DELAY_MS);
+        const stillMissing = [];
+        for (const i of missing) {
+          if(!await readOne(i)) {
+            stillMissing.push(i);
+          }
+        }
+        missing = stillMissing;
       }
 
       individual.sort((a, b) => a.index - b.index);

@@ -60,7 +60,7 @@ function prepareRead(fails) {
   };
 }
 
-describe('App reading the ESCs again once (bench TGE-V43)', () => {
+describe('App reading the ESCs again (bench TGE-V43)', () => {
   it('should read once more the ESCs that did not answer the first read after the passthrough', async() => {
     const {
       app,
@@ -69,20 +69,66 @@ describe('App reading the ESCs again once (bench TGE-V43)', () => {
 
     await app.handleReadEscs();
 
-    expect(app.addLogMessage).toHaveBeenCalledWith('readEscsRetry', { count: 2 });
+    expect(app.addLogMessage).toHaveBeenCalledWith('readEscsRetry', {
+      count: 2,
+      round: 1,
+      rounds: 3,
+    });
     expect(tries).toEqual([2, 2]);
     expect(store.getState().escs.individual.map((esc) => esc.index)).toEqual([0, 1]);
   });
 
-  it('should never read more than once again', async() => {
+  it('should read again only the ESCs still missing, up to 3 times', async() => {
     const {
       app,
       tries,
-    } = prepareRead(5);
+    } = prepareRead(0);
+    // ESC 2 answers only at the 3rd new read (bench: ESC 4 failed the 1st one)
+    let second = 0;
+    app.handleReadEsc.mockImplementation(async(i) => {
+      tries[i] += 1;
+      if(i === 1) {
+        second += 1;
+        if(second <= 3) {
+          throw new Error('Message not OK');
+        }
+      }
+
+      return {
+        displayName: `AM32 ${i + 1}`,
+        firmwareName: 'AM32',
+        layoutRevision: '2',
+        settings: {
+          NAME: 'AM32',
+          MAIN_REVISION: 2,
+          SUB_REVISION: 17,
+          BOOT_BYTE: 1,
+        },
+        individualSettings: {},
+        meta: { available: true },
+      };
+    });
 
     await app.handleReadEscs();
 
-    expect(tries).toEqual([2, 2]);
+    expect(tries).toEqual([1, 4]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('readEscsRetry', {
+      count: 1,
+      round: 3,
+      rounds: 3,
+    });
+    expect(store.getState().escs.individual.map((esc) => esc.index)).toEqual([0, 1]);
+  });
+
+  it('should never read more than 3 times again', async() => {
+    const {
+      app,
+      tries,
+    } = prepareRead(10);
+
+    await app.handleReadEscs();
+
+    expect(tries).toEqual([4, 4]);
     expect(store.getState().escs.individual).toEqual([]);
   });
 

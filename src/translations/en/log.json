@@ -27,7 +27,7 @@
   "flashingEscStalled": "ESC {{index}}: the flash has made no progress for {{seconds}} s (ESC without power?), it is given up",
   "fetchingFilesFailed": "Failed fetching files for {{name}}",
   "readEscFailed": "Failed reading ESC {{index}}",
-  "readEscsRetry": "{{count}} ESC(s) did not answer the first read: read again automatically, once",
+  "readEscsRetry": "{{count}} ESC(s) did not answer: read again automatically ({{round}} of {{rounds}})",
   "resetEscFailed": "Failed resetting ESC {{index}}",
   "resetEscFailedPowerCycle": "Failed resetting ESC {{index}} - power cycle and try again",
   "passthroughLeft": "Flight controller left in ESC mode: exit sent",

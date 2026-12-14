@@ -27,7 +27,7 @@
   "flashingEscStalled": "ESC {{index}} : le flash n'avance plus depuis {{seconds}} s (ESC sans courant ?), il est abandonné",
   "fetchingFilesFailed": "Échec de la récupération des fichiers pour {{name}}",
   "readEscFailed": "Échec de la lecture de l'ESC {{index}}",
-  "readEscsRetry": "{{count}} ESC n'ont pas répondu à la première lecture : nouvelle lecture automatique, une seule fois",
+  "readEscsRetry": "{{count}} ESC n'ont pas répondu : nouvelle lecture automatique ({{round}} sur {{rounds}})",
   "resetEscFailed": "Échec de la réinitialisation de l'ESC {{index}}",
   "resetEscFailedPowerCycle": "Échec de la réinitialisation de l'ESC {{index}} - coupez et rebranchez l'alimentation puis réessayez",
   "passthroughLeft": "Carte restée en mode ESC : sortie envoyée",
