@@ -91,7 +91,7 @@
     </ul>
     <h2>Sur cette page</h2>
     <ul>
-      <li><a href="#garder-un-drone">0. Garder les ESC d'un drone (v38)</a></li>
+      <li><a href="#garder-un-drone">0. Récolter les ESC d'un drone, puis préparer hors ligne (v43)</a></li>
       <li><a href="#ouvrir-un-fichier">1. Ouvrir un fichier</a></li>
       <li><a href="#modifier-et-enregistrer">2. Modifier et enregistrer</a></li>
       <li><a href="#fermer-le-fichier">3. Fermer le fichier</a></li>
@@ -155,9 +155,9 @@
 <h2 id="modifier-et-enregistrer">2. Modifier et enregistrer</h2>
 <ol><li>Changer les réglages, dans « Paramètres communs » ou sur les cartes.</li>
 <li>Cliquer « Enregistrer le fichier ».</li></ol>
-<p><b>Vous devez voir :</b> un nouveau fichier qui se termine par <code>_hors-ligne.json</code>, et dans le journal « Hors ligne : réglages enregistrés dans le fichier … (dans les téléchargements) ». Le fichier d'origine n'est jamais modifié. Le nouveau fichier garde la date de lecture des ESC et note qu'il a été modifié hors ligne. À partir de la v36, il garde aussi le nombre de cellules du fichier ouvert (<code>_4S_hors-ligne.json</code>). À partir de la v38, si le drone a été ouvert depuis le carré « Régler hors ligne », les changements sont aussi gardés dans ce navigateur (journal : « … réglages des ESC gardés dans ce navigateur »).</p>
+<p><b>Vous devez voir :</b> un nouveau fichier qui se termine par <code>_hors-ligne.json</code>, et dans le journal « Hors ligne : réglages enregistrés dans le fichier … (dans les téléchargements) ». Le fichier d'origine n'est jamais modifié. Le nouveau fichier garde la date de lecture des ESC et note qu'il a été modifié hors ligne. À partir de la v36, il garde aussi le nombre de cellules du fichier ouvert (<code>_4S_hors-ligne.json</code>). Dans la v41 (/app/), si le drone a été ouvert depuis le carré « Régler hors ligne », les changements sont aussi gardés dans ce navigateur (journal : « … réglages des ESC gardés dans ce navigateur »). Dans la v43, pour un drone récolté, le fichier est seulement une copie : il ne change rien de ce qui est gardé ; seul « Écrire les paramètres » prépare les changements (voir 0).</p>
 <div class="alerte"><b>Sens des moteurs :</b> si vous changez un sens hors ligne, le nouveau fichier n'est plus « vérifié au banc ». Il ne remettra pas le sens dans les ESC.</div>
-<p>« Lire les paramètres », « Écrire les paramètres », « Installer sur tous les ESC », « Restaurer les paramètres par défaut » et le test des moteurs ne font rien en hors ligne. Le journal le dit : « Hors ligne : rien n'est écrit ni envoyé vers un ESC ».</p>
+<p>Avec un fichier ouvert, « Lire les paramètres », « Écrire les paramètres », « Installer sur tous les ESC », « Restaurer les paramètres par défaut » et le test des moteurs ne font rien. (Drone récolté en v43 : « Écrire les paramètres » prépare les changements, voir 0 ; rien n'est écrit dans un ESC.) Le journal le dit : « Hors ligne : rien n'est écrit ni envoyé vers un ESC ».</p>
 
 <h2 id="fermer-le-fichier">3. Fermer le fichier</h2>
 <p>Cliquer « Déconnexion (hors ligne) ». Le journal dit « Hors ligne : fichier fermé ». À partir de la v37, si des changements ne sont pas enregistrés, une question s'affiche : « Les modifications ne sont pas enregistrées dans un fichier. Fermer quand même ? ». « Annuler » garde le fichier ouvert et vos changements. Une valeur remise comme avant ne compte pas comme un changement. Brancher ou débrancher un câble USB pendant qu'un fichier est ouvert ne ferme pas le fichier et n'ouvre aucun port.</p>
