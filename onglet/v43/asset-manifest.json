@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/TrueGlide-ESC-Configurator/onglet/v43/static/css/main.02842ba9.css",
-    "main.js": "/TrueGlide-ESC-Configurator/onglet/v43/static/js/main.7a8e7673.js",
+    "main.css": "/TrueGlide-ESC-Configurator/onglet/v43/static/css/main.7d868cc6.css",
+    "main.js": "/TrueGlide-ESC-Configurator/onglet/v43/static/js/main.6e099ad4.js",
     "static/js/27.37ff10b1.chunk.js": "/TrueGlide-ESC-Configurator/onglet/v43/static/js/27.37ff10b1.chunk.js",
     "service-worker.js": "/TrueGlide-ESC-Configurator/onglet/v43/service-worker.js",
     "static/media/trueglide_hors_ligne.webp": "/TrueGlide-ESC-Configurator/onglet/v43/static/media/trueglide_hors_ligne.aaa6bea5f2a14cbce1fb.webp",
@@ -12,7 +12,7 @@
     "static/media/cf_icon_usb2_white.svg": "/TrueGlide-ESC-Configurator/onglet/v43/static/media/cf_icon_usb2_white.d90b668541e9c6d1ca24.svg"
   },
   "entrypoints": [
-    "static/css/main.02842ba9.css",
-    "static/js/main.7a8e7673.js"
+    "static/css/main.7d868cc6.css",
+    "static/js/main.6e099ad4.js"
   ]
 }
