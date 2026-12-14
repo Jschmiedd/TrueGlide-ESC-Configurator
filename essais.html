@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Essais · TrueGlide ESC Configurator</title>
-<meta name="description" content="Ce qui a été vraiment essayé avec TRUEGLIDE ESC CONFIGURATOR : ESC J-H-40, BLHeli_S, Bluejay 0.19 et 0.21, TGlide_8 0.1. AM32 pas encore essayé.">
+<meta name="description" content="Ce qui a été vraiment essayé avec TRUEGLIDE ESC CONFIGURATOR : ESC J-H-40, BLHeli_S, Bluejay 0.19 et 0.21, TGlide_8 0.1, AM32 2.17 et 2.22 (SEQURE E70 G2).">
 <link rel="icon" href="doc/assets/img/embleme.png">
 <link rel="stylesheet" href="doc/fonts/polices.css">
 <link rel="stylesheet" href="doc/assets/site.css">
@@ -86,8 +86,8 @@
 
   <article>
 <h1>Essais</h1>
-<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v41 : 741 tests automatiques).</p>
-<div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 : lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026 sur 1 modèle d'ESC (SEQURE E70 G2, AM32 2.17) ; flash AM32 pas encore essayé.</div>
+<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v43 : 779 tests automatiques).</p>
+<div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 : lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026 sur 1 modèle d'ESC (SEQURE E70 G2, AM32 2.17) ; flash AM32 2.17 → 2.22 de ce modèle essayé au banc le 14/12/2026 (v43).</div>
 
 <h2 id="firmwares">Firmwares essayés</h2>
 <div class="tableau"><table>
@@ -96,8 +96,8 @@
     <tr><td>BLHeli_S</td><td>livré d'origine sur l'ESC J-H-40</td><td>Retour de Bluejay vers BLHeli_S pas encore essayé.</td></tr>
     <tr><td>Bluejay 0.19</td><td><span class="ok">oui</span></td><td>Bluejay 0.19.2, J-H-40, 24 kHz et 48 kHz : les firmwares validés par TrueGlide (empreinte SHA-256 vérifiée).</td></tr>
     <tr><td>Bluejay 0.21 · <b>TGlide_8 0.1</b></td><td><span class="ok">oui</span>, v36</td><td><b>TGlide_8 0.1</b> est Bluejay 0.21.0 au code inchangé, seul le nom change. Validé par TrueGlide au banc le 23/11/2026.</td></tr>
-    <tr><td>AM32 2.17</td><td><span class="ok">oui</span>, v41</td><td>1 modèle d'ESC : SEQURE E70 G2 (4 ESC, MCU G071). Lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026. Flash AM32 : jamais essayé dans la v41 (/app/) ; essayé seulement dans la v43 (/test/).</td></tr>
-    <tr><td>AM32 2.22</td><td><span class="ok">oui</span>, v43</td><td>Même ESC, flashé de 2.17 en 2.22 au banc le 14/12/2026 (version d'essai /test/). Seul ce modèle (G071) a été flashé.</td></tr>
+    <tr><td>AM32 2.17</td><td><span class="ok">oui</span>, v41</td><td>1 modèle d'ESC : SEQURE E70 G2 (4 ESC, MCU G071). Lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026. Flash AM32 : jamais essayé dans la v41 ; essayé dans la v43.</td></tr>
+    <tr><td>AM32 2.22</td><td><span class="ok">oui</span>, v43</td><td>Même ESC, flashé de 2.17 en 2.22 au banc le 14/12/2026 (v43). Seul ce modèle (G071) a été flashé.</td></tr>
     <tr><td>BLHeli_32</td><td>non</td><td>Reconnu, jamais lu ni modifié.</td></tr>
   </tbody>
 </table></div>
@@ -132,7 +132,7 @@
 </ul>
 
 <h2 id="tests-automatiques">Tests automatiques</h2>
-<p>v41 : 741 tests automatiques, en 53 groupes, tous réussis. Un test automatique ne remplace pas un essai au banc.</p>
+<p>v43 : 779 tests automatiques, tous réussis (v41 : 741). Un test automatique ne remplace pas un essai au banc.</p>
 
 <h2 id="signaler">Signaler un résultat</h2>
 <p>Vous avez essayé un autre ESC ou AM32 ? Ouvrez une « issue » sur <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues">GitHub</a>, avec le journal de débogage (bouton « Enregistrer le journal de débogage »).</p>

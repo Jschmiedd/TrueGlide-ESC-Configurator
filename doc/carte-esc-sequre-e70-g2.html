@@ -94,7 +94,7 @@
   <article>
 <p class="fil"><a href="index.html">Wiki</a> › <a href="cartes-esc.html">Cartes ESC</a> › SEQURE E70 G2 (4-en-1)</p>
 <h1>SEQURE E70 G2 (4-en-1)</h1>
-<p class="chapeau">Fiche de l'ESC SEQURE E70 G2 (4-en-1) : layout <b>SEQURE_4IN1</b>, processeur STM32G071. Lecture et écriture des réglages essayées au banc en AM32 2.17 ; flash AM32 pas encore essayé.</p>
+<p class="chapeau">Fiche de l'ESC SEQURE E70 G2 (4-en-1) : layout <b>SEQURE_4IN1</b>, processeur STM32G071. Lecture et écriture des réglages essayées au banc en AM32 2.17 ; flash AM32 2.17 → 2.22 essayé au banc le 14/12/2026 (v43).</p>
 <div class="onglets" role="tablist" aria-label="Parties de la fiche"><button type="button" role="tab" id="onglet-caracteristiques" aria-controls="panneau-caracteristiques" aria-selected="true">Caractéristiques</button><button type="button" role="tab" id="onglet-plans" aria-controls="panneau-plans" aria-selected="false" tabindex="-1">Plans de câblage</button><button type="button" role="tab" id="onglet-photos" aria-controls="panneau-photos" aria-selected="false" tabindex="-1">Photos</button><button type="button" role="tab" id="onglet-notes" aria-controls="panneau-notes" aria-selected="false" tabindex="-1">Notes</button></div>
 
 <section class="panneau" id="panneau-caracteristiques" role="tabpanel" aria-labelledby="onglet-caracteristiques">
@@ -106,7 +106,7 @@
 <div class="tuile"><span>Courant</span><b>70 A continu, 150 A en pointe (par ESC)</b></div>
 <div class="tuile"><span>Dimensions</span><b>45,5 × 42,5 × 6 mm · trous 30,5 × 30,5 mm (Φ 4 mm / M3) · 17,5 g</b></div>
 </div>
-<p class="etat-fiche"><span>Lecture et écriture des réglages essayées au banc en AM32 2.17 ; flash AM32 pas encore essayé</span><span>Version essayée : TrueGlide ESC Configurator v41</span></p>
+<p class="etat-fiche"><span>Lecture et écriture des réglages essayées au banc en AM32 2.17 ; flash AM32 2.17 → 2.22 essayé au banc le 14/12/2026</span><span>Versions essayées : TrueGlide ESC Configurator v41 et v43</span></p>
 <p>Source des caractéristiques : manuel SEQURE « SQESC E70 G2 4-in-1 ESC » V1.0. Valeur inconnue : « non relevé ».</p>
 <h2 id="autres-fonctions">Autres fonctions</h2>
 <ul>
@@ -146,7 +146,7 @@
 <ul>
   <li>Fabricant : SEQURE — <a href="https://sequremall.com/products/sequre-e70-g2-blheli_32-am32-4-in-1-esc-fo-racing-and-freestyle">page du produit</a>.</li>
   <li>Un E70 G2 peut être livré en AM32 ou en BLHeli_32. Sous BLHeli_32, ses réglages ne sont ni lus ni écrits : voir BLHeli_32 → AM32.</li>
-  <li>Flash AM32 pas encore essayé sur cet ESC.</li>
+  <li>Flash AM32 2.17 → 2.22 essayé au banc le 14/12/2026 (v43) sur les 4 ESC : environ 80 s par ESC, réglages et sens repris.</li>
   <li>La 1re lecture juste après le branchement de l&#x27;USB a échoué 2 fois sur 4 ESC ; la 2e a réussi. Relancez « Lire les paramètres ».</li>
 </ul>
 <h3>Nos essais</h3>
@@ -154,6 +154,7 @@
   <thead><tr><th>Date</th><th>Essai</th><th>Résultat</th></tr></thead>
   <tbody>
     <tr><td>07/12/2026</td><td>Carte SEQURE H743 V2 (firmware TRUEGLIDE cb4e3f0), 4 ESC AM32 2.17, bootloader v13, moteurs soudés, hélices retirées, radio éteinte, v41 : lire, garder hors ligne, changer le volume des bips et le sens de l&#x27;ESC 1 dans le fichier, recharger, remettre la sauvegarde.</td><td>réussi : volume écrit et relu identique sur les 4 ESC ; sens changé hors ligne non écrit ; retour à l&#x27;état de départ relu identique.</td></tr>
+    <tr><td>14/12/2026</td><td>Même carte SEQURE H743 V2, 4 ESC AM32 2.17, bootloader v13, moteurs soudés, v43 : flasher les 4 ESC en AM32 2.22, puis « Remettre les réglages d&#x27;avant le flash ».</td><td>réussi : 4 ESC en 2.22, environ 80 s chacun, réglages et sens repris, les 4 moteurs tournent normalement. 5 défauts trouvés et corrigés pendant l&#x27;essai.</td></tr>
   </tbody>
 </table></div>
 </section>
