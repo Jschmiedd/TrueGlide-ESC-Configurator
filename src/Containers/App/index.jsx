@@ -26,6 +26,7 @@ import {
   getBackupCount,
   getMismatchedSettings,
   getRestoredSettings,
+  isSameTarget,
   getSettingChanges,
   getWritableChanges,
   isSameCount,
@@ -1060,8 +1061,7 @@ class App extends Component {
 
     const sameEscs = beforeFlash.escs.every((saved) => individual.some((esc) => esc &&
       esc.index === saved.index &&
-      esc.firmwareName === saved.firmwareName &&
-      esc.settings && esc.settings.LAYOUT === saved.settings.LAYOUT));
+      isSameTarget(saved, esc)));
     if(!sameEscs) {
       this.addLogMessage('settingsBeforeFlashEscsChanged');
       return;

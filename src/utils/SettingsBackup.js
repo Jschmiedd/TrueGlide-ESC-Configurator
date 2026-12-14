@@ -384,6 +384,46 @@ function isSameDescription(description, savedDescription) {
 }
 
 /**
+ * Target of an AM32 ESC from its displayed name: « SEQURE_4IN1 - AM32, 2.22,
+ * Bootloader v13 (PB4), MCU: G071 » gives SEQURE_4IN1 and G071. Only when the
+ * MCU is shown, that is when the firmware holds its target file name. Null
+ * otherwise.
+ */
+function getAm32Target(esc) {
+  if(!esc || esc.firmwareName !== 'AM32' || typeof esc.displayName !== 'string') {
+    return null;
+  }
+
+  const name = esc.displayName.split(' - ')[0].trim();
+  const mcu = esc.displayName.match(/MCU: ([A-Za-z0-9]+)/);
+  if(!name || !mcu) {
+    return null;
+  }
+
+  return `${name}_${mcu[1]}`;
+}
+
+/**
+ * Same kind of ESC for its settings: same firmware and layout. Bench TGE-V43
+ * (C3): from AM32 2.21 on, the settings no longer hold the name used as layout
+ * (EEPROM layout 4); the target name and MCU stored by the firmware are then
+ * compared instead.
+ */
+function isSameTarget(saved, esc) {
+  if(!saved || !esc || !saved.settings || !esc.settings || saved.firmwareName !== esc.firmwareName) {
+    return false;
+  }
+
+  if(saved.settings.LAYOUT === esc.settings.LAYOUT) {
+    return true;
+  }
+
+  const savedTarget = getAm32Target(saved);
+
+  return savedTarget !== null && savedTarget === getAm32Target(esc);
+}
+
+/**
  * Settings to write to this ESC from the backup, or null when the backup
  * holds nothing that may be written to it. Only the settings the screen can
  * change are taken, and only within the screen's bounds; the names of the
@@ -401,8 +441,7 @@ function getRestoredSettings(esc, backup, rejected = [], otherVersion = false) {
     return null;
   }
 
-  if(saved.firmwareName !== esc.firmwareName ||
-    saved.settings.LAYOUT !== esc.settings.LAYOUT) {
+  if(!isSameTarget(saved, esc)) {
     return null;
   }
 
@@ -459,6 +498,7 @@ export {
   getMismatchedSettings,
   getRestoredSettings,
   getSettingChanges,
+  isSameTarget,
   formatSettingValue,
   getWritableChanges,
   isSameCount,

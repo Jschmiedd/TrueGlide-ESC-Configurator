@@ -11,6 +11,7 @@ import {
   getWritableChanges,
   isSameCount,
   isSameSettings,
+  isSameTarget,
   parseBackup,
   withSavedTypes,
 } from '../SettingsBackup';
@@ -531,5 +532,70 @@ describe('SettingsBackup values shown as on the screen (bench TGE-V43)', () => {
   it('should leave a value without description and a melody as they are', () => {
     expect(formatSettingValue(undefined, 5)).toEqual(5);
     expect(formatSettingValue({ type: 'number' }, [1, 2])).toEqual([1, 2]);
+  });
+});
+
+describe('SettingsBackup from AM32 2.17 to 2.22 (bench TGE-V43, C3)', () => {
+  const before = (settings = {}, mcu = 'G071') => ({
+    index: 0,
+    firmwareName: 'AM32',
+    displayName: `SEQURE_4IN1 - AM32, 2.17, Bootloader v13 (PB4)${mcu ? `, MCU: ${mcu}` : ''}`,
+    layoutRevision: '2',
+    settings: {
+      BOOT_BYTE: 1,
+      LAYOUT: 'SEQURE 4IN1 ',
+      MAIN_REVISION: 2,
+      SUB_REVISION: 17,
+      BEEP_VOLUME: 5,
+      TEMPERATURE_LIMIT: 140,
+      ...settings,
+    },
+  });
+  const after = (settings = {}, mcu = 'G071', name = 'SEQURE_4IN1') => ({
+    index: 0,
+    firmwareName: 'AM32',
+    displayName: `${name} - AM32, 2.22, Bootloader v13 (PB4)${mcu ? `, MCU: ${mcu}` : ''}`,
+    layoutRevision: '4',
+    settings: {
+      BOOT_BYTE: 1,
+      MAIN_REVISION: 2,
+      SUB_REVISION: 22,
+      BEEP_VOLUME: 2,
+      TEMPERATURE_LIMIT: 140,
+      ABSOLUTE_VOLTAGE_CUTOFF: 10,
+      LOW_VOLTAGE_CUTOFF: 0,
+      ...settings,
+    },
+  });
+
+  it('should take the same target and MCU as the same ESC, although layout 4 has no name', () => {
+    expect(isSameTarget(before(), after())).toBeTruthy();
+  });
+
+  it('should refuse another target, another MCU, or a name without MCU', () => {
+    expect(isSameTarget(before(), after({}, 'F051'))).toBeFalsy();
+    expect(isSameTarget(before(), after({}, 'G071', 'OTHER_ESC'))).toBeFalsy();
+    expect(isSameTarget(before({}, null), after({}, null))).toBeFalsy();
+    expect(isSameTarget(before(), {
+      ...after(),
+      firmwareName: 'Bluejay',
+    })).toBeFalsy();
+  });
+
+  it('should restore the settings saved before the flash to the new version', () => {
+    const backup = buildBackup([before({ BEEP_VOLUME: 5 })]);
+
+    const restored = getRestoredSettings(after({ BEEP_VOLUME: 2 }), backup, [], true);
+
+    expect(restored).not.toBeNull();
+    expect(restored.BEEP_VOLUME).toEqual(5);
+    // Never taken from a file
+    expect(restored.ABSOLUTE_VOLTAGE_CUTOFF).toEqual(10);
+  });
+
+  it('should restore nothing to another ESC', () => {
+    const backup = buildBackup([before()]);
+
+    expect(getRestoredSettings(after({}, 'G071', 'OTHER_ESC'), backup, [], true)).toBeNull();
   });
 });

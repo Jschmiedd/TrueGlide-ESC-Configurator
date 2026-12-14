@@ -555,6 +555,59 @@ describe('App settings backup', () => {
     store.dispatch(setBeforeFlash(null));
   });
 
+  it('should put back the settings from before the flash after AM32 2.17 to 2.22 (bench TGE-V43, C3)', async() => {
+    const { App: AppClass } = require('../');
+    const {
+      setBeforeFlash, setIndividual,
+    } = require('../escsSlice');
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.handleReadEscs = jest.fn();
+    app.serial = { writeSettings: jest.fn() };
+    const confirmSpy = jest.spyOn(window, 'confirm').mockImplementation(() => true);
+
+    const before = {
+      index: 0,
+      firmwareName: 'AM32',
+      displayName: 'SEQURE_4IN1 - AM32, 2.17, Bootloader v13 (PB4), MCU: G071',
+      layoutRevision: '2',
+      meta: { available: true },
+      settings: {
+        BOOT_BYTE: 1,
+        LAYOUT: 'SEQURE 4IN1 ',
+        MAIN_REVISION: 2,
+        SUB_REVISION: 17,
+        BEEP_VOLUME: 5,
+      },
+      individualSettings: {},
+    };
+    // Layout 4: no name in the settings, so no LAYOUT
+    const after = {
+      ...before,
+      displayName: 'SEQURE_4IN1 - AM32, 2.22, Bootloader v13 (PB4), MCU: G071',
+      layoutRevision: '4',
+      settings: {
+        BOOT_BYTE: 1,
+        MAIN_REVISION: 2,
+        SUB_REVISION: 22,
+        BEEP_VOLUME: 2,
+        LOW_VOLTAGE_CUTOFF: 0,
+      },
+    };
+
+    store.dispatch(setBeforeFlash(buildBackup([before])));
+    store.dispatch(setIndividual([after]));
+    await app.handleRestoreBeforeFlash();
+
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('settingsBeforeFlashEscsChanged');
+    expect(app.serial.writeSettings).toHaveBeenCalledTimes(1);
+    expect(app.serial.writeSettings.mock.calls[0][2].BEEP_VOLUME).toEqual(5);
+    expect(app.serial.writeSettings.mock.calls[0][2].SUB_REVISION).toEqual(22);
+    confirmSpy.mockRestore();
+    store.dispatch(setBeforeFlash(null));
+  });
+
   it('should not put back the settings from before the flash on other ESCs', async() => {
     const { App: AppClass } = require('../');
     const {
