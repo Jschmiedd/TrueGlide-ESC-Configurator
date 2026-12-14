@@ -127,9 +127,10 @@ const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSIN
 const API_VERSION_ATTEMPTS = 3;
 const API_VERSION_RETRY_DELAY_MS = 250;
 // Bench TGE-V43: the ESCs that did not answer are read again up to 3 times,
-// 1 s apart (one new read was not enough for ESC 4 on AM32)
+// 5 s apart. On AM32 an ESC whose read failed answers again only after a
+// few seconds without being asked (bench: fails 2.5 s after, read 3 s after)
 const READ_RETRY_ROUNDS = 3;
-const READ_RETRY_DELAY_MS = 1000;
+const READ_RETRY_DELAY_MS = 5000;
 
 /**
  * An ESC whose melody area was never written (all bytes 0xFF): it has no
@@ -1938,7 +1939,7 @@ class App extends Component {
 
     /**
      * Bench TGE-V43: on AM32 the first read after the passthrough fails, a
-     * later one works. The ESCs that did not answer are read again, 1 s
+     * later one works. The ESCs that did not answer are read again, 5 s
      * later, up to READ_RETRY_ROUNDS times; the log says so each time.
      */
     if(fourWay && freshPassthrough) {
