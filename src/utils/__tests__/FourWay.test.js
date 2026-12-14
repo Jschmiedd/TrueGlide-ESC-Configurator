@@ -767,6 +767,110 @@ describe('FourWay', () => {
 
       expect(result).toBeNull();
       expect(fourWay.write).not.toHaveBeenCalled();
+      expect(fourWay.logCallback).toHaveBeenCalledWith('flashingEscVectorMismatch', { index: 1 });
+    });
+
+    it('should flash a file that needs less RAM than the current firmware (bench TGE-V43, AM32 2.17 to 2.22 on G071)', async() => {
+      const General = require('../helpers/General');
+      const delaySpy = jest.spyOn(General, 'delay').mockImplementation(() => Promise.resolve());
+
+      const fileName = Array.from('SEQURE_4IN1_G071').map((c) => c.charCodeAt(0));
+      // AM32 2.22: stack at 0x20004000
+      const hex = [
+        record(4, 0, [0x08, 0x00]),
+        record(0, 0x1000, [0x00, 0x40, 0x00, 0x20]),
+        // File name 32 bytes before the EEPROM (F051 layout of this test ESC)
+        record(0, 0x7BE0, [...fileName, 0x00]),
+        record(1, 0, []),
+      ].join('\n');
+      // AM32 2.17 in the ESC: stack at 0x20009000
+      fourWay.read = jest.fn((address, bytes) => ({ params: bytes === 4 ? new Uint8Array([0x00, 0x90, 0x00, 0x20]) : new Uint8Array(bytes).fill(0x05) }));
+      fourWay.initFlash = jest.fn(() => ({ params: [0x06, 0x1F, 0x00, 0x04] }));
+      fourWay.writePages = jest.fn();
+      fourWay.verifyPages = jest.fn();
+      fourWay.reset = jest.fn();
+      fourWay.getInfo = jest.fn(() => esc);
+      const g071Esc = {
+        ...esc,
+        meta: {
+          ...esc.meta,
+          am32: { mcuType: 'G071' },
+        },
+      };
+
+      const result = await fourWay.writeHex(0, g071Esc, hex, false, false, jest.fn());
+
+      expect(result).not.toBeNull();
+      expect(fourWay.writePages).toHaveBeenCalled();
+      expect(fourWay.logCallback).not.toHaveBeenCalledWith('flashingEscVectorMismatch', expect.anything());
+      delaySpy.mockRestore();
+    });
+
+    it('should flash back a file built for the MCU type of the ESC, even if it needs more RAM (AM32 2.22 to 2.17 on G071)', async() => {
+      const General = require('../helpers/General');
+      const delaySpy = jest.spyOn(General, 'delay').mockImplementation(() => Promise.resolve());
+
+      const fileName = Array.from('SEQURE_4IN1_G071').map((c) => c.charCodeAt(0));
+      // AM32 2.17 for G071: stack at 0x20009000
+      const hex = [
+        record(4, 0, [0x08, 0x00]),
+        record(0, 0x1000, [0x00, 0x90, 0x00, 0x20]),
+        // File name 32 bytes before the EEPROM (F051 layout of this test ESC)
+        record(0, 0x7BE0, [...fileName, 0x00]),
+        record(1, 0, []),
+      ].join('\n');
+      // AM32 2.22 in the ESC: stack at 0x20004000
+      fourWay.read = jest.fn((address, bytes) => ({ params: bytes === 4 ? new Uint8Array([0x00, 0x40, 0x00, 0x20]) : new Uint8Array(bytes).fill(0x05) }));
+      fourWay.initFlash = jest.fn(() => ({ params: [0x06, 0x1F, 0x00, 0x04] }));
+      fourWay.writePages = jest.fn();
+      fourWay.verifyPages = jest.fn();
+      fourWay.reset = jest.fn();
+      fourWay.getInfo = jest.fn(() => esc);
+      const g071Esc = {
+        ...esc,
+        meta: {
+          ...esc.meta,
+          am32: { mcuType: 'G071' },
+        },
+      };
+
+      const result = await fourWay.writeHex(0, g071Esc, hex, false, false, jest.fn());
+
+      expect(result).not.toBeNull();
+      expect(fourWay.writePages).toHaveBeenCalled();
+      delaySpy.mockRestore();
+    });
+
+    it('should refuse another stack pointer when the MCU type of the ESC is unknown, even a lower one', async() => {
+      // Lower stack in the file (0x20002000, like F051), ESC without MCU type
+      const hex = [
+        record(4, 0, [0x08, 0x00]),
+        record(0, 0x1000, [0x00, 0x20, 0x00, 0x20]),
+        record(1, 0, []),
+      ].join('\n');
+      fourWay.read = jest.fn((address, bytes) => ({ params: bytes === 4 ? new Uint8Array([0x00, 0x90, 0x00, 0x20]) : new Uint8Array(bytes).fill(0x05) }));
+
+      const result = await fourWay.writeHex(0, esc, hex, true, false, jest.fn());
+
+      expect(result).toBeNull();
+      expect(fourWay.write).not.toHaveBeenCalled();
+      expect(fourWay.logCallback).toHaveBeenCalledWith('flashingEscVectorMismatch', { index: 1 });
+    });
+
+    it('should refuse a file that needs more RAM when the MCU type of the ESC is unknown', async() => {
+      // Stack at 0x20009000 in the file, 0x20004000 in the ESC
+      const hex = [
+        record(4, 0, [0x08, 0x00]),
+        record(0, 0x1000, [0x00, 0x90, 0x00, 0x20]),
+        record(1, 0, []),
+      ].join('\n');
+      fourWay.read = jest.fn((address, bytes) => ({ params: bytes === 4 ? new Uint8Array([0x00, 0x40, 0x00, 0x20]) : new Uint8Array(bytes).fill(0x05) }));
+
+      const result = await fourWay.writeHex(0, esc, hex, false, false, jest.fn());
+
+      expect(result).toBeNull();
+      expect(fourWay.write).not.toHaveBeenCalled();
+      expect(fourWay.logCallback).toHaveBeenCalledWith('flashingEscVectorMismatch', { index: 1 });
     });
 
     it('should write the firmware defaults after flashing when asked to', async() => {

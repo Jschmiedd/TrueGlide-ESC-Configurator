@@ -106,6 +106,10 @@ function findAm32FileName(parsedHex, eepromOffset) {
 // A flash that makes no progress for this long is given up
 const FLASH_STALL_MS = 30000;
 
+// Cortex-M SRAM region: the initial stack pointer of an AM32 firmware lies in it
+const ARM_RAM_START = 0x20000000;
+const ARM_RAM_END = 0x20100000;
+
 class FourWay {
   /**
    * Wrapper class to communicate with the four way interface via an established
@@ -1520,7 +1524,25 @@ class FourWay {
               name: hexFileName,
             });
           } else if (!compare(newVectorStartBytes, currentVectorStartBytes)) {
-            throw new InvalidHexFileError('Invalid hex file');
+            /**
+             * Bench TGE-V43 (C2): from AM32 2.21 on, the file for an MCU may
+             * use another amount of RAM than an older firmware (G071: stack
+             * at 0x20004000 instead of 0x20009000). Accepted only when both
+             * are RAM addresses and the file is built for the MCU type of
+             * this ESC (both ways, so going back stays possible). MCU type
+             * unknown: refused as before.
+             */
+            const toWord = (bytes) => (bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24)) >>> 0;
+            const isRam = (address) => address > ARM_RAM_START && address <= ARM_RAM_END && address % 4 === 0;
+            const newStack = toWord(newVectorStartBytes);
+            const currentStack = toWord(currentVectorStartBytes);
+            const mcuType = esc.meta && esc.meta.am32 ? esc.meta.am32.mcuType : null;
+            const hexFileName = findAm32FileName(parsed, mcu.getEepromOffset());
+            const sameMcuType = !!(mcuType && hexFileName && hexFileName.endsWith(mcuType));
+            if (!isRam(newStack) || !isRam(currentStack) || !sameMcuType) {
+              this.addLogMessage('flashingEscVectorMismatch', { index: target + 1 });
+              throw new InvalidHexFileError('Invalid hex file');
+            }
           }
         }
 

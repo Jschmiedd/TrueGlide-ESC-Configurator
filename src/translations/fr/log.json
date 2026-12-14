@@ -62,6 +62,7 @@
   "flashingEscMcuFamilyOnly": "ESC {{index}} : le chargeur ne donne que la famille de mémoire ; le fichier {{name}} est vérifié pour cette famille, pas pour le processeur exact",
   "flashingDefaultsNotWritten": "ESC {{index}} : layout inconnu, aucune valeur par défaut écrite",
   "flashingEscRefused": "ESC {{index}} non flashé : le fichier ne convient pas, rien n'a été écrit dans l'ESC",
+  "flashingEscVectorMismatch": "ESC {{index}} : le fichier n'est pas fait pour la mémoire de cet ESC, rien n'a été écrit",
   "flashingEscSkippedUnsupported": "ESC {{index}} non flashé : firmware non pris en charge (BLHeli_32, ou broche AM32 non prise en charge), rien n'a été lu ni écrit",
   "settingsBackupSaved": "Réglages des ESC sauvegardés avant le flash : fichier {{fileName}} (dans les téléchargements)",
   "settingsBackupFailed": "Sauvegarde des réglages impossible avec ce navigateur : noter les réglages avant de flasher",
