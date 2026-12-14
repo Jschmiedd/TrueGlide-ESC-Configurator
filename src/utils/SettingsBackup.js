@@ -414,7 +414,8 @@ function isSameTarget(saved, esc) {
     return false;
   }
 
-  if(saved.settings.LAYOUT === esc.settings.LAYOUT) {
+  // A layout that is not stored (AM32 layout 4) never proves the same target
+  if(saved.settings.LAYOUT !== undefined && saved.settings.LAYOUT === esc.settings.LAYOUT) {
     return true;
   }
 

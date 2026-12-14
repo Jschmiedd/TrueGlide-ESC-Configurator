@@ -449,9 +449,11 @@ describe('SettingsBackup with an AM32 layout that is not described', () => {
 });
 
 describe('SettingsBackup with AM32 layout 4', () => {
+  // Layout 4 stores no name: the target comes from the displayed name
   const am32 = (settings) => ({
     index: 0,
     firmwareName: 'AM32',
+    displayName: 'SEQURE_4IN1 - AM32, 2.22, Bootloader v13 (PB4), MCU: G071',
     layoutRevision: '4',
     settings: {
       BOOT_BYTE: 1,
@@ -591,6 +593,19 @@ describe('SettingsBackup from AM32 2.17 to 2.22 (bench TGE-V43, C3)', () => {
     expect(restored.BEEP_VOLUME).toEqual(5);
     // Never taken from a file
     expect(restored.ABSOLUTE_VOLTAGE_CUTOFF).toEqual(10);
+  });
+
+  it('should restore nothing between two 2.22 ESCs of other targets (layout 4 stores no name)', () => {
+    const other = {
+      ...after({}, 'G071', 'OTHER_ESC'),
+      index: 0,
+    };
+    const backup = buildBackup([after({ BEEP_VOLUME: 5 })]);
+
+    expect(isSameTarget(after(), other)).toBeFalsy();
+    expect(getRestoredSettings(other, backup, [], true)).toBeNull();
+    // Same 2.22 target: still restored
+    expect(getRestoredSettings(after({ BEEP_VOLUME: 2 }), backup).BEEP_VOLUME).toEqual(5);
   });
 
   it('should restore nothing to another ESC', () => {
