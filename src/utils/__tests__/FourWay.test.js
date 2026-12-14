@@ -411,7 +411,7 @@ describe('FourWay', () => {
       expect(written.every((data) => data[0] === 0x00)).toBeTruthy();
       expect(bootloaderStartsFirmware()).toBeFalsy();
       expect(Array.from(eeprom.subarray(1, 3))).toEqual(image.slice(1, 3));
-      expect(Array.from(eeprom.subarray(5, 18))).toEqual(image.slice(5, 18));
+      expect(Array.from(eeprom.subarray(5, 24))).toEqual(image.slice(5, 24));
 
       fourWay.logCallback.mockClear();
       const failed = await fourWay.getInfo(0);
@@ -525,7 +525,7 @@ describe('FourWay', () => {
       await fourWay.writeHex(0, esc, hex, false, false, jest.fn());
 
       const image = Array.from(layout4Image());
-      const marker = [0x00, ...image.slice(1, 3), 0x00, 0x00, ...image.slice(5, 18)];
+      const marker = [0x00, ...image.slice(1, 3), 0x00, 0x00, ...image.slice(5, 24)];
       const restored = [0x01, ...image.slice(1, 3), 0x00, 0x00, ...image.slice(5)];
       expect(written.slice(0, 2)).toEqual([marker, restored]);
       delaySpy.mockRestore();
@@ -933,6 +933,8 @@ describe('FourWay', () => {
       // Only the "FLASH FAIL" marker was written, never "NOT READY"
       const written = fourWay.write.mock.calls.map(([, data]) => String.fromCharCode(...data));
       expect(written.some((text) => text.includes('FLASH FAIL'))).toBeTruthy();
+      // G071 bootloader: every write a multiple of 8 bytes (bench TGE-V43 C2)
+      expect(fourWay.write.mock.calls.every(([, data]) => data.length % 8 === 0)).toBeTruthy();
       expect(written.some((text) => text.includes('NOT READY'))).toBeFalsy();
     });
 

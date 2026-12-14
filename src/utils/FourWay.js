@@ -106,6 +106,9 @@ function findAm32FileName(parsedHex, eepromOffset) {
 // A flash that makes no progress for this long is given up
 const FLASH_STALL_MS = 30000;
 
+// First AM32 write of a flash (marker in the settings): a multiple of 8 bytes
+const AM32_MARKER_LENGTH = 24;
+
 // Cortex-M SRAM region: the initial stack pointer of an AM32 firmware lies in it
 const ARM_RAM_START = 0x20000000;
 const ARM_RAM_END = 0x20100000;
@@ -1353,8 +1356,11 @@ class FourWay {
       }
 
       /**
-       * Even length: recent AM32 bootloaders reject odd-length writes.
-       * Bytes 1, 2 and 5 to 17 keep the current values from the ESC, apart
+       * Length a multiple of 8: the G071 bootloader refuses any write whose
+       * address or length is not on an 8 byte boundary (save_flash_nolib in
+       * Mcu/g071/Src/eeprom.c, bench TGE-V43 C2: 18 bytes refused, nothing
+       * written), recent AM32 bootloaders refuse odd lengths.
+       * Bytes 1, 2 and 5 to 23 keep the current values from the ESC, apart
        * from the name. Byte 0 is what keeps a half-written firmware from
        * starting, on every layout: the bootloader only jumps to it when byte 0
        * is 1 (jump() in bootloader/main.c), and the pages are only written
@@ -1362,7 +1368,7 @@ class FourWay {
        * This only holds from bootloader v12 on every MCU
        * (BOOT_BYTE_CHECKED_FROM).
        */
-      const eepromInfo = Uint8Array.from(originalSettings.subarray(0, 18));
+      const eepromInfo = Uint8Array.from(originalSettings.subarray(0, AM32_MARKER_LENGTH));
       eepromInfo[0] = 0x00;
       eepromInfo.fill(0x00, 3, 5);
       if(!revisionLayout) {
