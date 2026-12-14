@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useState,
   useEffect,
+  useRef,
 } from 'react';
 import PropTypes from 'prop-types';
 import { useTranslation } from 'react-i18next';
@@ -26,12 +27,24 @@ function Slider({
   offset,
   factor,
   round,
+  precision,
   hint,
   disabled,
 }) {
   const { t } = useTranslation('common');
 
   const [currentValue, setCurrentValue] = useState(value);
+  const wrapper = useRef(null);
+
+  // The handle does not take the focus when clicked: the arrow keys did
+  // nothing (bench TGE-V43). A click gives it the focus, the arrows then move
+  // it one step at a time.
+  const focusHandle = useCallback(() => {
+    const handle = wrapper.current && wrapper.current.querySelector('.input-range__slider');
+    if(handle && !disabled) {
+      handle.focus();
+    }
+  }, [disabled]);
   useEffect(() => {
     setCurrentValue(value);
   }, [value]);
@@ -39,8 +52,14 @@ function Slider({
   const getDisplayValue = () => {
     let value = factor * currentValue + offset;
 
-    if (round !== null) {
+    // TrueGlide v43 (bench TGE-V43): « round={false} » rounded too, so the
+    // AM32 timing advance 22.5° showed 23. Only the text is rounded, to the
+    // precision of the setting; the value written stays the one chosen.
+    if (round === true) {
       value = Math.round(value);
+    } else if (precision !== null) {
+      const scale = 10 ** precision;
+      value = Math.round(value * scale) / scale;
     }
 
     return value;
@@ -77,7 +96,12 @@ function Slider({
   return (
     <div className="number">
       <label>
-        <div className="input-wrapper">
+        <div
+          className="input-wrapper"
+          onMouseUp={focusHandle}
+          ref={wrapper}
+          role="presentation"
+        >
           <InputRange
             disabled={disabled}
             formatLabel={format}
@@ -112,6 +136,7 @@ Slider.defaultProps = {
   max: 100,
   min: 0,
   offset: 0,
+  precision: null,
   round: null,
   step: 1,
   suffix: '',
@@ -129,6 +154,7 @@ Slider.propTypes = {
   name: PropTypes.string.isRequired,
   offset: PropTypes.number,
   onChange: PropTypes.func.isRequired,
+  precision: PropTypes.number,
   round: PropTypes.bool,
   step: PropTypes.number,
   suffix: PropTypes.string,

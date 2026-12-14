@@ -4,10 +4,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  useDispatch,
-  useSelector,
-} from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
 
@@ -24,133 +21,25 @@ import {
   selectOffline,
   selectOpen,
   selectPortNames,
-  setBaudRate,
 } from '../../Containers/App/serialSlice';
 
 import './style.scss';
 
-function BaudRates({
-  handleChange,
-  disabled,
-}) {
-  const { t } = useTranslation('common');
-  const baudRates = [115200, 57600, 38400, 28800, 19200, 14400, 9600, 4800, 2400, 1200];
-
-  const rateElements = baudRates.map((rate) => (
-    <option
-      key={rate}
-      value={rate}
-    >
-      {rate}
-    </option>
-  ));
-
-  return (
-    <select
-      className="dropdown__select"
-      defaultValue="115200"
-      disabled={disabled}
-      id="baud"
-      name={t('baudRate')}
-      onChange={handleChange}
-      title={t('baudRate')}
-    >
-      {rateElements}
-    </select>
-  );
-}
-
-BaudRates.propTypes = {
-  disabled: PropTypes.bool.isRequired,
-  handleChange: PropTypes.func.isRequired,
-};
-
 const KEPT = 'kept:';
+const OFFLINE_FILE = 'offline-file';
+const ALLOW_PORT = 'allow-port';
 
 /**
- * v43: the drones whose ESCs are harvested in this browser, chosen like a
- * port (« ESC hors ligne : NOM (CARTE) »), as TrueGlide Configurator lists
- * its offline flight controllers.
+ * TrueGlide v43 (bench TGE-V43, asked by Johann): one list next to
+ * « Connecter », as in TrueGlide Configurator and Betaflight: the USB ports,
+ * « allow another port », the drones whose ESCs are harvested in this
+ * browser and « open a settings file ». The speed is always 115200 for the
+ * ESCs: it is no longer shown.
  */
-function keptOptions(drones, t) {
-  return drones.map((drone) => (
-    <option
-      key={`${KEPT}${drone.uid}`}
-      value={`${KEPT}${drone.uid}`}
-    >
-      {t('offlineKeptPort', { drone: droneLabel(drone) })}
-    </option>
-  ));
-}
-
-function PermissionOverlay({
-  handleOpenFile,
-  handleOpenKept,
-  handleSetPort,
-  keptDrones,
-  show,
-}) {
-  const { t } = useTranslation('common');
-
-  if(!show) {
-    return(
-      <div id="serial-permission-overlay">
-        <button
-          onClick={handleSetPort}
-          type="button"
-        >
-          {t('serialPermission')}
-        </button>
-
-        {handleOpenFile &&
-          <button
-            onClick={handleOpenFile}
-            type="button"
-          >
-            {t('offlineOpenFile')}
-          </button>}
-
-        {handleOpenKept && keptDrones.length > 0 &&
-          <select
-            className="kept-drones"
-            data-testid="kept-drones-port"
-            onChange={handleOpenKept}
-            value=""
-          >
-            <option
-              disabled
-              value=""
-            >
-              {t('offlineKeptPort', { drone: '…' })}
-            </option>
-
-            {keptOptions(keptDrones, t)}
-          </select>}
-      </div>
-    );
-  }
-
-  return null;
-}
-
-PermissionOverlay.defaultProps = {
-  handleOpenFile: null,
-  handleOpenKept: null,
-  keptDrones: [],
-};
-
-PermissionOverlay.propTypes = {
-  handleOpenFile: PropTypes.func,
-  handleOpenKept: PropTypes.func,
-  handleSetPort: PropTypes.func.isRequired,
-  keptDrones: PropTypes.arrayOf(PropTypes.shape({ uid: PropTypes.string.isRequired })),
-  show: PropTypes.bool.isRequired,
-};
-
-const OFFLINE_FILE = 'offline-file';
-
 function Ports({
+  canAllowPort,
   canOpenFile,
+  current,
   disabled,
   keptDrones,
   ports,
@@ -168,32 +57,45 @@ function Ports({
     </option>
   ));
 
-  // No port: an empty choice, so « open a file » is a change when chosen
-  let shown = value;
-  if(ports.length === 0) {
-    shown = '';
+  if(canAllowPort) {
     portOptions.push(
+      <option
+        key={ALLOW_PORT}
+        value={ALLOW_PORT}
+      >
+        {t('portAllow')}
+      </option>
+    );
+  }
+
+  // No port: an empty choice, so each entry is a change when chosen
+  let shown = value;
+  let placeholder = null;
+  if(current) {
+    // Offline: the list names the ESCs or the file open
+    shown = 'current';
+    placeholder = (
+      <option
+        disabled
+        key="current"
+        value="current"
+      >
+        {current}
+      </option>
+    );
+  } else if(ports.length === 0) {
+    shown = '';
+    placeholder = (
       <option
         disabled
         hidden
         key="no-port"
         value=""
-      />
-    );
-  }
-
-  if(canOpenFile) {
-    portOptions.push(
-      <option
-        key={OFFLINE_FILE}
-        value={OFFLINE_FILE}
       >
-        {t('offlineOpenFile')}
+        {t('portChoose')}
       </option>
     );
   }
-
-  portOptions.push(...keptOptions(keptDrones, t));
 
   return(
     <select
@@ -205,18 +107,48 @@ function Ports({
       title={t('port')}
       value={shown}
     >
-      {portOptions}
+      {placeholder}
+
+      <optgroup label={t('portGroupUsb')}>
+        {portOptions}
+      </optgroup>
+
+      {keptDrones.length > 0 &&
+        <optgroup
+          data-testid="kept-drones-port"
+          label={t('portGroupKept')}
+        >
+          {keptDrones.map((drone) => (
+            <option
+              key={`${KEPT}${drone.uid}`}
+              value={`${KEPT}${drone.uid}`}
+            >
+              {droneLabel(drone)}
+            </option>
+          ))}
+        </optgroup>}
+
+      {canOpenFile &&
+        <optgroup label={t('portGroupFile')}>
+          <option value={OFFLINE_FILE}>
+            {t('offlineOpenFile')}
+          </option>
+        </optgroup>}
     </select>
   );
 }
 
 Ports.defaultProps = {
+  canAllowPort: false,
   canOpenFile: false,
+  current: null,
   keptDrones: [],
 };
 
 Ports.propTypes = {
+  canAllowPort: PropTypes.bool,
   canOpenFile: PropTypes.bool,
+  current: PropTypes.string,
   disabled: PropTypes.bool.isRequired,
   handleChange: PropTypes.func.isRequired,
   keptDrones: PropTypes.arrayOf(PropTypes.shape({ uid: PropTypes.string.isRequired })),
@@ -235,7 +167,6 @@ function PortPicker({
 }) {
   const { t } = useTranslation('common');
 
-  const dispatch = useDispatch();
   const fileInput = useRef(null);
 
   const hasPort = useSelector(selectConnected);
@@ -254,10 +185,6 @@ function PortPicker({
     setSelectedPort('0');
   }, [ports]);
 
-  const handleBaudRateChange = useCallback((e) => {
-    dispatch(setBaudRate(e.target.value));
-  }, [dispatch]);
-
   const handleOpenFile = useCallback(() => {
     if(fileInput.current) {
       fileInput.current.click();
@@ -273,6 +200,11 @@ function PortPicker({
   }, [onOpenKeptDrone]);
 
   const handlePortChange = useCallback((e) => {
+    if(e.target.value === ALLOW_PORT) {
+      onSetPort();
+      return;
+    }
+
     if(e.target.value === OFFLINE_FILE) {
       handleOpenFile();
       return;
@@ -285,7 +217,7 @@ function PortPicker({
 
     setSelectedPort(e.target.value);
     onChangePort(e.target.value);
-  }, [handleOpenFile, handleOpenKept, onChangePort]);
+  }, [handleOpenFile, handleOpenKept, onChangePort, onSetPort]);
 
   const handleOfflineFile = useCallback((e) => {
     const file = e.target.files && e.target.files[0];
@@ -315,6 +247,13 @@ function PortPicker({
     keptDrones = listDrones();
   }
 
+  let current = null;
+  if(offline) {
+    current = offline.drone ?
+      t('offlineKeptPort', { drone: offline.drone }) :
+      t('offlineFilePort', { fileName: offline.fileName });
+  }
+
   let connectText = t('connect');
   if(offline) {
     connectText = t('disconnectOffline');
@@ -328,21 +267,15 @@ function PortPicker({
 
   return (
     <div className="port-picker">
-      <PermissionOverlay
-        handleOpenFile={openFile}
-        handleOpenKept={onOpenKeptDrone ? handleOpenKept : null}
-        handleSetPort={onSetPort}
-        keptDrones={keptDrones}
-        show={hasPort || Boolean(offline)}
-      />
-
       <div id="portsinput">
         <div
           className={`dropdown dark ${open ? 'disabled' : ''}`}
           disabled={open}
         >
           <Ports
+            canAllowPort={!open}
             canOpenFile={Boolean(openFile)}
+            current={current}
             disabled={open}
             handleChange={handlePortChange}
             keptDrones={keptDrones}
@@ -360,32 +293,13 @@ function PortPicker({
               type="file"
             />}
         </div>
-
-        <div
-          className={`dropdown dark ${open ? 'disabled' : ''}`}
-          disabled={open}
-        >
-          <BaudRates
-            disabled={open}
-            handleChange={handleBaudRateChange}
-          />
-        </div>
-
-        <div className="button button--dark">
-          <button
-            disabled={open}
-            onClick={onSetPort}
-            type="button"
-          >
-            {t('openPortSelection')}
-          </button>
-        </div>
       </div>
 
       <div id="connect-button-wrapper">
         <button
           className={`${open ? 'active' : ''}`}
-          disabled={!isIdle}
+          // No port allowed yet: nothing to connect to
+          disabled={!isIdle || (!open && !hasPort)}
           name="connect"
           onClick={open ? onDisconnect : onConnect}
           type="button"

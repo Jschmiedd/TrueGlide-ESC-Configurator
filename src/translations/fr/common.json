@@ -1,5 +1,10 @@
 {
   "port": "Port",
+  "portChoose": "Choisir un port ou des ESC hors ligne",
+  "portGroupUsb": "Ports USB",
+  "portAllow": "Autoriser un autre port…",
+  "portGroupKept": "ESC hors ligne (récoltés)",
+  "portGroupFile": "Fichier",
   "baudRate": "Vitesse de transmission",
   "connect": "Connecter",
   "disconnect": "Déconnecter",
@@ -199,6 +204,7 @@
   "update": "Mise à jour disponible ! Pour mettre à jour l'application, rafraîchissez ou redémarrez-la.",
   "resettingDevice": "Réinitialisation du périphérique...",
   "disabled": "Désactivé",
+  "enabled": "Activé",
   "selectionAttention": "Attention !",
   "selectionHint": "Lorsque vous flashez un nouveau firmware ESC (ou un autre), il est préférable d'adhérer à la liste de contrôle suivante :",
   "selectionLi1": "Lisez les notes de version pour comprendre ce qui a changé et ce que vous devrez peut-être ajuster",
@@ -312,5 +318,6 @@
   "sendMismatchEsc": "ESC {{index}} : récolté {{harvest}}, lu {{read}}",
   "escButtonSendPrepared": "Envoyer les changements préparés",
   "sendPreparedLine": "{{count}} changement(s) préparé(s) hors ligne pour ce drone, pas encore envoyé(s).",
-  "offlineKeptPort": "ESC hors ligne : {{drone}}"
+  "offlineKeptPort": "ESC hors ligne : {{drone}}",
+  "offlineFilePort": "Fichier hors ligne : {{fileName}}"
 }

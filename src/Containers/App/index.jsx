@@ -21,6 +21,7 @@ import {
   backupFileName,
   buildBackup,
   downloadBackup,
+  formatSettingValue,
   getBackupCells,
   getBackupCount,
   getMismatchedSettings,
@@ -125,6 +126,13 @@ const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSIN
 // controller is thought to be left in passthrough
 const API_VERSION_ATTEMPTS = 3;
 const API_VERSION_RETRY_DELAY_MS = 250;
+
+/**
+ * An ESC whose melody area was never written (all bytes 0xFF): it has no
+ * melody (TrueGlide v43, AM32 on the bench).
+ */
+const isBlankMelody = (melody) => Array.isArray(melody) && melody.length > 0 &&
+  melody.every((byte) => byte === 0xFF);
 
 class App extends Component {
   static propTypes = { serial: PropTypes.shape({ checked: PropTypes.bool.isRequired }).isRequired };
@@ -780,6 +788,11 @@ class App extends Component {
       const melodies = individual.map((esc) => {
         if(esc.individualSettings.STARTUP_MELODY) {
           const melody = esc.individualSettings.STARTUP_MELODY;
+          // An AM32 ESC that never got a melody (bench TGE-V43): shown empty
+          if(isBlankMelody(melody)) {
+            return '';
+          }
+
           return Rtttl.fromBluejayStartupMelody(melody);
         }
 
@@ -1073,11 +1086,16 @@ class App extends Component {
       });
     }
 
+    // Shown as on the screen, never the number stored in the ESC
+    const text = (raw, fallback) => (change.description ?
+      formatSettingValue(change.description, raw, (key) => i18next.t(`common:${key}`)) :
+      fallback);
+
     return this.translate('restorePreviewLine', {
       index: esc.index + 1,
       label,
-      before: change.before,
-      after: change.after,
+      before: text(change.rawBefore, change.before),
+      after: text(change.rawAfter, change.after),
     });
   });
 
@@ -1944,7 +1962,9 @@ class App extends Component {
     } = store.getState();
     const drone = afterRead && this.fcIdentity && !serial.offline ? findDrone(this.fcIdentity.uid) : null;
     const count = countPrepared(drone);
-    if(!drone || count === 0) {
+    // Only once every ESC is read (bench TGE-V43: shown after a failed read)
+    const read = escs.individual.filter((esc) => esc).length;
+    if(!drone || count === 0 || read === 0 || read < escs.connected) {
       store.dispatch(setSendPrepared(null));
       return;
     }
@@ -1952,7 +1972,7 @@ class App extends Component {
     store.dispatch(setSendPrepared({
       count,
       drone: droneLabel(drone),
-      read: escs.individual.filter((esc) => esc).length,
+      read,
     }));
     this.addLogMessage('sendPreparedPending', { count });
   };
@@ -2273,13 +2293,22 @@ class App extends Component {
       serial,
     } = store.getState();
     let individual = [ ...escs.individual ];
-    const converted = melodies.map((melody) => Array.from(Rtttl.toBluejayStartupMelody(melody).data));
+    // A melody left empty on an ESC that has none (0xFF, bench TGE-V43) stays
+    // as it is: it never becomes a change, nothing is written for it
+    const untouched = melodies.map((melody, i) => Boolean(individual[i]) &&
+      isBlankMelody(individual[i].individualSettings.STARTUP_MELODY) &&
+      !String(melody || '').trim());
+    const converted = melodies.map((melody, i) => (untouched[i] ? null : Array.from(Rtttl.toBluejayStartupMelody(melody).data)));
 
     // Set wait time after melody to synchronize playback on all ESCs
-    const melodyDurations = melodies.map((melody) => Rtttl.parse(melody).melody.reduce((a, b) => a + b.duration, 0));
+    const melodyDurations = melodies.map((melody, i) => (untouched[i] ? 0 : Rtttl.parse(melody).melody.reduce((a, b) => a + b.duration, 0)));
     const maxMelodyDuration = Math.max(...melodyDurations);
 
     for(let i = 0; i < converted.length; i += 1) {
+      if(untouched[i]) {
+        continue;
+      }
+
       const newIndividualSettings = {
         ...individual[i].individualSettings,
         STARTUP_MELODY: converted[i],

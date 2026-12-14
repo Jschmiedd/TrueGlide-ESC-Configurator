@@ -366,6 +366,7 @@ function CommonSettings({ unsupported }) {
               name={setting.name}
               offset={setting.displayOffset}
               onChange={handleNumberChange}
+              precision={setting.displayPrecision === undefined ? 1 : setting.displayPrecision}
               round={false}
               step={setting.step}
               value={value}

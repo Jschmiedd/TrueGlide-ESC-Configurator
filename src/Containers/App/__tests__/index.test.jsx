@@ -3619,6 +3619,15 @@ describe('App sending the changes prepared offline (v43)', () => {
     });
     expect(Object.keys(store.getState().state).filter((key) => !key.startsWith('is'))).toEqual(['sendPrepared']);
 
+    // Not after a read that missed ESCs (bench TGE-V43)
+    const { setConnected } = require('../escsSlice');
+    store.dispatch(setConnected(3));
+    app.updateSendPrepared(true);
+    expect(selectSendPrepared(store.getState())).toBeNull();
+    store.dispatch(setConnected(2));
+    app.updateSendPrepared(true);
+    expect(selectSendPrepared(store.getState())).toEqual(expect.objectContaining({ count: 3 }));
+
     // Flash, write or a new read hide it until the next read
     app.updateSendPrepared(false);
     expect(selectSendPrepared(store.getState())).toBeNull();
@@ -3788,5 +3797,74 @@ describe('App sending the changes prepared offline (v43)', () => {
     app.handleKeepOffline();
     expect(findDrone(fcIdentity.uid).prepared).toBeNull();
     cleanUp();
+  });
+});
+
+describe('App questions show the values as the screen does (bench TGE-V43)', () => {
+  it('should ask « 15 → 22.5 » for the AM32 timing advance, not « 2 → 3 »', () => {
+    const { App: AppClass } = require('../');
+    const { getWritableChanges } = require('../../../utils/SettingsBackup');
+    const app = new AppClass();
+    const esc = {
+      index: 0,
+      firmwareName: 'AM32',
+      layoutRevision: '2',
+      settings: {
+        BOOT_BYTE: 1,
+        MAIN_REVISION: 2,
+        SUB_REVISION: 17,
+        TIMING_ADVANCE: 2,
+      },
+    };
+
+    const lines = app.describeChanges(esc, getWritableChanges(esc, esc.settings, {
+      ...esc.settings,
+      TIMING_ADVANCE: 3,
+    }));
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/15/);
+    expect(lines[0]).toMatch(/22\.5/);
+    expect(lines[0]).not.toMatch(/2 3/);
+  });
+});
+
+describe('App with an AM32 ESC that has no melody (bench TGE-V43)', () => {
+  const blank = new Array(128).fill(0xFF);
+  const am32 = (index, melody) => ({
+    index,
+    firmwareName: 'AM32',
+    layoutRevision: '2',
+    settings: {
+      MAIN_REVISION: 2,
+      SUB_REVISION: 17,
+      STARTUP_MELODY: melody,
+    },
+    individualSettings: { STARTUP_MELODY: melody },
+    meta: { available: true },
+  });
+
+  it('should show its melody empty, and never write a melody left empty', () => {
+    const { App: AppClass } = require('../');
+    const { setIndividual } = require('../escsSlice');
+    const { selectCurrent } = require('../../../Components/MelodyEditor/melodiesSlice');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.handleWriteSettings = jest.fn();
+
+    const escs = [am32(0, blank), am32(1, blank)];
+    store.dispatch(setIndividual(escs));
+    app.showEscMelodies(escs);
+    expect(selectCurrent(store.getState())).toEqual(['', '']);
+
+    // ESC 1 gets a melody, ESC 2 is left empty
+    app.handleMelodyWrite(['Batman:d=8,o=5,b=180:d#,d#,d,d,c#,c#,d,d', '']);
+    const [first, second] = store.getState().escs.individual;
+    expect(first.individualSettings.STARTUP_MELODY).not.toEqual(blank);
+    expect(second.individualSettings.STARTUP_MELODY).toEqual(blank);
+    expect(second.individualSettings.STARTUP_MELODY_WAIT_MS).toBeUndefined();
+    expect(app.handleWriteSettings).toHaveBeenCalled();
+
+    store.dispatch(setIndividual([]));
   });
 });

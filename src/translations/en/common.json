@@ -1,5 +1,10 @@
 {
   "port": "Port",
+  "portChoose": "Choose a port or offline ESCs",
+  "portGroupUsb": "USB ports",
+  "portAllow": "Allow another port…",
+  "portGroupKept": "Offline ESCs (harvested)",
+  "portGroupFile": "File",
   "baudRate": "Baud Rate",
   "connect": "Connect",
   "disconnect": "Disconnect",
@@ -203,6 +208,7 @@
   "update": "Update available! To update the app, refresh or restart it.",
   "resettingDevice": "Resetting device...",
   "disabled": "Disabled",
+  "enabled": "Enabled",
   "selectionAttention": "Attention!",
   "selectionHint": "When flashing new (or different) ESC firmware it is best practice to adhere to the following checklist:",
   "selectionLi1": "Read the release notes to understand what changed and what you might need to adjust",
@@ -310,5 +316,6 @@
   "sendMismatchEsc": "ESC {{index}}: harvested {{harvest}}, read {{read}}",
   "escButtonSendPrepared": "Send the prepared changes",
   "sendPreparedLine": "{{count}} change(s) prepared offline for this drone, not sent yet.",
-  "offlineKeptPort": "Offline ESCs: {{drone}}"
+  "offlineKeptPort": "Offline ESCs: {{drone}}",
+  "offlineFilePort": "Offline file: {{fileName}}"
 }

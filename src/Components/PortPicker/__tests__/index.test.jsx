@@ -81,11 +81,19 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.getByText(/serialPermission/i)).toBeInTheDocument();
-    expect(screen.getByText(/openPortSelection/i)).toBeInTheDocument();
+    // One list next to « Connecter » (bench TGE-V43): no green buttons,
+    // no speed, « allow another port » is in the list
+    expect(screen.queryByText('serialPermission')).not.toBeInTheDocument();
+    expect(screen.queryByText('openPortSelection')).not.toBeInTheDocument();
+    expect(screen.queryByRole(/combobox/i, { name: 'baudRate' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'portAllow' })).toBeInTheDocument();
 
-    userEvent.click(screen.getByText(/openPortSelection/i));
+    fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'allow-port' } });
     expect(onSetPort).toHaveBeenCalled();
+    expect(onChangePort).not.toHaveBeenCalled();
+
+    // No port allowed yet: nothing to connect to
+    expect(screen.getByRole('button', { name: 'connect' })).toBeDisabled();
   });
 
   it('should display ports', () => {
@@ -94,6 +102,7 @@ describe('PortPicker', () => {
 
     render(
       <PortPicker
+        isIdle
         onChangePort={onChangePort}
         onConnect={onConnect}
         onDisconnect={onDisconnect}
@@ -102,10 +111,11 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.getByText(/openPortSelection/i)).toBeInTheDocument();
+    expect(screen.getByRole(/combobox/i, { name: 'port' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'connect' })).toBeEnabled();
   });
 
-  it('should allow to change port and baudrate', () => {
+  it('should allow to change port', () => {
     storeRef.store.dispatch(setOpen(true));
     storeRef.store.dispatch(setConnected(true));
     storeRef.store.dispatch(setHasSerial(true));
@@ -121,21 +131,15 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.getByText(/openPortSelection/i)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByRole(/combobox/i, { name: 'baudRate' }), {
-      target: {
-        value: '57600',
-        name: 'baudRate',
-      },
-    });
-
     fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), {
       target: {
         value: '1',
         name: 'port',
       },
     });
+    expect(onChangePort).toHaveBeenCalledWith('1');
+    // While the port is open, no other port can be allowed
+    expect(screen.queryByRole('option', { name: 'portAllow' })).not.toBeInTheDocument();
   });
 
   it('should open a settings file offline from the port list', async() => {
@@ -253,7 +257,10 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.queryByRole('button', { name: 'serialPermission' })).not.toBeInTheDocument();
+    expect(screen.getByRole(/combobox/i, { name: 'port' })).toBeDisabled();
+    // The list names the file open (bench TGE-V43)
+    expect(screen.getByRole(/combobox/i, { name: 'port' }).value).toEqual('current');
+    expect(screen.getByRole('option', { name: 'offlineFilePort' })).toBeInTheDocument();
     expect(screen.getByText('disconnectOffline')).toBeInTheDocument();
   });
 
@@ -277,13 +284,13 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.queryByRole('button', { name: 'serialPermission' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'portAllow' })).not.toBeInTheDocument();
     act(() => {
       storeRef.store.dispatch(setOffline(null));
       storeRef.store.dispatch(setOpen(false));
     });
-    expect(screen.getByRole('button', { name: 'serialPermission' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'offlineOpenFile' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'portAllow' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'offlineOpenFile' })).toBeInTheDocument();
   });
 
   it('should list the drones harvested as offline ESCs, and open one when chosen (v43)', () => {
@@ -356,7 +363,9 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    fireEvent.change(screen.getByTestId('kept-drones-port'), { target: { value: 'kept:abc123' } });
+    expect(screen.getByTestId('kept-drones-port')).toHaveAttribute('label', 'portGroupKept');
+    expect(screen.getByRole('option', { name: 'Banc (SPEEDYBEEF405MINI)' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'kept:abc123' } });
     expect(onOpenKeptDrone).toHaveBeenCalledWith('abc123');
     localStorage.clear();
   });
@@ -376,7 +385,7 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
-    expect(screen.getByRole('button', { name: 'offlineOpenFile' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'offlineOpenFile' })).toBeInTheDocument();
   });
 
   it('should only offer to leave the offline file while it is open', () => {

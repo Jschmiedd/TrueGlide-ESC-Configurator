@@ -2,11 +2,13 @@ import {
   backupFileName,
   buildBackup,
   downloadBackup,
+  formatSettingValue,
   getBackupCells,
   getBackupCount,
   getMismatchedSettings,
   getRestoredSettings,
   getSettingChanges,
+  getWritableChanges,
   isSameCount,
   isSameSettings,
   parseBackup,
@@ -323,7 +325,7 @@ describe('SettingsBackup', () => {
     };
 
     const changes = getSettingChanges(bluejay(0), before, after);
-    expect(changes).toEqual([
+    expect(changes).toMatchObject([
       {
         name: 'BEEP_STRENGTH',
         label: 'escBeepStrength',
@@ -365,7 +367,7 @@ describe('SettingsBackup', () => {
       MOTOR_DIRECTION: 1,
     };
 
-    expect(getSettingChanges(bluejay(0), before, after)).toEqual([{
+    expect(getSettingChanges(bluejay(0), before, after)).toMatchObject([{
       name: 'MOTOR_DIRECTION',
       label: 'escMotorDirection',
       before: 'Reversed',
@@ -478,5 +480,56 @@ describe('SettingsBackup with AM32 layout 4', () => {
     const backup = buildBackup([am32({ BEEP_VOLUME: 6 })]);
 
     expect(getRestoredSettings(am32({ BOOT_BYTE: 0 }), backup)).toBeNull();
+  });
+});
+
+describe('SettingsBackup values shown as on the screen (bench TGE-V43)', () => {
+  const am32 = (settings) => ({
+    index: 0,
+    firmwareName: 'AM32',
+    layoutRevision: '2',
+    settings: {
+      BOOT_BYTE: 1,
+      MAIN_REVISION: 2,
+      SUB_REVISION: 17,
+      TIMING_ADVANCE: 2,
+      BRAKE_ON_STOP: 0,
+      TEMPERATURE_LIMIT: 140,
+      ...settings,
+    },
+  });
+
+  it('should show the AM32 timing advance in degrees, never the number stored', () => {
+    const [change] = getWritableChanges(am32(), am32().settings, {
+      ...am32().settings,
+      TIMING_ADVANCE: 3,
+    });
+
+    expect(change.name).toEqual('TIMING_ADVANCE');
+    expect(change.rawBefore).toEqual(2);
+    expect(change.rawAfter).toEqual(3);
+    expect(formatSettingValue(change.description, change.rawBefore)).toEqual('15');
+    expect(formatSettingValue(change.description, change.rawAfter)).toEqual('22.5');
+  });
+
+  it('should show a box as enabled or disabled, and the disabled value of a slider', () => {
+    const t = (key) => `t:${key}`;
+    const changes = getWritableChanges(am32(), am32().settings, {
+      ...am32().settings,
+      BRAKE_ON_STOP: 1,
+      TEMPERATURE_LIMIT: 141,
+    });
+    const brake = changes.find((change) => change.name === 'BRAKE_ON_STOP');
+    const temperature = changes.find((change) => change.name === 'TEMPERATURE_LIMIT');
+
+    expect(formatSettingValue(brake.description, 0, t)).toEqual('t:disabled');
+    expect(formatSettingValue(brake.description, 1, t)).toEqual('t:enabled');
+    expect(formatSettingValue(temperature.description, 141, t)).toEqual('t:disabled');
+    expect(formatSettingValue(temperature.description, 140, t)).toEqual('140');
+  });
+
+  it('should leave a value without description and a melody as they are', () => {
+    expect(formatSettingValue(undefined, 5)).toEqual(5);
+    expect(formatSettingValue({ type: 'number' }, [1, 2])).toEqual([1, 2]);
   });
 });

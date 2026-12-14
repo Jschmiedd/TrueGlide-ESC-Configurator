@@ -183,6 +183,47 @@ function isSameSettings(a, b) {
 }
 
 /**
+ * A value as the settings screen shows it (TrueGlide v43, bench TGE-V43):
+ * numbers with their factor, offset and unit (the AM32 timing advance is
+ * stored 0 to 3 and shown 0 to 22.5°), the « disabled » value of a slider,
+ * yes or no for a box. The value written is never changed: only its text.
+ */
+function formatSettingValue(description, value, t = (key) => key) {
+  if(!description || value === undefined || value === null || Array.isArray(value)) {
+    return value;
+  }
+
+  switch(description.type) {
+    case 'enum': {
+      const option = description.options.find((item) => String(item.value) === String(value));
+
+      return option ? option.label : value;
+    }
+
+    case 'bool': {
+      return value ? t('enabled') : t('disabled');
+    }
+
+    case 'number': {
+      const factor = description.displayFactor || 1;
+      const offset = description.displayOffset || 0;
+      // Same precision as the slider: 22.5 stays 22.5, Bluejay shows whole numbers
+      const scale = 10 ** (description.displayPrecision === undefined ? 1 : description.displayPrecision);
+      const shown = Math.round((value * factor + offset) * scale) / scale;
+      if(description.disableValue !== undefined && shown === description.disableValue) {
+        return t('disabled');
+      }
+
+      return `${shown}${description.suffix || ''}`;
+    }
+
+    default: {
+      return value;
+    }
+  }
+}
+
+/**
  * The text the screen shows for a value: the label of its option for a list,
  * the value itself otherwise.
  */
@@ -217,6 +258,9 @@ function getSettingChanges(esc, before, after) {
         label,
         before: getValueText(descriptions[name], before[name]),
         after: getValueText(descriptions[name], after[name]),
+        description: descriptions[name],
+        rawBefore: before[name],
+        rawAfter: after[name],
       };
     });
 }
@@ -415,6 +459,7 @@ export {
   getMismatchedSettings,
   getRestoredSettings,
   getSettingChanges,
+  formatSettingValue,
   getWritableChanges,
   isSameCount,
   isSameSettings,
