@@ -106,6 +106,7 @@
   <article>
 <h1>Flasher un firmware</h1>
 <div class="alerte"><b>Avant de flasher :</b> <b>Hélices démontées</b>, radio éteinte, batterie chargée. Ne débranchez rien pendant le flash.</div>
+<div class="alerte"><b>Après un flash raté ou refusé :</b> faites toujours « Lire les paramètres » avant toute écriture. Dans la v43 (/app/), le logiciel ne l'impose pas encore : il pourrait écrire dans l'ESC les réglages lus avant le flash. La v44 (/test/) bloque toute écriture dans cet ESC tant qu'il n'a pas été relu.</div>
 <ol><li>Lire les ESC, puis « Installer sur tous les ESC » (ou le bouton d'une seule carte).</li>
 <li>Choisir le firmware (BLHeli_S, Bluejay, AM32), <b>l'ESC (layout)</b> et la version. Pour Bluejay avant 0.22, choisir aussi la fréquence PWM.</li>
 <li>Choisir la gestion des réglages (« Réglages ») : « Migrer les paramètres » (par défaut), « Migrer les paramètres entre les différents firmwares » ou « Appliquer les valeurs par défaut du firmware ».</li>
@@ -155,7 +156,7 @@
 <p>Pendant le flash d'un ESC AM32, le logiciel met d'abord à 0 le premier octet des réglages (octet de démarrage), et ne le remet à 1 qu'une fois toutes les pages vérifiées. Le chargeur AM32 ne lance le firmware que si cet octet vaut 1. Un flash interrompu laisse donc l'ESC sur son chargeur, et la carte affiche « FLASH FIRMWARE » : voir <a href="recuperation.html">Récupérer un ESC</a>.</p>
 <p>Cette protection est prouvée pour les chargeurs AM32 v12 et plus récents. Avec un chargeur plus ancien, le journal prévient au début du flash : « ESC 1 : bootloader v…, plus ancien que v12. … si ce flash est interrompu, l'ESC peut démarrer un firmware cassé. Ne l'interrompez pas, et reflashez-le jusqu'à ce qu'il réussisse. » Que faire : batterie bien chargée, ne touchez à rien pendant le flash.</p>
 
-<h2 id="flash-interrompu-ou-rate">Flash interrompu ou raté</h2><p>Le chargeur de l'ESC n'est jamais effacé : un ESC dont le flash a échoué se récupère presque toujours. Si l'ESC perd son courant, le flash s'arrête en moins d'une minute : « ESC 1 : le flash n'avance plus depuis 30 s (ESC sans courant ?), il est abandonné ». Suivez la page <a href="recuperation.html">Récupérer un ESC après un flash raté</a> ; le journal donne aussi son adresse. Pendant un flash, le journal ne peut pas être effacé.</p>
+<h2 id="flash-interrompu-ou-rate">Flash interrompu ou raté</h2><p>Le chargeur de l'ESC n'est jamais effacé : un ESC dont le flash a échoué se récupère presque toujours. Si l'ESC perd son courant, le flash s'arrête en moins d'une minute : « ESC 1 : le flash n'avance plus depuis 30 s (ESC sans courant ?), il est abandonné ». Suivez la page <a href="recuperation.html">Récupérer un ESC après un flash raté</a> ; le journal donne aussi son adresse. Pendant un flash, le journal ne peut pas être effacé. Après un flash raté ou refusé, faites toujours « Lire les paramètres » avant toute écriture.</p>
 <h2 id="fichier-local">Fichier local</h2><p>« Installer un microprogramme depuis le disque dur » flashe un fichier .hex choisi sur l'ordinateur, avec les mêmes contrôles de cible. Le journal dit s'il est identique à un firmware validé ; sinon, la question « Flasher quand même, à vos risques ? » est posée.</p>
 <div class="suite"><a href="hors-ligne.html">← Mode hors ligne</a><a href="recuperation.html">Récupérer un ESC →</a></div>
   </article>
