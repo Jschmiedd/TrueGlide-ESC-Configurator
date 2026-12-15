@@ -59,6 +59,7 @@ import {
   getCommonSettingNames,
   isFlashBlocked,
   isFlashFailed,
+  isNotReadSinceFlash,
   isLayoutNotDescribed,
 } from '../../utils/helpers/Settings';
 import {
@@ -1648,6 +1649,7 @@ class App extends Component {
         console.debug('Flash not possible', e);
         updateProgress(0);
         this.addLogMessage('flashingEscTypeUnsupported', { index: target + 1 });
+        this.markNotReadSinceFlash(target);
         continue;
       }
       updateProgress(0);
@@ -1666,6 +1668,12 @@ class App extends Component {
           index: individualIndex,
           settings: updated,
         }));
+
+        // The ESC itself comes back when the flash was refused before
+        // anything was written: it is read again before any write all the same
+        if(result === esc) {
+          this.markNotReadSinceFlash(target);
+        }
       } else {
         const stage = this.serial.getLastFlashError ? this.serial.getLastFlashError() : null;
         if(stage === 'check') {
@@ -1677,12 +1685,32 @@ class App extends Component {
           this.addLogMessage('flashingEscFailed', { index: target + 1 });
           failed = true;
         }
+
+        // Whatever the stage: nothing is written to this ESC again until the
+        // ESCs are read again (TrueGlide v44: always read again after a flash that did not end well)
+        this.markNotReadSinceFlash(target);
       }
     }
 
     if(failed) {
       this.addLogMessage('flashRecoveryHelp');
     }
+  };
+
+  /**
+   * After a flash that did not end well, the settings read before it stay on
+   * the screen but may no longer be what the ESC holds: the ESC is marked, and
+   * every write, restore and sending of prepared changes skips it until the
+   * ESCs are read again.
+   *
+   * @param {number} target
+   */
+  markNotReadSinceFlash = (target) => {
+    store.dispatch(setIndividualAtIndex({
+      index: target,
+      settings: { notReadSinceFlash: true },
+    }));
+    this.addLogMessage('flashEscMustRead', { index: target + 1 });
   };
 
   /**
@@ -1698,7 +1726,7 @@ class App extends Component {
       return false;
     }
 
-    this.addLogMessage('writeSettingsBlockedFlashFailed', { index: esc.index + 1 });
+    this.addLogMessage(isNotReadSinceFlash(esc) ? 'writeSettingsBlockedNotRead' : 'writeSettingsBlockedFlashFailed', { index: esc.index + 1 });
 
     return true;
   };

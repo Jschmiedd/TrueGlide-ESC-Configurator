@@ -98,6 +98,8 @@
   "flashRecoveryHelp": "To recover the ESC, follow the page \"Recover an ESC after a failed flash\" (in French): https://jschmiedd.github.io/TrueGlide-ESC-Configurator/doc/recuperation.html",
   "writeSettingsSkippedUnsupported": "ESC {{index}}: unsupported firmware (BLHeli_32 or untested AM32 pin), nothing was written",
   "writeSettingsBlockedFlashFailed": "ESC {{index}} skipped: it is in FLASH*FAILED (failed flash). Flash it again, then read the ESCs.",
+  "flashEscMustRead": "ESC {{index}}: nothing will be written to this ESC until the ESCs are read again (\"Read Settings\").",
+  "writeSettingsBlockedNotRead": "ESC {{index}} skipped: its last flash did not complete and it has not been read since. Read the ESCs (\"Read Settings\"), then try again.",
   "writeSettingsBlockedLayout": "ESC {{index}} skipped: its AM32 settings layout {{revision}} is not described, no setting is written to it. Reading and flashing it remain possible.",
   "flashingSettingsBlockedLayout": "ESC {{index}}: AM32 settings layout {{revision}} not described, no setting is migrated or written after the flash",
   "flashingEscSettingsNotRestored": "ESC {{index}} flashed, but its settings were not restored: read the ESCs and check the motor direction first (or load the settings backup)",

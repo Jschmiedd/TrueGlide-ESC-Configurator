@@ -3921,3 +3921,206 @@ describe('App with an AM32 ESC that has no melody (bench TGE-V43)', () => {
     store.dispatch(setIndividual([]));
   });
 });
+
+describe('App after a flash that did not end well (TrueGlide v43)', () => {
+  const esc = (index) => ({
+    index,
+    firmwareName: 'Bluejay',
+    layoutRevision: '206',
+    meta: { available: true },
+    settings: {
+      NAME: 'Bluejay',
+      BEEP_STRENGTH: 40,
+      MOTOR_DIRECTION: 2,
+    },
+    individualSettings: { MOTOR_DIRECTION: 2 },
+    defaultSettings: { BEEP_STRENGTH: 40 },
+  });
+
+  const setup = () => {
+    const { App: AppClass } = require('../');
+    const {
+      setIndividual, setMaster, setTargets,
+    } = require('../escsSlice');
+    const { getMasterSettings } = require('../../../utils/helpers/Settings');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.saveSettingsBackup = jest.fn(() => ({
+      saved: true,
+      backup: {},
+    }));
+    app.confirmAction = jest.fn(() => true);
+    app.handleReadEsc = jest.fn(async() => ({
+      settingsArray: [],
+      settings: {},
+      displayName: '',
+    }));
+    app.handleReadEscs = jest.fn();
+
+    const individual = [0, 1, 2, 3].map(esc);
+    store.dispatch(setIndividual(individual));
+    store.dispatch(setMaster(getMasterSettings(individual)));
+    store.dispatch(setTargets([0, 1, 2, 3]));
+
+    const cleanUp = () => {
+      store.dispatch(setIndividual([]));
+      store.dispatch(setMaster({}));
+      store.dispatch(setTargets([]));
+    };
+
+    return {
+      app,
+      cleanUp,
+      setIndividual,
+    };
+  };
+
+  it('should mark every ESC whose flash did not end well, whatever the stage', async() => {
+    const {
+      app, cleanUp,
+    } = setup();
+    const { isNotReadSinceFlash } = require('../../../utils/helpers/Settings');
+    const stages = ['check', 'write', 'settings'];
+    let current = null;
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target) => {
+        current = stages[target];
+        if(target === 3) {
+          throw new Error('Unknown interface');
+        }
+        return null;
+      }),
+      getLastFlashError: jest.fn(() => current),
+    };
+
+    await app.flash(':00000001FF', false, 'same');
+
+    const { individual } = store.getState().escs;
+    individual.forEach((item) => {
+      expect(isNotReadSinceFlash(item)).toBe(true);
+      expect(app.addLogMessage).toHaveBeenCalledWith('flashEscMustRead', { index: item.index + 1 });
+    });
+    cleanUp();
+  });
+
+  it('should mark an ESC whose flash was refused before anything was written', async() => {
+    const {
+      app, cleanUp,
+    } = setup();
+    const { isNotReadSinceFlash } = require('../../../utils/helpers/Settings');
+    // The ESC itself comes back (SiLabs refusal): ESC 1 refused, ESC 2 to 4 flashed
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target, item) => (target === 0 ? item : { ...item })),
+      getLastFlashError: jest.fn(() => null),
+    };
+
+    await app.flash(':00000001FF', false, 'same');
+
+    const { individual } = store.getState().escs;
+    expect(individual.map((item) => isNotReadSinceFlash(item))).toEqual([true, false, false, false]);
+    expect(app.addLogMessage.mock.calls.filter((call) => call[0] === 'flashEscMustRead')).toEqual([
+      ['flashEscMustRead', { index: 1 }],
+    ]);
+    cleanUp();
+  });
+
+  it('should write nothing to that ESC until the ESCs are read again', async() => {
+    const {
+      app, cleanUp, setIndividual,
+    } = setup();
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target, item) => (target === 1 ? null : { ...item })),
+      getLastFlashError: jest.fn(() => 'write'),
+      writeSettings: jest.fn(),
+    };
+
+    await app.flash(':00000001FF', false, 'same');
+    await app.handleWriteSettings();
+
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 2, 3]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('writeSettingsBlockedNotRead', { index: 2 });
+    expect(app.addLogMessage).not.toHaveBeenCalledWith('writeSettingsBlockedFlashFailed', { index: 2 });
+
+    // Restoring the defaults skips it too
+    app.serial.writeSettings.mockClear();
+    await app.handleResetDefaultls();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 2, 3]);
+
+    // A new reading replaces the ESCs: the mark is gone, all four are written
+    store.dispatch(setIndividual([0, 1, 2, 3].map(esc)));
+    app.serial.writeSettings.mockClear();
+    await app.handleWriteSettings();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 1, 2, 3]);
+    cleanUp();
+  });
+});
+
+describe('App with AM32 ESCs after a flash broken while writing (audit v44)', () => {
+  const am32 = (index) => ({
+    index,
+    firmwareName: 'AM32',
+    displayName: 'AM32',
+    layoutRevision: '2',
+    meta: { available: true },
+    settings: {
+      LAYOUT: 'AM32',
+      MAIN_REVISION: 2,
+      SUB_REVISION: 17,
+      BOOT_BYTE: 1,
+      BEEP_VOLUME: 5,
+      MOTOR_DIRECTION: 0,
+    },
+    individualSettings: { MOTOR_DIRECTION: 0 },
+    defaultSettings: { BEEP_VOLUME: 5 },
+  });
+
+  it('should write nothing to that ESC, its boot byte from before the flash included', async() => {
+    const { App: AppClass } = require('../');
+    const {
+      setIndividual, setMaster, setTargets,
+    } = require('../escsSlice');
+    const { getMasterSettings } = require('../../../utils/helpers/Settings');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.saveSettingsBackup = jest.fn(() => ({
+      saved: true,
+      backup: {},
+    }));
+    app.confirmAction = jest.fn(() => true);
+    app.handleReadEsc = jest.fn(async() => ({
+      settingsArray: [],
+      settings: {},
+      displayName: '',
+    }));
+    app.handleReadEscs = jest.fn();
+    // ESC 1 broken while its pages were written: nothing came back
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target, item) => (target === 0 ? null : { ...item })),
+      getLastFlashError: jest.fn(() => 'write'),
+      writeSettings: jest.fn(),
+    };
+
+    const individual = [0, 1, 2, 3].map(am32);
+    store.dispatch(setIndividual(individual));
+    store.dispatch(setMaster(getMasterSettings(individual)));
+    store.dispatch(setTargets([0]));
+
+    await app.flash(':00000001FF', false, 'same');
+    // The old settings, BOOT_BYTE 1 included, are still on the screen
+    expect(store.getState().escs.individual[0].settings.BOOT_BYTE).toEqual(1);
+
+    await app.handleWriteSettings();
+
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([1, 2, 3]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('flashingEscFailed', { index: 1 });
+    expect(app.addLogMessage).toHaveBeenCalledWith('writeSettingsBlockedNotRead', { index: 1 });
+
+    store.dispatch(setIndividual([]));
+    store.dispatch(setMaster({}));
+    store.dispatch(setTargets([]));
+  });
+});

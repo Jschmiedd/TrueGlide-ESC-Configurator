@@ -219,7 +219,22 @@ function isBootBlocked(esc) {
  * @returns {boolean}
  */
 function isFlashFailed(esc) {
-  return Boolean(esc && esc.settings && esc.settings.NAME === FLASH_FAILED_NAME) || isBootBlocked(esc);
+  return isNotReadSinceFlash(esc) ||
+    Boolean(esc && esc.settings && esc.settings.NAME === FLASH_FAILED_NAME) || isBootBlocked(esc);
+}
+
+/**
+ * ESC whose last flash did not end well (failed, refused, or flashed without
+ * its settings taken back), and that has not been read since: the settings
+ * still on the screen are the ones read before the flash, and may no longer
+ * be what the ESC holds. Nothing is written to it until the ESCs are read
+ * again (a new reading replaces the ESC, and this mark with it).
+ *
+ * @param {object} esc
+ * @returns {boolean}
+ */
+function isNotReadSinceFlash(esc) {
+  return Boolean(esc && esc.notReadSinceFlash === true);
 }
 
 /**
@@ -260,6 +275,7 @@ export {
   isFlashBlocked,
   isFlashFailed,
   isLayoutNotDescribed,
+  isNotReadSinceFlash,
   getIndividualSettings,
   getIndividualSettingsDescriptions,
   getMaster,
