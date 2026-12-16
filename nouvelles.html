@@ -71,8 +71,8 @@
   <aside>
     <h2>Sur cette page</h2>
     <ul>
-      <li><a href="#v44">v44 · 15/12/2026 · version d'essai</a></li>
-      <li><a href="#v43">v43 · 13-14/12/2026 · version publique depuis le 14/12</a></li>
+      <li><a href="#v44">v44 · 15/12/2026 · version publique depuis le 16/12</a></li>
+      <li><a href="#v43">v43 · 13-14/12/2026 · version publique du 14/12 au 16/12</a></li>
       <li><a href="#v41">v41 · 04/12/2026 · version publique du 07/12 au 14/12</a></li>
       <li><a href="#v40">v40 · 04/12/2026</a></li>
       <li><a href="#v39">v39 · 04/12/2026</a></li>
@@ -95,16 +95,16 @@
 
   <article>
 <h1>Nouvelles</h1>
-<p class="chapeau">Les versions de <b>TRUEGLIDE ESC CONFIGURATOR</b>, de la v16 à la v44. Aujourd'hui : <b>/app/ = v43</b> (version publique), <b>/test/ = v44</b> (version d'essai).</p>
+<p class="chapeau">Les versions de <b>TRUEGLIDE ESC CONFIGURATOR</b>, de la v16 à la v44. Aujourd'hui : <b>/app/ = v44</b> (version publique), <b>/test/ = v44</b> (version d'essai).</p>
 
-<h2 id="v44">v44 · 15/12/2026 · version d'essai</h2>
+<h2 id="v44">v44 · 15/12/2026 · version publique depuis le 16/12</h2>
 <ul>
   <li>Sécurité : après un flash raté, refusé, ou flashé sans reprendre ses réglages, rien n'est plus écrit dans cet ESC (réglages, réglages d'usine, sauvegarde, changements préparés) tant que les ESC ne sont pas relus. Avant, seul un ESC relu en FLASH*FAILED était bloqué.</li>
-  <li>Pas encore essayé au banc. En attendant, dans la v43 : après un flash raté ou refusé, faites toujours « Lire les paramètres » avant toute écriture.</li>
+  <li>Essayé au banc le 16/12/2026 sur 4 ESC J-H-40 en Bluejay 0.19 : flash de l'ESC 2 coupé exprès, puis « Écrire les paramètres » et « Restaurer les paramètres par défaut » sans relire : l'ESC 2 est sauté. Le même cas en AM32 n'est vérifié que par les tests automatiques.</li>
   <li>783 tests automatiques.</li>
 </ul>
 
-<h2 id="v43">v43 · 13-14/12/2026 · version publique depuis le 14/12</h2>
+<h2 id="v43">v43 · 13-14/12/2026 · version publique du 14/12 au 16/12</h2>
 <ul>
   <li>Hors ligne, comme dans TrueGlide Configurator : « Récolter ces ESC » ; les drones récoltés sont dans la liste à côté de « Connecter » ; hors ligne, « Écrire les paramètres » et « Écrire les mélodies » préparent les changements ; drone branché et ESC lus, « Envoyer les changements préparés » (bouton orange) sauvegarde, demande, écrit, relit et compare. Le sens des moteurs préparé hors ligne n'est jamais écrit.</li>
   <li>Une seule liste à côté de « Connecter » : ports USB, « Autoriser un autre port… », ESC hors ligne, fichier de réglages.</li>

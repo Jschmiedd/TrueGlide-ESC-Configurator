@@ -86,9 +86,9 @@
 
   <article>
 <h1>Essais</h1>
-<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v43 : 779 tests automatiques).</p>
+<p class="chapeau">Ce qui a été vraiment essayé, avec le résultat. Le reste n'est vérifié que par les tests automatiques (v44 : 783 tests automatiques).</p>
 <div class="alerte">Essayé sur un ESC J-H-40, livré d'origine en BLHeli_S, puis flashé en Bluejay 0.19 et 0.21. AM32 : lecture, écriture vérifiée et rechargement essayés au banc le 07/12/2026 sur 1 modèle d'ESC (SEQURE E70 G2, AM32 2.17) ; flash AM32 2.17 → 2.22 de ce modèle essayé au banc le 14/12/2026 (v43).</div>
-<div class="alerte"><b>Après un flash raté ou refusé :</b> faites toujours « Lire les paramètres » avant toute écriture. La v43 (/app/) ne l'impose pas encore ; la v44 (/test/) l'impose, pas encore essayée au banc.</div>
+<div class="alerte"><b>Après un flash raté ou refusé :</b> faites toujours « Lire les paramètres » avant toute écriture. Depuis la v44, le logiciel n'écrit rien dans cet ESC tant qu'il n'a pas été relu.</div>
 
 <h2 id="firmwares">Firmwares essayés</h2>
 <div class="tableau"><table>
@@ -122,6 +122,7 @@
     <tr><td class="date">04/12/2026</td><td>Même banc, v41 : date de la question avant rechargement, puis Annuler.</td><td><span class="ok">réussi</span> : date à l'heure locale, rien d'écrit.</td></tr>
     <tr><td class="date">13/12/2026</td><td>Banc SpeedyBee F405 Mini, 4 ESC J-H-40 en Bluejay 0.19, v43 : récolter les ESC, préparer hors ligne (timing, mélodie), envoyer les changements préparés, refus quand les ESC ont changé depuis la récolte, retour au départ.</td><td><span class="ok">réussi</span> : changements écrits et relus identiques, rien n'est parti hors ligne.</td></tr>
     <tr><td class="date">14/12/2026</td><td>Drone, SEQURE H743 V2 et ESC SEQURE E70 G2 en AM32 2.17, moteurs soudés, hélices retirées, v43 : même parcours, puis flash AM32 2.17 → 2.22 de l'ESC 1 seul, puis des 4 ESC, « Remettre les réglages d'avant le flash », test des moteurs.</td><td><span class="ok">réussi</span> après 5 corrections faites pendant l'essai (relecture automatique, flash refusé pour la mémoire vive de la 2.22, 1re écriture du flash refusée par le chargeur G071, « Remettre » après le changement de version, cible vide dans la fenêtre de flash d'un ESC déjà en 2.22). Aucun ESC abîmé : chaque refus n'avait rien écrit. 4 ESC en 2.22, réglages et sens repris, moteurs normaux.</td></tr>
+    <tr><td class="date">16/12/2026</td><td>Banc SpeedyBee F405 Mini, 4 ESC J-H-40 en Bluejay 0.19, sans moteur, v44 : flash de l'ESC 2 coupé exprès (batterie débranchée), puis « Écrire les paramètres » et « Restaurer les paramètres par défaut » sans relire ; relire, reflasher l'ESC 2, recharger le fichier de départ.</td><td><span class="ok">réussi</span> : l'ESC 2 est sauté deux fois, rien ne lui est envoyé ; relu en FLASH*FAILED, reflashé, retour à l'état de départ. Après la coupure, les autres ESC ne répondent plus tant que la connexion n'est pas refaite (« Déconnecter », puis rebrancher).</td></tr>
   </tbody>
 </table></div>
 
@@ -133,7 +134,7 @@
 </ul>
 
 <h2 id="tests-automatiques">Tests automatiques</h2>
-<p>v43 : 779 tests automatiques, tous réussis (v41 : 741). Un test automatique ne remplace pas un essai au banc.</p>
+<p>v44 : 783 tests automatiques, tous réussis (v43 : 779). Un test automatique ne remplace pas un essai au banc.</p>
 
 <h2 id="signaler">Signaler un résultat</h2>
 <p>Vous avez essayé un autre ESC ou AM32 ? Ouvrez une « issue » sur <a href="https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues">GitHub</a>, avec le journal de débogage (bouton « Enregistrer le journal de débogage »).</p>
