@@ -1660,6 +1660,7 @@ class App extends Component {
         const updated = {
           ...result,
           index: target,
+          notReadSinceFlash: false,
         };
         const individualIndex = individual.findIndex((esc) => esc.index === target);
         this.keepEscSettings([updated]);

@@ -4026,6 +4026,26 @@ describe('App after a flash that did not end well (TrueGlide v43)', () => {
     cleanUp();
   });
 
+  it('should write that ESC again once a new flash of it succeeds (audit v45)', async() => {
+    const {
+      app, cleanUp,
+    } = setup();
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target, item) => (target === 1 ? null : { ...item })),
+      getLastFlashError: jest.fn(() => 'write'),
+      writeSettings: jest.fn(),
+    };
+
+    await app.flash(':00000001FF', false, 'same');
+    app.serial.writeHex.mockImplementation(async(target, item) => ({ ...item }));
+    await app.flash(':00000001FF', false, 'same');
+    await app.handleWriteSettings();
+
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 1, 2, 3]);
+    cleanUp();
+  });
+
   it('should write nothing to that ESC until the ESCs are read again', async() => {
     const {
       app, cleanUp, setIndividual,
