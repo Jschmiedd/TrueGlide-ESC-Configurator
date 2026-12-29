@@ -1697,10 +1697,14 @@ describe('App connection with a slow flight controller', () => {
     expect(app.fcIdentity).toEqual({
       // v45 (lot II): the same unique ID as TrueGlide Configurator writes it
       fcUid: '0000000100000002',
-      uid: '012',
+      uid: '0000000100000002',
       name: 'Mini',
       board: 'SPEEDYBEEF405MINI',
     });
+    // Audit D9: the log shows the last 4 digits of the unique ID only
+    const logged = app.addLogMessage.mock.calls.filter(([key]) => key === 'mspUid');
+    expect(logged).toEqual([['mspUid', { id: '…0002' }]]);
+    expect(JSON.stringify(app.addLogMessage.mock.calls)).not.toContain('00000001');
   });
 
   it('should name the drone by its flight controller when it has no name (v38)', async() => {
@@ -1716,7 +1720,7 @@ describe('App connection with a slow flight controller', () => {
 
     expect(app.fcIdentity).toEqual({
       fcUid: '0000000100000002',
-      uid: '012',
+      uid: '0000000100000002',
       name: '',
       board: 'S7X2',
     });
@@ -3847,15 +3851,37 @@ describe('App sending the changes prepared offline (v43)', () => {
         ...fcIdentity,
         fcUid,
       };
-      app.serial.spinMotor = jest.fn();
-      app.serial.spinAllMotors = jest.fn();
+      // Audit of lot II: every call to the serial link is recorded, motor
+      // commands included (they exist, so a call would not throw unseen)
+      const motorCommands = ['spinMotor', 'spinAllMotors', 'stopAllMotors', 'setMotorStopValue'];
+      motorCommands.forEach((name) => {
+        app.serial[name] = jest.fn(async() => true);
+      });
+      const called = [];
+      const link = app.serial;
+      app.serial = new Proxy(link, {
+        get(target, name) {
+          const value = target[name];
+          if(typeof value !== 'function') {
+            return value;
+          }
+
+          return (...args) => {
+            called.push(name);
+            return value(...args);
+          };
+        },
+      });
       await app.handleSendPrepared();
       const question = window.confirm.mock.calls.map((call) => call[0]).join('\n');
       expect(question).toMatch(/sendFcPending 2/);
-      expect(app.serial.writeSettings).toHaveBeenCalled();
+      expect(called).toContain('writeSettings');
       // no motor command between the entry and the exit of the passthrough
-      expect(app.serial.spinMotor).not.toHaveBeenCalled();
-      expect(app.serial.spinAllMotors).not.toHaveBeenCalled();
+      expect(called.filter((name) => motorCommands.includes(name))).toEqual([]);
+      motorCommands.forEach((name) => expect(link[name]).not.toHaveBeenCalled());
+      // control: the recorder does see a motor command
+      await app.serial.stopAllMotors();
+      expect(called).toContain('stopAllMotors');
       cleanUp();
     });
 

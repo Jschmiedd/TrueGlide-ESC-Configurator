@@ -41,3 +41,15 @@ function getFcPending(uid, storage = globalThis.localStorage) {
 export {
   getFcPending, 
 };
+
+/**
+ * v45 (audit D9): the unique ID as shown in the log, which can be copied:
+ * its last 4 digits only.
+ *
+ * @param {string} uid
+ * @returns {string}
+ */
+export function maskUid(uid) {
+  const text = String(uid || '');
+  return text.length > 4 ? `…${text.slice(-4)}` : '…';
+}

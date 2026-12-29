@@ -10,7 +10,9 @@ import UAParser from 'ua-parser-js';
 
 import AskDialog from '../../Components/AskDialog';
 import { ask } from '../../utils/Ask';
-import { getFcPending } from '../../utils/FcLink';
+import {
+  getFcPending, maskUid, 
+} from '../../utils/FcLink';
 
 import {
   fetchHexCached,
@@ -464,11 +466,13 @@ class App extends Component {
       });
 
       const uid = (await this.serial.getUid()).uid;
-      let uidHex = 0;
-      for (let i = 0; i < uid.length; i += 1) {
-        uidHex += uid[i].toString(16);
-      }
-      this.addLogMessage('mspUid', { id: uidHex });
+      // v45 (lot II, audit D8): the unique ID in the form of TrueGlide
+      // Configurator, each 32-bit word on 8 hex digits. The former form
+      // ("0" then each word without leading zeros) could give the same text
+      // for two boards; drones kept under it stay listed, never linked.
+      const fcUid = uid.map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('');
+      // Audit D9: the log can be copied; only the last 4 digits are shown
+      this.addLogMessage('mspUid', { id: maskUid(fcUid) });
 
       // TrueGlide (v38): which drone these ESCs belong to, for « Keep these ESCs offline »
       let craftName = '';
@@ -481,10 +485,10 @@ class App extends Component {
         // No name: the flight controller names the drone
       }
       this.fcIdentity = {
-        // v45 (lot II): the same unique ID as TrueGlide Configurator writes it
-        // (each 32-bit word on 8 hex digits), to find the board of this drone
-        fcUid: uid.map((word) => (word >>> 0).toString(16).padStart(8, '0')).join(''),
-        uid: String(uidHex),
+        // v45 (lot II): the same unique ID as TrueGlide Configurator writes
+        // it, to find the board of this drone
+        fcUid,
+        uid: fcUid,
         name: craftName,
         board: boardInfo.boardName || boardInfo.targetName || boardInfo.boardIdentifier,
       };
