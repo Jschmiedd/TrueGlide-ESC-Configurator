@@ -317,5 +317,7 @@
   "escButtonSendPrepared": "Send the prepared changes",
   "sendPreparedLine": "{{count}} change(s) prepared offline for this drone, not sent yet.",
   "offlineKeptPort": "Offline ESCs: {{drone}}",
-  "offlineFilePort": "Offline file: {{fileName}}"
+  "offlineFilePort": "Offline file: {{fileName}}",
+  "askCancel": "Cancel",
+  "askContinue": "Continue"
 }

@@ -614,3 +614,43 @@ describe('SettingsBackup from AM32 2.17 to 2.22 (bench TGE-V43, C3)', () => {
     expect(getRestoredSettings(after({}, 'G071', 'OTHER_ESC'), backup, [], true)).toBeNull();
   });
 });
+
+describe('isSameEscIdentity (v45: same ESC at the same output)', () => {
+  const { isSameEscIdentity } = require('../SettingsBackup');
+  const esc = (over = {}, settings = {}) => ({
+    index: 1,
+    firmwareName: 'Bluejay',
+    displayName: 'G-H-30 - Bluejay, 0.21.0',
+    layoutRevision: 208,
+    settings: {
+      LAYOUT: '#G_H_30#',
+      MAIN_REVISION: 0,
+      SUB_REVISION: 21,
+      MCU: '#BLHELI$EFM8B21#',
+      ...settings,
+    },
+    ...over,
+  });
+
+  it('should accept the same ESC at the same output', () => {
+    expect(isSameEscIdentity(esc(), esc())).toBe(true);
+  });
+
+  it('should refuse another processor, an MCU shown on one side only, or another output', () => {
+    expect(isSameEscIdentity(esc(), esc({}, { MCU: '#BLHELI$EFM8B10#' }))).toBe(false);
+    expect(isSameEscIdentity(esc(), esc({}, { MCU: undefined }))).toBe(false);
+    expect(isSameEscIdentity(esc(), esc({ index: 2 }))).toBe(false);
+    expect(isSameEscIdentity(esc(), undefined)).toBe(false);
+  });
+
+  it('should refuse an AM32 ESC with another target or MCU in its name', () => {
+    const am32 = (name) => esc({
+      firmwareName: 'AM32',
+      displayName: name,
+    }, { MCU: undefined });
+    const g071 = 'TEST_4IN1 - AM32, 2.22, Bootloader v13 (PB4), MCU: G071';
+    expect(isSameEscIdentity(am32(g071), am32(g071))).toBe(true);
+    expect(isSameEscIdentity(am32(g071), am32('TEST_4IN1 - AM32, 2.22, Bootloader v13 (PB4), MCU: F051'))).toBe(false);
+    expect(isSameEscIdentity(am32(g071), am32('OTHER_ESC - AM32, 2.22, Bootloader v13 (PB4), MCU: G071'))).toBe(false);
+  });
+});

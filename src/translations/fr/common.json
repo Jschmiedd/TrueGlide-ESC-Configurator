@@ -319,5 +319,7 @@
   "escButtonSendPrepared": "Envoyer les changements préparés",
   "sendPreparedLine": "{{count}} changement(s) préparé(s) hors ligne pour ce drone, pas encore envoyé(s).",
   "offlineKeptPort": "ESC hors ligne : {{drone}}",
-  "offlineFilePort": "Fichier hors ligne : {{fileName}}"
+  "offlineFilePort": "Fichier hors ligne : {{fileName}}",
+  "askCancel": "Annuler",
+  "askContinue": "Continuer"
 }

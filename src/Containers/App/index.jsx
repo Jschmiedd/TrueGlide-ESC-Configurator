@@ -8,6 +8,9 @@ import dateFormat from 'dateformat';
 import Rtttl from 'bluejay-rtttl-parse';
 import UAParser from 'ua-parser-js';
 
+import AskDialog from '../../Components/AskDialog';
+import { ask } from '../../utils/Ask';
+
 import {
   fetchHexCached,
   fetchHexDirect,
@@ -30,6 +33,7 @@ import {
   getSettingChanges,
   getWritableChanges,
   isSameCount,
+  isSameEscIdentity,
   isSameSettings,
   parseBackup,
   withSavedTypes,
@@ -583,14 +587,7 @@ class App extends Component {
    * Asks the pilot before an action that changes how the motors turn. Without
    * a dialog (tests, embedded without permission), the action goes on.
    */
-  confirmAction = (key, params = {}) => {
-    // Without a way to ask, the answer is no
-    if(typeof window.confirm !== 'function') {
-      return false;
-    }
-
-    return window.confirm(this.translate(key, params));
-  };
+  confirmAction = (key, params = {}) => ask(this.translate(key, params));
 
   translate = (key, params = {}) => i18next.t(`common:${key}`, params) || `${key} ${Object.values(params).join(' ')}`;
 
@@ -653,7 +650,7 @@ class App extends Component {
    * Keeps the ESCs read in this browser, under the name of the drone
    * (TrueGlide v38). Nothing is written to the ESCs.
    */
-  handleKeepOffline = () => {
+  handleKeepOffline = async() => {
     if(this.isOffline()) {
       return;
     }
@@ -687,7 +684,7 @@ class App extends Component {
     // v43: a new harvest replaces the ESCs kept offline, prepared changes
     // included: asked first when some were not sent
     const pending = countPrepared(findDrone(this.fcIdentity.uid));
-    if(pending > 0 && !this.confirmAction('confirmHarvestDiscard', { count: pending })) {
+    if(pending > 0 && !(await this.confirmAction('confirmHarvestDiscard', { count: pending }))) {
       return;
     }
 
@@ -945,7 +942,7 @@ class App extends Component {
    * says whether the order and direction of the motors were checked on the
    * bench: only then may the file write a direction later.
    */
-  handleSaveEscSettings = () => {
+  handleSaveEscSettings = async() => {
     if(this.isOffline()) {
       return;
     }
@@ -958,8 +955,7 @@ class App extends Component {
       return;
     }
 
-    const benchChecked = typeof window.confirm === 'function' &&
-      window.confirm(this.translate('confirmBenchChecked'));
+    const benchChecked = await ask(this.translate('confirmBenchChecked'));
     const now = new Date();
     const cells = getDetectedCells(batteryBeforeRead);
     const backup = {
@@ -983,9 +979,9 @@ class App extends Component {
     }
   };
 
-  handleCloseOffline = () => {
+  handleCloseOffline = async() => {
     const question = this.keptDrone ? 'confirmCloseOfflinePrepared' : 'confirmCloseOffline';
-    if(this.hasUnsavedOfflineChanges() && !this.confirmAction(question)) {
+    if(this.hasUnsavedOfflineChanges() && !(await this.confirmAction(question))) {
       return;
     }
 
@@ -1282,7 +1278,7 @@ class App extends Component {
       }
 
       // Without a way to ask, nothing is written
-      if(typeof window.confirm !== 'function' || !window.confirm(text)) {
+      if(!(await ask(text))) {
         this.addLogMessage(send ? 'sendCancelled' : 'settingsRestoreCancelled');
         return result;
       }
@@ -1405,8 +1401,7 @@ class App extends Component {
       };
     }
 
-    if(typeof window.confirm === 'function' &&
-      window.confirm(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') }))) {
+    if(await ask(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') }))) {
       await this.writeBackup(beforeWrite, false, false, true);
 
       return {
@@ -1438,12 +1433,8 @@ class App extends Component {
     for(let i = 0; i < drone.backup.escs.length; i += 1) {
       const harvest = drone.backup.escs[i];
       const esc = read.find((item) => item.index === harvest.index);
-      const same = esc && esc.settings && esc.firmwareName === harvest.firmwareName &&
-        String(esc.layoutRevision) === String(harvest.layoutRevision) &&
-        String(esc.settings.LAYOUT) === String(harvest.settings.LAYOUT) &&
-        String(esc.settings.MAIN_REVISION) === String(harvest.settings.MAIN_REVISION) &&
-        String(esc.settings.SUB_REVISION) === String(harvest.settings.SUB_REVISION);
-      if(!same) {
+      // v45: the processor too (MCU, AM32 target), output by output
+      if(!isSameEscIdentity(harvest, esc)) {
         return this.translate('sendMismatchEsc', {
           index: harvest.index + 1,
           harvest: harvest.displayName || harvest.firmwareName,
@@ -1508,11 +1499,11 @@ class App extends Component {
 
       return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings));
     });
-    if(changes.length > 0 && !this.confirmAction('confirmSendEscsChanged', {
+    if(changes.length > 0 && !(await this.confirmAction('confirmSendEscsChanged', {
       count: changes.length,
       changes: changes.slice(0, 10).join('\n'),
       fileName,
-    })) {
+    }))) {
       this.addLogMessage('sendCancelled');
       return;
     }
@@ -1760,7 +1751,7 @@ class App extends Component {
     this.updateSendPrepared(false);
 
     // Audit 07/11 B1 : asked first, settings saved first, rotation kept
-    if(!this.confirmAction('confirmResetDefaults')) {
+    if(!(await this.confirmAction('confirmResetDefaults'))) {
       return;
     }
     if(!this.saveSettingsBackup('settingsBackupSavedDefaults').saved) {
@@ -2099,7 +2090,7 @@ class App extends Component {
           String(merged[key]) !== String(esc.settings[key]));
       })
       .map((esc) => esc.index + 1);
-    if(changed.length > 0 && !this.confirmAction('confirmRotationChange', { escs: changed.join(', ') })) {
+    if(changed.length > 0 && !(await this.confirmAction('confirmRotationChange', { escs: changed.join(', ') }))) {
       return;
     }
 
@@ -2199,7 +2190,7 @@ class App extends Component {
       try {
         const integrity = await checkFirmware(null, text);
         this.addLogMessage(integrity === 'valid' ? 'firmwareLocalValidated' : 'firmwareLocalNotValidated');
-        if(integrity !== 'valid' && !this.confirmAction('confirmUnvalidatedFirmware')) {
+        if(integrity !== 'valid' && !(await this.confirmAction('confirmUnvalidatedFirmware'))) {
           this.addLogMessage('flashCancelled');
           store.dispatch(setFlashing(false));
 
@@ -2260,7 +2251,7 @@ class App extends Component {
       }
       this.addLogMessage(integrity === 'valid' ? 'firmwareIntegrityOk' : 'firmwareNotValidated');
       // Audit 07/11 M4 : a file TrueGlide did not validate needs an explicit yes
-      if(integrity !== 'valid' && !this.confirmAction('confirmUnvalidatedFirmware')) {
+      if(integrity !== 'valid' && !(await this.confirmAction('confirmUnvalidatedFirmware'))) {
         this.addLogMessage('flashCancelled');
         store.dispatch(setFlashing(false));
 
@@ -2417,32 +2408,36 @@ class App extends Component {
     }
 
     return (
-      <MainApp
-        getBatteryState={this.serial ? this.serial.getBatteryState : null}
-        getUtilization={this.serial ? this.serial.getUtilization : null}
-        onAllMotorSpeed={this.handleAllMotorSpeed}
-        onEscDump={this.handleFirmwareDump}
-        onEscsFlashFile={this.handleLocalSubmit}
-        onEscsFlashUrl={this.handleFlashUrl}
-        onEscsRead={this.handleReadEscs}
-        onEscsRestoreBeforeFlash={this.handleRestoreBeforeFlash}
-        onEscsRestoreSettings={this.handleRestoreSettings}
-        onEscsWriteDefaults={this.handleResetDefaultls}
-        onEscsWriteSettings={this.handleWriteSettings}
-        onKeepOffline={this.handleKeepOffline}
-        onMelodyWrite={this.handleMelodyWrite}
-        onOfflineOpen={this.handleOpenOffline}
-        onOfflineSave={this.handleSaveOffline}
-        onOpenKeptDrone={this.handleOpenKeptDrone}
-        onSaveEscSettings={this.handleSaveEscSettings}
-        onSendPrepared={this.handleSendPrepared}
-        onSerialConnect={this.handleConnect}
-        onSerialDisconnect={this.handleDisconnect}
-        onSerialPortChange={this.handleChangePort}
-        onSerialSetPort={this.handleSetPort}
-        onSingleMotorSpeed={this.handleSingleMotorSpeed}
-        progressReferences={this.progressReferences}
-      />
+      <>
+        <AskDialog />
+
+        <MainApp
+          getBatteryState={this.serial ? this.serial.getBatteryState : null}
+          getUtilization={this.serial ? this.serial.getUtilization : null}
+          onAllMotorSpeed={this.handleAllMotorSpeed}
+          onEscDump={this.handleFirmwareDump}
+          onEscsFlashFile={this.handleLocalSubmit}
+          onEscsFlashUrl={this.handleFlashUrl}
+          onEscsRead={this.handleReadEscs}
+          onEscsRestoreBeforeFlash={this.handleRestoreBeforeFlash}
+          onEscsRestoreSettings={this.handleRestoreSettings}
+          onEscsWriteDefaults={this.handleResetDefaultls}
+          onEscsWriteSettings={this.handleWriteSettings}
+          onKeepOffline={this.handleKeepOffline}
+          onMelodyWrite={this.handleMelodyWrite}
+          onOfflineOpen={this.handleOpenOffline}
+          onOfflineSave={this.handleSaveOffline}
+          onOpenKeptDrone={this.handleOpenKeptDrone}
+          onSaveEscSettings={this.handleSaveEscSettings}
+          onSendPrepared={this.handleSendPrepared}
+          onSerialConnect={this.handleConnect}
+          onSerialDisconnect={this.handleDisconnect}
+          onSerialPortChange={this.handleChangePort}
+          onSerialSetPort={this.handleSetPort}
+          onSingleMotorSpeed={this.handleSingleMotorSpeed}
+          progressReferences={this.progressReferences}
+        />
+      </>
     );
   }
 }

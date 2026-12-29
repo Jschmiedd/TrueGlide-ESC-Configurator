@@ -1,0 +1,37 @@
+.ask-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  .ask-dialog__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .ask-dialog__box {
+    position: relative;
+    background: white;
+    color: black;
+    padding: 15px;
+    max-width: 600px;
+    width: 90%;
+  }
+
+  .ask-dialog__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .ask-dialog__buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 15px;
+  }
+}

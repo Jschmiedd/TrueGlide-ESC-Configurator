@@ -749,7 +749,7 @@ describe('App settings backup', () => {
 
     const confirm = window.confirm;
     window.confirm = undefined;
-    expect(app.confirmAction('confirmResetDefaults')).toBeFalsy();
+    expect(await app.confirmAction('confirmResetDefaults')).toBe(false);
     window.confirm = confirm;
 
     window.confirm = jest.fn(() => true);
@@ -967,7 +967,7 @@ describe('App settings backup', () => {
     delete window.confirm;
   });
 
-  it('should save the settings of the ESCs with the answer on the bench check', () => {
+  it('should save the settings of the ESCs with the answer on the bench check', async() => {
     const { App: AppClass } = require('../');
     const { setIndividual } = require('../escsSlice');
     const app = new AppClass();
@@ -988,11 +988,11 @@ describe('App settings backup', () => {
     store.dispatch(setIndividual([bluejay(0, 90)]));
 
     window.confirm = jest.fn(() => true);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     window.confirm = jest.fn(() => false);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     window.confirm = undefined;
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
 
     global.Blob = RealBlob;
     click.mockRestore();
@@ -2334,7 +2334,7 @@ describe('App with a settings file offline', () => {
       store.dispatch(setConnected(0));
     });
 
-    it('should keep the ESCs read under the name of the drone, writing nothing', () => {
+    it('should keep the ESCs read under the name of the drone, writing nothing', async() => {
       const { App: AppClass } = require('../');
       const { setIndividual } = require('../escsSlice');
       const { listDrones } = require('../../../utils/KeptDrones');
@@ -2344,7 +2344,7 @@ describe('App with a settings file offline', () => {
       app.fcIdentity = fcIdentity;
       store.dispatch(setIndividual([bluejay(0, 40), bluejay(1, 60)]));
 
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
 
       const [drone] = listDrones();
       expect(drone).toEqual(expect.objectContaining(fcIdentity));
@@ -2354,7 +2354,7 @@ describe('App with a settings file offline', () => {
       store.dispatch(setIndividual([]));
     });
 
-    it('should keep nothing while an ESC is not read (banc du 13/12)', () => {
+    it('should keep nothing while an ESC is not read (banc du 13/12)', async() => {
       const { App: AppClass } = require('../');
       const {
         setConnected, setIndividual,
@@ -2368,7 +2368,7 @@ describe('App with a settings file offline', () => {
       store.dispatch(setConnected(4));
       store.dispatch(setIndividual([bluejay(3, 40)]));
 
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
 
       expect(listDrones()).toEqual([]);
       expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptEscNotRead', {
@@ -2379,22 +2379,31 @@ describe('App with a settings file offline', () => {
 
       // No ESC read at all: said too
       store.dispatch(setIndividual([]));
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
       expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptEscNotRead', {
         read: 0,
         connected: 4,
       });
       expect(listDrones()).toEqual([]);
 
+      // v45: an ESC silent in the middle (ESC 1, 3 and 4 read): nothing kept
+      store.dispatch(setIndividual([bluejay(0, 40), bluejay(2, 40), bluejay(3, 40)]));
+      await app.handleKeepOffline();
+      expect(listDrones()).toEqual([]);
+      expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptEscNotRead', {
+        read: 3,
+        connected: 4,
+      });
+
       // All 4 read: kept
       store.dispatch(setIndividual([bluejay(0, 40), bluejay(1, 40), bluejay(2, 40), bluejay(3, 40)]));
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
       expect(listDrones()[0].backup.escs).toHaveLength(4);
       store.dispatch(setIndividual([]));
       store.dispatch(setConnected(0));
     });
 
-    it('should refuse to keep an eleventh drone', () => {
+    it('should refuse to keep an eleventh drone', async() => {
       const { App: AppClass } = require('../');
       const { setIndividual } = require('../escsSlice');
       const { buildBackup } = require('../../../utils/SettingsBackup');
@@ -2414,14 +2423,14 @@ describe('App with a settings file offline', () => {
       app.fcIdentity = fcIdentity;
       store.dispatch(setIndividual([bluejay(0, 40)]));
 
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
 
       expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptFull', { max: MAX_DRONES });
       expect(listDrones().find((drone) => drone.uid === fcIdentity.uid)).toBeUndefined();
       store.dispatch(setIndividual([]));
     });
 
-    it('should say when the browser cannot keep the ESCs', () => {
+    it('should say when the browser cannot keep the ESCs', async() => {
       const { App: AppClass } = require('../');
       const { setIndividual } = require('../escsSlice');
       const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -2432,7 +2441,7 @@ describe('App with a settings file offline', () => {
       app.fcIdentity = fcIdentity;
       store.dispatch(setIndividual([bluejay(0, 40)]));
 
-      app.handleKeepOffline();
+      await app.handleKeepOffline();
 
       expect(app.addLogMessage).toHaveBeenCalledWith('droneKeptFailed');
       setItem.mockRestore();
@@ -2493,21 +2502,21 @@ describe('App with a settings file offline', () => {
 
       // Prepared: closing asks nothing
       window.confirm = jest.fn(() => false);
-      app.handleCloseOffline();
+      await app.handleCloseOffline();
       expect(window.confirm).not.toHaveBeenCalled();
       expect(store.getState().serial.offline).toBeNull();
 
       // Opened again: the screen shows the prepared changes
       app.handleOpenKeptDrone(fcIdentity.uid);
       expect(store.getState().escs.master.BEEP_STRENGTH).toEqual(70);
-      app.handleCloseOffline();
+      await app.handleCloseOffline();
       delete window.confirm;
       click.mockRestore();
       global.Blob = RealBlob;
     });
   });
 
-  it('should save the settings changed offline to a file marked as edited offline', () => {
+  it('should save the settings changed offline to a file marked as edited offline', async() => {
     const { App: AppClass } = require('../');
     const {
       setMaster, setIndividualAtIndex,
@@ -2551,7 +2560,7 @@ describe('App with a settings file offline', () => {
     app.handleSaveOffline();
     global.Blob = RealBlob;
     click.mockRestore();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(app.addLogMessage).toHaveBeenCalledWith('offlineSaved', expect.objectContaining({ fileName: expect.stringMatching(/_hors-ligne\.json$/) }));
     const backup = JSON.parse(saved);
@@ -2562,7 +2571,7 @@ describe('App with a settings file offline', () => {
     expect(backup.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([2, 1]);
   });
 
-  it('should change the melodies offline in the saved file only (v42)', () => {
+  it('should change the melodies offline in the saved file only (v42)', async() => {
     const { App: AppClass } = require('../');
     const { buildBackup } = require('../../../utils/SettingsBackup');
     const Rtttl = require('bluejay-rtttl-parse').default;
@@ -2617,12 +2626,12 @@ describe('App with a settings file offline', () => {
     expect(backup.escs.map((esc) => esc.settings.STARTUP_MELODY)).toEqual([expected, expected]);
     expect(app.hasUnsavedOfflineChanges()).toBeFalsy();
 
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     expect(store.getState().serial.offline).toBeNull();
     expect(store.getState().melodies.supported).toBeFalsy();
   });
 
-  it('should change the melodies of AM32 ESCs offline, and load them later on the ESCs (v42)', () => {
+  it('should change the melodies of AM32 ESCs offline, and load them later on the ESCs (v42)', async() => {
     const { App: AppClass } = require('../');
     const {
       buildBackup, getRestoredSettings,
@@ -2670,7 +2679,7 @@ describe('App with a settings file offline', () => {
     app.handleSaveOffline();
     global.Blob = RealBlob;
     click.mockRestore();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     const expected = Array.from(Rtttl.toBluejayStartupMelody(other).data);
     const backup = JSON.parse(saved);
@@ -2683,7 +2692,7 @@ describe('App with a settings file offline', () => {
     expect(rejected).toEqual([]);
   });
 
-  it('should keep the bench check offline only while no direction changes', () => {
+  it('should keep the bench check offline only while no direction changes', async() => {
     const { App: AppClass } = require('../');
     const { setIndividualAtIndex } = require('../escsSlice');
     const { buildBackup } = require('../../../utils/SettingsBackup');
@@ -2723,7 +2732,7 @@ describe('App with a settings file offline', () => {
 
     global.Blob = RealBlob;
     click.mockRestore();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(saved[0].benchChecked).toBeTruthy();
     expect(saved[0].benchCheckedDate).toEqual('2026-11-20T10:00:00.000Z');
@@ -2741,7 +2750,7 @@ describe('App with a settings file offline', () => {
     }));
   };
 
-  it('should not ask before closing a file offline that was not changed', () => {
+  it('should not ask before closing a file offline that was not changed', async() => {
     const { App: AppClass } = require('../');
     const { buildBackup } = require('../../../utils/SettingsBackup');
     const app = new AppClass();
@@ -2749,21 +2758,21 @@ describe('App with a settings file offline', () => {
     app.handleOpenOffline(JSON.stringify(buildBackup([bluejay(0, 40), bluejay(1, 40)])), 'mini.json');
 
     window.confirm = jest.fn(() => false);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(window.confirm).not.toHaveBeenCalled();
     expect(store.getState().serial.offline).toBeNull();
     delete window.confirm;
   });
 
-  it('should ask before closing a file offline whose changes are not saved', () => {
+  it('should ask before closing a file offline whose changes are not saved', async() => {
     const { App: AppClass } = require('../');
     const app = new AppClass();
     app.addLogMessage = jest.fn();
     openChanged(app);
 
     window.confirm = jest.fn(() => true);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(window.confirm).toHaveBeenCalledTimes(1);
     expect(window.confirm.mock.calls[0][0]).toMatch(/confirmCloseOffline/);
@@ -2787,11 +2796,11 @@ describe('App with a settings file offline', () => {
     expect(app.addLogMessage).not.toHaveBeenCalledWith('offlineClosed');
 
     window.confirm = jest.fn(() => true);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     delete window.confirm;
   });
 
-  it('should not ask before closing a file offline once its changes are saved', () => {
+  it('should not ask before closing a file offline once its changes are saved', async() => {
     const { App: AppClass } = require('../');
     const app = new AppClass();
     app.addLogMessage = jest.fn();
@@ -2801,20 +2810,20 @@ describe('App with a settings file offline', () => {
     openChanged(app);
 
     window.confirm = jest.fn(() => false);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     expect(store.getState().serial.offline).not.toBeNull();
 
     app.handleSaveOffline();
     click.mockRestore();
     window.confirm = jest.fn(() => false);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(window.confirm).not.toHaveBeenCalled();
     expect(store.getState().serial.offline).toBeNull();
     delete window.confirm;
   });
 
-  it('should not ask before closing a file offline when a list is set back to its value', () => {
+  it('should not ask before closing a file offline when a list is set back to its value', async() => {
     const { App: AppClass } = require('../');
     const {
       setMaster, setIndividualAtIndex,
@@ -2824,7 +2833,7 @@ describe('App with a settings file offline', () => {
     openChanged(app);
 
     window.confirm = jest.fn(() => false);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     expect(store.getState().serial.offline).not.toBeNull();
 
     // A list gives back its values as text
@@ -2844,7 +2853,7 @@ describe('App with a settings file offline', () => {
       },
     }));
     window.confirm = jest.fn(() => false);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(window.confirm).not.toHaveBeenCalled();
     expect(store.getState().serial.offline).toBeNull();
@@ -2909,7 +2918,7 @@ describe('App with a settings file offline', () => {
     expect(state.serial.fourWay).toBeTruthy();
     expect(state.escs.individual).toHaveLength(1);
 
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     jest.useRealTimers();
   });
 
@@ -2960,7 +2969,7 @@ describe('App with a settings file offline', () => {
     expect(store.getState().serial.offline).not.toBeNull();
     expect(app.serial).toBeUndefined();
 
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
   });
 
   it('should never be offline with a port opening', async() => {
@@ -3009,7 +3018,7 @@ describe('App with a settings file offline', () => {
     expect(store.getState().serial.open).toBeFalsy();
   });
 
-  it('should keep the number of ESCs of the file opened offline when saving it', () => {
+  it('should keep the number of ESCs of the file opened offline when saving it', async() => {
     const { App: AppClass } = require('../');
     const { buildBackup } = require('../../../utils/SettingsBackup');
     const app = new AppClass();
@@ -3030,7 +3039,7 @@ describe('App with a settings file offline', () => {
     };
     app.handleOpenOffline(JSON.stringify(file), 'mini.json');
     app.handleSaveOffline();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     global.Blob = RealBlob;
     click.mockRestore();
 
@@ -3330,7 +3339,7 @@ describe('App with an AM32 ESC whose layout is not described', () => {
     cleanUp();
   });
 
-  it('should keep its settings of the file when saving a file offline', () => {
+  it('should keep its settings of the file when saving a file offline', async() => {
     const { App: AppClass } = require('../');
     const {
       setMaster, updateIndividual,
@@ -3363,7 +3372,7 @@ describe('App with an AM32 ESC whose layout is not described', () => {
     app.handleSaveOffline();
     global.Blob = RealBlob;
     click.mockRestore();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     const backup = JSON.parse(saved);
     expect(backup.escs[0].settings).toEqual(original.escs[0].settings);
@@ -3424,7 +3433,7 @@ describe('App battery cell count and settings files', () => {
     voltage: 14.7,
   };
 
-  it('should save the cell count and add it to the file name, never a doubtful one', () => {
+  it('should save the cell count and add it to the file name, never a doubtful one', async() => {
     const saved = [];
     const names = [];
     const RealBlob = global.Blob;
@@ -3437,13 +3446,13 @@ describe('App battery cell count and settings files', () => {
       names.push(this.download);
     });
 
-    [fourS, doubtful, { status: 'unknown' }, null].forEach((battery) => {
+    for(const battery of [fourS, doubtful, { status: 'unknown' }, null]) {
       const {
         app, cleanUp,
       } = setup(battery);
-      app.handleSaveEscSettings();
+      await app.handleSaveEscSettings();
       cleanUp();
-    });
+    }
 
     global.Blob = RealBlob;
     click.mockRestore();
@@ -3743,6 +3752,23 @@ describe('App sending the changes prepared offline (v43)', () => {
     cleanUp();
   });
 
+  it('should send nothing to an ESC whose processor changed since the harvest (v45)', async() => {
+    harvest();
+    const other = bluejay(1, 40);
+    other.settings = {
+      ...other.settings,
+      MCU: '#BLHELI$EFM8B10#',
+    };
+    const {
+      app, cleanUp,
+    } = setup([bluejay(0, 40), other]);
+    await app.handleSendPrepared();
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendOtherEscs', expect.objectContaining({ count: 3 }));
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(app.saveSettingsBackup).not.toHaveBeenCalled();
+    cleanUp();
+  });
+
   it('should ask when the ESCs changed since the harvest, and write nothing when cancelled', async() => {
     const { findDrone } = require('../../../utils/KeptDrones');
     harvest();
@@ -3833,7 +3859,7 @@ describe('App sending the changes prepared offline (v43)', () => {
     cleanUp();
   });
 
-  it('should ask before a new harvest replaces changes not sent', () => {
+  it('should ask before a new harvest replaces changes not sent', async() => {
     const { findDrone } = require('../../../utils/KeptDrones');
     harvest();
     const {
@@ -3841,13 +3867,13 @@ describe('App sending the changes prepared offline (v43)', () => {
     } = setup();
     app.confirmAction = jest.fn(() => false);
 
-    app.handleKeepOffline();
+    await app.handleKeepOffline();
 
     expect(app.confirmAction).toHaveBeenCalledWith('confirmHarvestDiscard', { count: 3 });
     expect(findDrone(fcIdentity.uid).prepared.escs).toHaveLength(2);
 
     app.confirmAction = jest.fn(() => true);
-    app.handleKeepOffline();
+    await app.handleKeepOffline();
     expect(findDrone(fcIdentity.uid).prepared).toBeNull();
     cleanUp();
   });

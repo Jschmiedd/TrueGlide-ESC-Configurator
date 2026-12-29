@@ -58,7 +58,7 @@ describe('Offline settings with simulated ESCs', () => {
     await esc.attach(app);
 
     // Saved from the ESCs, checked on the bench
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     const file = saved[0];
 
     // Opened offline, beep changed, saved again
@@ -74,7 +74,7 @@ describe('Offline settings with simulated ESCs', () => {
     }));
     app.handleSaveOffline();
     const prepared = saved[saved.length - 1];
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     // Back on the ESCs: read, then load the prepared file
     store.dispatch(setOpen(true));
@@ -96,7 +96,7 @@ describe('Offline settings with simulated ESCs', () => {
       app, esc,
     } = setup([simulatedBluejay(0), simulatedBluejay(1)]);
     await esc.attach(app);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     const file = saved[0];
 
     // Another version of the firmware
@@ -124,7 +124,7 @@ describe('Offline settings with simulated ESCs', () => {
       app, esc,
     } = setup([simulatedBluejay(0, { BEEP_STRENGTH: 60 })]);
     await esc.attach(app);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     const file = saved[0];
 
     esc.escs[0].settings.BEEP_STRENGTH = 40;
@@ -147,7 +147,7 @@ describe('Offline settings with simulated ESCs', () => {
     } = setup([simulatedBluejay(0, { MOTOR_DIRECTION: 1 })]);
     await esc.attach(app);
     window.confirm = jest.fn((question) => !/confirmBenchChecked|confirmRestoreAfterMismatch/.test(question));
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     const file = JSON.parse(saved[0]);
     file.escs[0].settings.MOTOR_DIRECTION = 2;
     file.escs[0].settings.BEEP_STRENGTH = 70;
@@ -164,7 +164,7 @@ describe('Offline settings with simulated ESCs', () => {
       app, esc,
     } = setup([simulatedBluejay(0)]);
     await esc.attach(app);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
     const file = saved[0];
 
     const { setOpen } = require('../serialSlice');
@@ -172,7 +172,7 @@ describe('Offline settings with simulated ESCs', () => {
     app.handleOpenOffline(file, 'drone.json');
     await app.handleRestoreSettings(file);
     await app.handleWriteSettings();
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
 
     expect(esc.writes).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('Offline settings with simulated ESCs', () => {
       app, esc,
     } = setup([simulatedBluejay(0)]);
     await esc.attach(app);
-    app.handleSaveEscSettings();
+    await app.handleSaveEscSettings();
 
     const {
       setOpen, setFourWay,
@@ -205,7 +205,7 @@ describe('Offline settings with simulated ESCs', () => {
     }));
     app.handleSaveOffline();
     const prepared = JSON.parse(saved[saved.length - 1]);
-    app.handleCloseOffline();
+    await app.handleCloseOffline();
     expect(prepared.escs[0].settings.MOTOR_DIRECTION).toEqual(1);
 
     store.dispatch(setOpen(true));

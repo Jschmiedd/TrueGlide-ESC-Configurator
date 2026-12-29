@@ -425,6 +425,41 @@ function isSameTarget(saved, esc) {
 }
 
 /**
+ * TrueGlide (v45, audit du protocole hors ligne) : the same ESC as at the
+ * harvest, at the same output: same firmware, layout, revisions, and same
+ * processor (MCU in its settings, AM32 target and MCU from its name), when
+ * one of the two shows it. An MCU shown on one side only is not the same ESC.
+ *
+ * @param {object} harvest ESC kept at the harvest
+ * @param {object} esc ESC read now
+ * @returns {boolean}
+ */
+function isSameEscIdentity(harvest, esc) {
+  if(!harvest || !esc || !harvest.settings || !esc.settings || harvest.index !== esc.index) {
+    return false;
+  }
+
+  const same = (a, b) => String(a) === String(b);
+  if(esc.firmwareName !== harvest.firmwareName ||
+    !same(esc.layoutRevision, harvest.layoutRevision) ||
+    !same(esc.settings.LAYOUT, harvest.settings.LAYOUT) ||
+    !same(esc.settings.MAIN_REVISION, harvest.settings.MAIN_REVISION) ||
+    !same(esc.settings.SUB_REVISION, harvest.settings.SUB_REVISION)) {
+    return false;
+  }
+
+  if((esc.settings.MCU !== undefined || harvest.settings.MCU !== undefined) &&
+    !same(esc.settings.MCU, harvest.settings.MCU)) {
+    return false;
+  }
+
+  const target = getAm32Target(harvest);
+  const now = getAm32Target(esc);
+
+  return target === now;
+}
+
+/**
  * Settings to write to this ESC from the backup, or null when the backup
  * holds nothing that may be written to it. Only the settings the screen can
  * change are taken, and only within the screen's bounds; the names of the
@@ -503,6 +538,7 @@ export {
   formatSettingValue,
   getWritableChanges,
   isSameCount,
+  isSameEscIdentity,
   isSameSettings,
   parseBackup,
   withSavedTypes,

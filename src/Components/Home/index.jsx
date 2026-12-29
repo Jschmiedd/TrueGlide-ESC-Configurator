@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import PropTypes from 'prop-types';
 
+import { ask } from '../../utils/Ask';
+
 import {
   dummy as melodyEditorDummy,
   show as showMelodyEditor,
@@ -402,10 +404,12 @@ function KeptDrone({
       });
     }
 
-    if(window.confirm(question)) {
-      removeDrone(drone.uid);
-      onRemoved();
-    }
+    ask(question).then((yes) => {
+      if(yes) {
+        removeDrone(drone.uid);
+        onRemoved();
+      }
+    });
   }, [drone, label, onRemoved, prepared, t]);
 
   return (
