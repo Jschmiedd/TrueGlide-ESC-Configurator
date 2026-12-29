@@ -321,5 +321,6 @@
   "offlineKeptPort": "ESC hors ligne : {{drone}}",
   "offlineFilePort": "Fichier hors ligne : {{fileName}}",
   "askCancel": "Annuler",
-  "askContinue": "Continuer"
+  "askContinue": "Continuer",
+  "escsChangedDuringQuestion": "Les ESC ou l'écran ont changé pendant la question : rien n'a été écrit. Relire les ESC, puis recommencer."
 }

@@ -653,4 +653,18 @@ describe('isSameEscIdentity (v45: same ESC at the same output)', () => {
     expect(isSameEscIdentity(am32(g071), am32('TEST_4IN1 - AM32, 2.22, Bootloader v13 (PB4), MCU: F051'))).toBe(false);
     expect(isSameEscIdentity(am32(g071), am32('OTHER_ESC - AM32, 2.22, Bootloader v13 (PB4), MCU: G071'))).toBe(false);
   });
+
+  it('should refuse an unknown identity (audit D3): AM32 without its name, or no MCU on both sides', () => {
+    const am32 = (name) => esc({
+      firmwareName: 'AM32',
+      displayName: name,
+    }, { MCU: undefined });
+    // no « MCU: » in the name: the full target name still has to match
+    expect(isSameEscIdentity(am32('ESC_A - AM32, 2.17'), am32('ESC_B - AM32, 2.17'))).toBe(false);
+    expect(isSameEscIdentity(am32('ESC_A - AM32, 2.17'), am32('ESC_A - AM32, 2.17'))).toBe(true);
+    expect(isSameEscIdentity(am32(''), am32(''))).toBe(false);
+    expect(isSameEscIdentity(am32(undefined), am32(undefined))).toBe(false);
+    // BLHeli_S / Bluejay with no MCU at all
+    expect(isSameEscIdentity(esc({}, { MCU: undefined }), esc({}, { MCU: undefined }))).toBe(false);
+  });
 });

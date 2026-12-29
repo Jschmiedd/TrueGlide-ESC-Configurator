@@ -486,6 +486,36 @@ describe('App settings backup', () => {
     click.mockRestore();
   });
 
+  it('should write nothing when the ESCs change while the question is shown (audit D1)', async() => {
+    const { App: AppClass } = require('../');
+    const { setIndividual } = require('../escsSlice');
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.handleReadEscs = jest.fn();
+    app.serial = { writeSettings: jest.fn() };
+    app.saveSettingsBackup = jest.fn(() => ({
+      saved: true,
+      backup: {},
+    }));
+
+    const backup = buildBackup([bluejay(0, 60)]);
+    store.dispatch(setIndividual([bluejay(0, 40)]));
+    // Another ESC read while the question is shown
+    window.confirm = jest.fn(() => {
+      store.dispatch(setIndividual([bluejay(0, 90)]));
+
+      return true;
+    });
+    await app.handleRestoreSettings(JSON.stringify(backup));
+
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(app.addLogMessage).toHaveBeenCalledWith('escsChangedDuringQuestion');
+    window.confirm = jest.fn(() => true);
+    store.dispatch(setIndividual([]));
+  });
+
   it('should write back a backup only where it matches', async() => {
     const { App: AppClass } = require('../');
     const { setIndividual } = require('../escsSlice');
@@ -1319,6 +1349,28 @@ describe('App audit 07/11', () => {
     expect(window.confirm).toHaveBeenCalledTimes(1);
     expect(window.confirm.mock.calls[0][0]).toContain('2');
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(store.getState().state.isWriting).toBeFalsy();
+  });
+
+  it('should write no direction when the ESCs change while the question is shown (audit D1)', async() => {
+    const { setIndividual } = require('../escsSlice');
+    const changed = {
+      ...bluejay(1, 2),
+      individualSettings: { MOTOR_DIRECTION: 1 },
+    };
+    store.dispatch(setIndividual([bluejay(0, 2), changed]));
+    const app = makeApp();
+    app.addLogMessage = jest.fn();
+
+    window.confirm = jest.fn(() => {
+      store.dispatch(setIndividual([bluejay(0, 2), bluejay(1, 1)]));
+
+      return true;
+    });
+    await app.handleWriteSettings();
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    expect(app.addLogMessage).toHaveBeenCalledWith('escsChangedDuringQuestion');
     expect(store.getState().state.isWriting).toBeFalsy();
   });
 
@@ -3560,6 +3612,7 @@ describe('App sending the changes prepared offline (v43)', () => {
     settings: {
       NAME: 'Bluejay',
       LAYOUT: '#J_H_40#',
+      MCU: '#BLHELI$EFM8B21#',
       MAIN_REVISION: 0,
       SUB_REVISION: sub,
       BEEP_STRENGTH: beep,
@@ -3749,6 +3802,25 @@ describe('App sending the changes prepared offline (v43)', () => {
     await app.handleSendPrepared();
     expect(app.addLogMessage).toHaveBeenCalledWith('sendOtherEscs', expect.objectContaining({ count: 3 }));
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    cleanUp();
+  });
+
+  it('should send nothing when the ESCs change during the question on the changes since the harvest (audit D1)', async() => {
+    harvest();
+    const {
+      app, cleanUp,
+    } = setup([bluejay(0, 50), bluejay(1, 40)]);
+    const { setIndividual } = require('../escsSlice');
+    window.confirm = jest.fn(() => {
+      store.dispatch(setIndividual([bluejay(0, 50), bluejay(1, 60)]));
+
+      return true;
+    });
+    await app.handleSendPrepared();
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(app.addLogMessage).toHaveBeenCalledWith('escsChangedDuringQuestion');
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+    window.confirm = jest.fn(() => true);
     cleanUp();
   });
 

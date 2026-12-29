@@ -1,7 +1,7 @@
 .ask-dialog {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 1000;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -9,7 +9,7 @@
   .ask-dialog__backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgb(0 0 0 / 50%);
   }
 
   .ask-dialog__box {

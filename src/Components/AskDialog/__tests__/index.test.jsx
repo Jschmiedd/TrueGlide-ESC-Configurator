@@ -75,6 +75,51 @@ describe('AskDialog (v45: questions in the window of the app)', () => {
   });
 });
 
+describe('AskDialog: audit D2 and D4', () => {
+  it('should make the page behind inert and keep Tab in the dialog', async() => {
+    const root = document.createElement('div');
+    root.id = 'root';
+    const pageButton = document.createElement('button');
+    pageButton.textContent = 'Write';
+    root.appendChild(pageButton);
+    document.body.appendChild(root);
+    render(<AskDialog />);
+    let answer;
+    await act(async() => {
+      answer = ask('Write?');
+    });
+    expect(root).toHaveAttribute('inert');
+    const cancel = screen.getByRole('button', { name: 'askCancel' });
+    const yes = screen.getByRole('button', { name: 'askContinue' });
+    expect(cancel).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(yes).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(cancel).toHaveFocus();
+    fireEvent.keyDown(document, {
+      key: 'Tab',
+      shiftKey: true, 
+    });
+    expect(pageButton).not.toHaveFocus();
+    fireEvent.click(cancel);
+    expect(await answer).toBe(false);
+    expect(root).not.toHaveAttribute('inert');
+    root.remove();
+  });
+
+  it('should answer no when the dialog goes away with a question shown, and not block the next ones', async() => {
+    const { unmount } = render(<AskDialog />);
+    let answer;
+    await act(async() => {
+      answer = ask('Write?');
+    });
+    unmount();
+    expect(await answer).toBe(false);
+    // no dialog any more: the next question is answered no at once
+    expect(await ask('Again?')).toBe(false);
+  });
+});
+
 describe('no window of the browser left for a question (v45)', () => {
   it('should not call window.confirm anywhere in the app', () => {
     const fs = require('fs');
@@ -89,7 +134,9 @@ describe('no window of the browser left for a question (v45)', () => {
       }
     });
     walk(path.join(__dirname, '../../..'));
-    const found = files.filter((file) => /window\.confirm|globalThis\.confirm/.test(fs.readFileSync(file, 'utf8')));
+    // window.confirm, confirm(, alert( and prompt( of the browser (audit: bare calls too)
+    const browserDialog = /(window|globalThis)\.(confirm|alert|prompt)\b|(^|[^.\w])(confirm|alert|prompt)\(/m;
+    const found = files.filter((file) => browserDialog.test(fs.readFileSync(file, 'utf8')));
     expect(found).toEqual([]);
   });
 });

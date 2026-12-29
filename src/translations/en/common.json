@@ -319,5 +319,6 @@
   "offlineKeptPort": "Offline ESCs: {{drone}}",
   "offlineFilePort": "Offline file: {{fileName}}",
   "askCancel": "Cancel",
-  "askContinue": "Continue"
+  "askContinue": "Continue",
+  "escsChangedDuringQuestion": "The ESCs or the screen changed while the question was shown: nothing was written. Read the ESCs again, then start again."
 }

@@ -448,15 +448,27 @@ function isSameEscIdentity(harvest, esc) {
     return false;
   }
 
-  if((esc.settings.MCU !== undefined || harvest.settings.MCU !== undefined) &&
-    !same(esc.settings.MCU, harvest.settings.MCU)) {
-    return false;
+  // AM32: target and MCU from the name; the name must be known on both sides
+  if(harvest.firmwareName === 'AM32') {
+    const parts = (item) => {
+      const name = typeof item.displayName === 'string' ? item.displayName.split(' - ')[0].trim() : '';
+      const mcu = typeof item.displayName === 'string' ? item.displayName.match(/MCU: ([A-Za-z0-9]+)/) : null;
+
+      return {
+        mcu: mcu ? mcu[1] : null,
+        name,
+      };
+    };
+    const before = parts(harvest);
+    const now = parts(esc);
+
+    return before.name !== '' && before.name === now.name && before.mcu === now.mcu;
   }
 
-  const target = getAm32Target(harvest);
-  const now = getAm32Target(esc);
-
-  return target === now;
+  // BLHeli_S, Bluejay: the MCU of the settings, known on both sides (absent
+  // on both sides is an unknown identity, not the same one: audit D3)
+  return harvest.settings.MCU !== undefined && esc.settings.MCU !== undefined &&
+    same(esc.settings.MCU, harvest.settings.MCU);
 }
 
 /**

@@ -589,6 +589,39 @@ class App extends Component {
    */
   confirmAction = (key, params = {}) => ask(this.translate(key, params));
 
+  /**
+   * v45 (audit D1): what the ESCs and the screen were when a question was
+   * asked. The question no longer blocks the page: ESCs read again, another
+   * port, or a screen change meanwhile must not get an old plan written.
+   */
+  getEscsSnapshot = () => {
+    const {
+      escs,
+      serial,
+    } = store.getState();
+
+    return JSON.stringify({
+      individual: escs.individual,
+      master: escs.master,
+      open: serial.open,
+      fourWay: serial.fourWay,
+    });
+  };
+
+  /**
+   * True (with a message) when the ESCs or the screen changed while the
+   * question was shown: nothing is written then.
+   */
+  changedDuringQuestion = (snapshot) => {
+    if(this.getEscsSnapshot() === snapshot) {
+      return false;
+    }
+
+    this.addLogMessage('escsChangedDuringQuestion');
+
+    return true;
+  };
+
   translate = (key, params = {}) => i18next.t(`common:${key}`, params) || `${key} ${Object.values(params).join(' ')}`;
 
   /**
@@ -1278,8 +1311,13 @@ class App extends Component {
       }
 
       // Without a way to ask, nothing is written
+      const snapshot = this.getEscsSnapshot();
       if(!(await ask(text))) {
         this.addLogMessage(send ? 'sendCancelled' : 'settingsRestoreCancelled');
+        return result;
+      }
+
+      if(this.changedDuringQuestion(snapshot)) {
         return result;
       }
 
@@ -1499,12 +1537,18 @@ class App extends Component {
 
       return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings));
     });
+    const snapshot = this.getEscsSnapshot();
     if(changes.length > 0 && !(await this.confirmAction('confirmSendEscsChanged', {
       count: changes.length,
       changes: changes.slice(0, 10).join('\n'),
       fileName,
     }))) {
       this.addLogMessage('sendCancelled');
+      return;
+    }
+
+    // v45 (audit D1): the ESCs checked above are still the ones connected
+    if(changes.length > 0 && this.changedDuringQuestion(snapshot)) {
       return;
     }
 
@@ -2090,7 +2134,12 @@ class App extends Component {
           String(merged[key]) !== String(esc.settings[key]));
       })
       .map((esc) => esc.index + 1);
+    const snapshot = this.getEscsSnapshot();
     if(changed.length > 0 && !(await this.confirmAction('confirmRotationChange', { escs: changed.join(', ') }))) {
+      return;
+    }
+
+    if(changed.length > 0 && this.changedDuringQuestion(snapshot)) {
       return;
     }
 
