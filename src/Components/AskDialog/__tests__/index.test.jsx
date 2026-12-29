@@ -98,7 +98,7 @@ describe('AskDialog: audit D2 and D4', () => {
     expect(cancel).toHaveFocus();
     fireEvent.keyDown(document, {
       key: 'Tab',
-      shiftKey: true, 
+      shiftKey: true,
     });
     expect(pageButton).not.toHaveFocus();
     fireEvent.click(cancel);
