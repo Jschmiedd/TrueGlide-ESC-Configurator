@@ -322,5 +322,8 @@
   "offlineFilePort": "Fichier hors ligne : {{fileName}}",
   "askCancel": "Annuler",
   "askContinue": "Continuer",
-  "escsChangedDuringQuestion": "Les ESC ou l'écran ont changé pendant la question : rien n'a été écrit. Relire les ESC, puis recommencer."
+  "escsChangedDuringQuestion": "Les ESC ou l'écran ont changé pendant la question : rien n'a été écrit. Relire les ESC, puis recommencer.",
+  "sendFcUnknown": "Carte de ce drone : pas gardée hors ligne dans ce navigateur.",
+  "sendFcNothing": "Carte de ce drone : aucun changement préparé hors ligne.",
+  "sendFcPending": "Carte de ce drone : {{count}} changement(s) préparé(s) hors ligne, pas encore envoyé(s) (TrueGlide Configurator)."
 }

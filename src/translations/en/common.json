@@ -320,5 +320,8 @@
   "offlineFilePort": "Offline file: {{fileName}}",
   "askCancel": "Cancel",
   "askContinue": "Continue",
-  "escsChangedDuringQuestion": "The ESCs or the screen changed while the question was shown: nothing was written. Read the ESCs again, then start again."
+  "escsChangedDuringQuestion": "The ESCs or the screen changed while the question was shown: nothing was written. Read the ESCs again, then start again.",
+  "sendFcUnknown": "Board of this drone: not kept offline in this browser.",
+  "sendFcNothing": "Board of this drone: no change prepared offline.",
+  "sendFcPending": "Board of this drone: {{count}} change(s) prepared offline, not sent yet (TrueGlide Configurator)."
 }

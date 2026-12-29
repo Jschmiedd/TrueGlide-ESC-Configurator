@@ -1695,6 +1695,8 @@ describe('App connection with a slow flight controller', () => {
     await app.handleConnect({ preventDefault: () => {} });
 
     expect(app.fcIdentity).toEqual({
+      // v45 (lot II): the same unique ID as TrueGlide Configurator writes it
+      fcUid: '0000000100000002',
       uid: '012',
       name: 'Mini',
       board: 'SPEEDYBEEF405MINI',
@@ -1713,6 +1715,7 @@ describe('App connection with a slow flight controller', () => {
     await app.handleConnect({ preventDefault: () => {} });
 
     expect(app.fcIdentity).toEqual({
+      fcUid: '0000000100000002',
       uid: '012',
       name: '',
       board: 'S7X2',
@@ -3822,6 +3825,73 @@ describe('App sending the changes prepared offline (v43)', () => {
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
     window.confirm = jest.fn(() => true);
     cleanUp();
+  });
+
+  describe('lot II (v45): the board and the ESCs of the same drone', () => {
+    const fcUid = '0000002500000a000000003f';
+    const keepBoard = (writes) => localStorage.setItem('trueglide-cartes-hors-ligne', JSON.stringify({
+      active: 0,
+      slots: [{
+        carte: { uid: fcUid },
+        writes,
+      }],
+    }));
+
+    it('should remind the board of the same drone in the question, and send no motor command', async() => {
+      harvest();
+      keepBoard([{ cli: 'set dshot_bidir = ON' }, { cli: 'set p_roll = 50' }]);
+      const {
+        app, cleanUp,
+      } = setup();
+      app.fcIdentity = {
+        ...fcIdentity,
+        fcUid,
+      };
+      app.serial.spinMotor = jest.fn();
+      app.serial.spinAllMotors = jest.fn();
+      await app.handleSendPrepared();
+      const question = window.confirm.mock.calls.map((call) => call[0]).join('\n');
+      expect(question).toMatch(/sendFcPending 2/);
+      expect(app.serial.writeSettings).toHaveBeenCalled();
+      // no motor command between the entry and the exit of the passthrough
+      expect(app.serial.spinMotor).not.toHaveBeenCalled();
+      expect(app.serial.spinAllMotors).not.toHaveBeenCalled();
+      cleanUp();
+    });
+
+    it('should say when the board of this drone is not kept', async() => {
+      harvest();
+      const {
+        app, cleanUp,
+      } = setup();
+      app.fcIdentity = {
+        ...fcIdentity,
+        fcUid: 'ffffffffffffffffffffffff',
+      };
+      await app.handleSendPrepared();
+      expect(window.confirm.mock.calls.map((call) => call[0]).join('\n')).toMatch(/sendFcUnknown/);
+      cleanUp();
+    });
+
+    it('should mark the kept ESCs as changed when they are written outside the send, never during it', async() => {
+      const { findDrone } = require('../../../utils/KeptDrones');
+      harvest();
+      const {
+        app, cleanUp,
+      } = setup();
+      await app.handleSendPrepared();
+      expect(findDrone(fcIdentity.uid).escChangedAt).toBeUndefined();
+
+      const { setMaster } = require('../escsSlice');
+      store.dispatch(setMaster({
+        ...store.getState().escs.master,
+        BEEP_STRENGTH: 99,
+      }));
+      await app.handleWriteSettings();
+      expect(app.serial.writeSettings).toHaveBeenCalled();
+      expect(findDrone(fcIdentity.uid).escChangedAt).toEqual(expect.any(String));
+      cleanUp();
+    });
   });
 
   it('should send nothing to an ESC whose processor changed since the harvest (v45)', async() => {

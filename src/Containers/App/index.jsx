@@ -10,6 +10,7 @@ import UAParser from 'ua-parser-js';
 
 import AskDialog from '../../Components/AskDialog';
 import { ask } from '../../utils/Ask';
+import { getFcPending } from '../../utils/FcLink';
 
 import {
   fetchHexCached,
@@ -480,6 +481,9 @@ class App extends Component {
         // No name: the flight controller names the drone
       }
       this.fcIdentity = {
+        // v45 (lot II): the same unique ID as TrueGlide Configurator writes it
+        // (each 32-bit word on 8 hex digits), to find the board of this drone
+        fcUid: uid.map((word) => (word >>> 0).toString(16).padStart(8, '0')).join(''),
         uid: String(uidHex),
         name: craftName,
         board: boardInfo.boardName || boardInfo.targetName || boardInfo.boardIdentifier,
@@ -620,6 +624,27 @@ class App extends Component {
     this.addLogMessage('escsChangedDuringQuestion');
 
     return true;
+  };
+
+  /**
+   * v45 (lot II): the ESCs of the kept drone are written or flashed outside
+   * the sending of the prepared changes: their last reading no longer tells
+   * what they hold. Marked before the write (a write that fails may have
+   * changed them too); TrueGlide Configurator then treats them as unknown
+   * until they are read and kept again.
+   */
+  markEscsChanged = () => {
+    if(this.sendingPrepared || !this.fcIdentity) {
+      return;
+    }
+
+    const drone = findDrone(this.fcIdentity.uid);
+    if(drone) {
+      keepDrone({
+        ...drone,
+        escChangedAt: new Date().toISOString(),
+      });
+    }
   };
 
   translate = (key, params = {}) => i18next.t(`common:${key}`, params) || `${key} ${Object.values(params).join(' ')}`;
@@ -1301,6 +1326,13 @@ class App extends Component {
           count: send.count,
           changes: shown.join('\n'),
         });
+        // v45 (lot II): the board of the same drone, reminded
+        const fcPending = this.fcIdentity ? getFcPending(this.fcIdentity.fcUid) : null;
+        let fcLine = this.translate('sendFcUnknown');
+        if(fcPending !== null) {
+          fcLine = fcPending > 0 ? this.translate('sendFcPending', { count: fcPending }) : this.translate('sendFcNothing');
+        }
+        text = `${text}\n\n${fcLine}`;
       }
       if(changed.length > 0) {
         text = `${this.translate('confirmRotationChange', { escs: changed.join(', ') })}\n\n${text}`;
@@ -1374,6 +1406,7 @@ class App extends Component {
             index: esc.index,
             settings,
           });
+          this.markEscsChanged();
           await this.serial.writeSettings(esc.index, esc, settings);
           // TrueGlide v43: when sending, what is written is the prepared changes
           this.addLogMessage(send ? 'sendEscWritten' : 'settingsRestoreDone', { index: esc.index + 1 });
@@ -1678,6 +1711,7 @@ class App extends Component {
       this.addLogMessage('flashingEsc', { index: target + 1 });
       let result = null;
       try {
+        this.markEscsChanged();
         result = await this.serial.writeHex(target, esc, text, force, migration, updateProgress);
       } catch(e) {
         // ESC type that can not be flashed here (Atmel, unknown): nothing written (audit N3)
@@ -1835,6 +1869,7 @@ class App extends Component {
       });
 
       try {
+        this.markEscsChanged();
         await this.serial.writeSettings(target, esc, mergedSettings);
       } catch(e) {
         this.addLogMessage('restoreSettingsFailed', { index: target + 1 });
@@ -2167,6 +2202,7 @@ class App extends Component {
       const mergedSettings = this.getMergedSettings(esc, escs.master, reference);
 
       try {
+        this.markEscsChanged();
         await this.serial.writeSettings(target, esc, mergedSettings);
 
         const newInfo = await this.handleReadEsc(target);
