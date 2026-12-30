@@ -69,7 +69,7 @@
   "homeContributionItem4": "Tester l'application sur votre matériel",
   "homeContributionItem5": "Aider à [traduire](http://crowdin.com/project/esc-configuratorcom) l'interface du projet d'origine dans votre langue",
   "homeDisclaimerHeader": "Avertissement",
-  "homeDisclaimerTextLine1": "Ce logiciel règle et flashe les ESC sous BLHeli_S et Bluejay (processeurs SiLabs) et AM32 (processeurs ARM). Bluejay a été essayé par TrueGlide sur un drone ; AM32 (jusqu'à 2.22) est pris en charge mais pas encore essayé au banc, l'ancien BLHeli (SiLabs et Atmel) non plus. BLHeli_32 est reconnu, mais ni lu ni modifié. Logiciel fourni **sans aucune garantie** : vous l'utilisez à vos risques. Retirez toujours les hélices.",
+  "homeDisclaimerTextLine1": "Ce logiciel règle et flashe les ESC sous BLHeli_S et Bluejay (processeurs SiLabs) et AM32 (processeurs ARM). Bluejay a été essayé par TrueGlide sur un drone ; AM32 (jusqu'à 2.22) a été essayé au banc sur un seul modèle d'ESC (SEQURE E70 G2 : lecture, écriture, flash 2.17 → 2.22) ; l'ancien BLHeli (SiLabs et Atmel) n'a pas encore été essayé. BLHeli_32 est reconnu, mais ni lu ni modifié. Logiciel fourni **sans aucune garantie** : vous l'utilisez à vos risques. Retirez toujours les hélices.",
   "homeDisclaimerTextLine2": "**BLHeli FC passthrough** est la seule interface supportée présentement.",
   "homeDisclaimerTextLine3": "Si vous rencontrez un problème, utilisez le bouton **Enregistrer le journal de débogage** et signalez-le sur [GitHub](https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues/new).",
   "homeDisclaimerTextLine4": "Le code source de l'application (licence AGPL v3) peut être téléchargé [ici](https://github.com/Jschmiedd/TrueGlide-ESC-Configurator).",

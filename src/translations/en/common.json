@@ -70,7 +70,7 @@
   "homeContributionItem4": "Testing the application on your hardware",
   "homeContributionItem5": "Help [translate](http://crowdin.com/project/esc-configuratorcom) the interface into your language",
   "homeDisclaimerHeader": "Disclaimer",
-  "homeDisclaimerTextLine1": "This software configures and flashes ESCs running BLHeli_S and Bluejay (SiLabs MCUs) and AM32 (ARM MCUs). Bluejay was tried by TrueGlide on a quad; AM32 (up to 2.22) is supported but not yet bench-tested, nor is legacy BLHeli (SiLabs and Atmel). BLHeli_32 is recognised, but neither read nor changed. Provided **without any warranty**: you use it at your own risk. Always remove the propellers.",
+  "homeDisclaimerTextLine1": "This software configures and flashes ESCs running BLHeli_S and Bluejay (SiLabs MCUs) and AM32 (ARM MCUs). Bluejay was tried by TrueGlide on a quad; AM32 (up to 2.22) was bench-tested on one ESC model only (SEQURE E70 G2: read, write, flash 2.17 → 2.22); legacy BLHeli (SiLabs and Atmel) is not yet tested. BLHeli_32 is recognised, but neither read nor changed. Provided **without any warranty**: you use it at your own risk. Always remove the propellers.",
   "homeDisclaimerTextLine2": "**BLHeli FC passthrough** is the only interface currently supported.",
   "homeDisclaimerTextLine3": "Should you run into any problems, make sure to use the **Save Debug Log** button and submit a new issue via [GitHub](https://github.com/Jschmiedd/TrueGlide-ESC-Configurator/issues/new).",
   "homeDisclaimerTextLine4": "The application source code (AGPL v3 license) can be downloaded [here](https://github.com/Jschmiedd/TrueGlide-ESC-Configurator).",
