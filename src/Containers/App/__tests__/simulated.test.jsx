@@ -135,7 +135,7 @@ describe('Offline settings with simulated ESCs', () => {
 
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreMismatch', {
       index: 1,
-      names: 'BEEP_STRENGTH',
+      names: 'escBeepStrength',
     });
     // The 40 of before was written back
     expect(esc.writes.map((write) => write.settings.BEEP_STRENGTH)).toEqual([60, 40]);

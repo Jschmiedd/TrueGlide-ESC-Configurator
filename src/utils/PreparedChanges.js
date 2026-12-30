@@ -8,6 +8,7 @@ import {
   ROTATION_KEYS,
   formatSettingValue,
   getRestoredSettings,
+  getSettingChanges,
   getWritableChanges,
   isSameValue,
 } from './SettingsBackup';
@@ -113,6 +114,56 @@ function getUnsendable(drone) {
 }
 
 /**
+ * v46 (N1) : sens, mode 3D ou mode voiture d'un ESC différents de la récolte :
+ * après une coupure, le firmware a pu remettre ses valeurs d'usine. Une valeur
+ * préparée par le pilote et déjà dans l'ESC n'est pas un écart.
+ *
+ * @param {object|null} drone
+ * @param {Array<object>} escs ESC lus, avec les réglages de l'ESC
+ * @returns {Array<object>} before : la récolte, after : l'ESC
+ */
+function getRotationDifferences(drone, escs) {
+  if(!drone || !drone.backup || !Array.isArray(drone.backup.escs)) {
+    return [];
+  }
+
+  return drone.backup.escs.flatMap((harvest) => {
+    const esc = escs.find((item) => item && item.index === harvest.index);
+    if(!esc || !esc.settings || !harvest.settings) {
+      return [];
+    }
+
+    const prepared = getPreparedSettings(drone, harvest.index) || {};
+    const read = Object.fromEntries(ROTATION_KEYS
+      .filter((key) => harvest.settings[key] !== undefined && esc.settings[key] !== undefined)
+      .filter((key) => prepared[key] === undefined || isSameValue(prepared[key], harvest.settings[key]) ||
+        !isSameValue(prepared[key], esc.settings[key]))
+      .map((key) => [key, esc.settings[key]]));
+
+    return getSettingChanges(harvest, harvest.settings, read).map((change) => ({
+      ...change,
+      index: harvest.index,
+    }));
+  });
+}
+
+/**
+ * v46 (N1) : réglages relus d'un ESC pour la récolte, avec le sens d'origine
+ * là où l'ESC en a changé : il ne se remplace que par une nouvelle récolte.
+ */
+function withHarvestRotation(drone, index, settings) {
+  const differences = getRotationDifferences(drone, [{
+    index,
+    settings,
+  }]);
+
+  return {
+    ...settings,
+    ...Object.fromEntries(differences.map((change) => [change.name, change.rawBefore])),
+  };
+}
+
+/**
  * v46 (E5) : les changements préparés, un texte par ligne, à retaper. Une
  * mélodie est donnée en entier ; sa pause (STARTUP_MELODY_WAIT_MS) se calcule
  * toute seule.
@@ -166,8 +217,10 @@ export {
   countPrepared,
   getPreparedChanges,
   getPreparedSettings,
+  getRotationDifferences,
   getUnsendable,
   isKeptChanged,
   listPreparedTexts,
+  withHarvestRotation,
   withPrepared,
 };

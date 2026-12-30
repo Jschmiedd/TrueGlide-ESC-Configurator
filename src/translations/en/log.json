@@ -154,5 +154,7 @@
   "droneChangedElsewhere": "Nothing was harvested: changes were prepared elsewhere (another tab?) during the question. Start again",
   "offlineOldFormat": "Warning: these ESCs are kept in an old format (v44 or before). Nothing can be sent to the drone from here. Plug in the drone, read the ESCs and harvest again",
   "oldFormatDrone": "{{drone}} is kept offline in an old format (v44 or before): it is no longer linked to this board, nothing will be sent. Harvest these ESCs again, redo the changes, then remove the old one on the home page",
-  "oldFormatChanges": "{{count}} change(s) to redo: {{changes}}"
+  "oldFormatChanges": "{{count}} change(s) to redo: {{changes}}",
+  "escRotationDiffers": "{{text}}. Do not fly before a check on the bench",
+  "harvestCancelledRotation": "Harvest cancelled: the previous harvest is kept, with the original direction"
 }

@@ -15,7 +15,9 @@ import bluejaySettings from '../../../sources/Bluejay/settings';
 import {
   findDrone, keepDrone, listDrones,
 } from '../../../utils/KeptDrones';
-import { countPrepared } from '../../../utils/PreparedChanges';
+import {
+  countPrepared, getRotationDifferences, 
+} from '../../../utils/PreparedChanges';
 import { store } from '../../../store';
 import {
   setConnected,
@@ -402,7 +404,7 @@ describe('E2 : gaz mini, maxi et centre de BLHeli_S', () => {
     const bad = JSON.parse(file);
     bad.escs[0].settings.PPM_MIN_THROTTLE = 130;
     await app.handleRestoreSettings(JSON.stringify(bad));
-    expect(await newLog()).toMatch(/hors des limites.*PPM_MIN_THROTTLE/);
+    expect(await newLog()).toMatch(/hors des limites.*Gaz minimum PPM/);
     expect(inEsc()).toEqual(Object.values(PPM));
   });
 });
@@ -729,4 +731,144 @@ describe('m2 : deux onglets sur le même drone', () => {
     await app.handleKeepOffline();
     expect(countPrepared(findDrone(UID))).toEqual(2);
   });
+});
+
+describe('N1 : sens différent de la récolte (valeurs d\'usine après une coupure)', () => {
+  const HARVEST = [bluejayBytes(), bluejayBytes({ MOTOR_DIRECTION: 2 }), bluejayBytes(), bluejayBytes()];
+  const DIFFERS = /ESC 2 : sens différent de la récolte \(récolte Reversed, ESC Normal\)/;
+
+  // L'ESC 2 a redémarré avec ses valeurs d'usine
+  const backToFactory = () => bench.memories[1].set(bluejayBytes({ MOTOR_DIRECTION: 1 }), EEPROM);
+
+  async function beepPreparedThenFactory() {
+    const app = await connect(HARVEST);
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 70 }));
+    backToFactory();
+    await newLog();
+    await readButton(app);
+
+    return app;
+  }
+
+  it('dit à la lecture, en premier dans la question, et à la fin de l\'envoi', async() => {
+    const app = await beepPreparedThenFactory();
+    expect(await newLog()).toMatch(DIFFERS);
+
+    questions = [];
+    await app.handleSendPrepared();
+    const log = await newLog();
+    expect(questions[0]).toMatch(/^ATTENTION, le sens/);
+    expect(questions[0]).toMatch(DIFFERS);
+    expect(questions[0]).not.toMatch(/récolter à nouveau/);
+    expect(log).toMatch(/^4 changement\(s\) envoyé\(s\) et relu\(s\) identiques$/m);
+    expect(log.trim().split('\n').pop()).toMatch(/ESC 2 : sens différent .* Ne pas voler avant contrôle au banc/);
+    expect(log.match(/sens différent de la récolte/g)).toHaveLength(1);
+
+    // Le sens n'est pas écrit, et la récolte garde celui d'origine
+    expect([0, 1, 2, 3].map((i) => bench.value(i, 'MOTOR_DIRECTION'))).toEqual([1, 1, 1, 1]);
+    const drone = findDrone(UID);
+    expect(drone.backup.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([1, 2, 1, 1]);
+    expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70, 70, 70]);
+    expect(countPrepared(drone)).toEqual(0);
+
+    // Toujours dit à la lecture suivante, jusqu'à une nouvelle récolte
+    await readButton(app);
+    expect(await newLog()).toMatch(DIFFERS);
+  });
+
+  it('question annulée : rien d\'écrit, tout reste préparé', async() => {
+    const app = await beepPreparedThenFactory();
+    answer = () => false;
+    await app.handleSendPrepared();
+    expect(bench.writes).toEqual([]);
+    expect(countPrepared(findDrone(UID))).toEqual(4);
+  });
+
+  it('changement hors limites gardé : le sens d\'usine ne devient pas un changement préparé', async() => {
+    const app = await connect(HARVEST);
+    await prepareOffline(app, () => setCommon({
+      BEACON_STRENGTH: 90,
+      BEEP_STRENGTH: 300,
+    }));
+    backToFactory();
+    await readButton(app);
+    await app.handleSendPrepared();
+    const drone = findDrone(UID);
+    expect(countPrepared(drone)).toEqual(4);
+    expect(drone.prepared.escs[1].settings.MOTOR_DIRECTION).toEqual(2);
+  });
+
+  it('nouvelle récolte : question d\'abord, l\'annuler garde le bon sens', async() => {
+    const app = await connect(HARVEST);
+    await app.handleKeepOffline();
+    backToFactory();
+    await readButton(app);
+    await newLog();
+    questions = [];
+    answer = () => false;
+    await app.handleKeepOffline();
+    expect(questions).toHaveLength(1);
+    expect(questions[0]).toMatch(DIFFERS);
+    expect(await newLog()).toMatch(/Récolte annulée/);
+    expect(findDrone(UID).backup.escs[1].settings.MOTOR_DIRECTION).toEqual(2);
+
+    answer = () => true;
+    await app.handleKeepOffline();
+    expect(findDrone(UID).backup.escs[1].settings.MOTOR_DIRECTION).toEqual(1);
+    await newLog();
+    await readButton(app);
+    expect(await newLog()).not.toMatch(/différent de la récolte/);
+  });
+
+  it('sens préparé par le pilote et déjà réglé dans l\'ESC : pas un écart', async() => {
+    const app = await connect([bluejayBytes(), bluejayBytes()]);
+    await prepareOffline(app, () => setOwn(1, { MOTOR_DIRECTION: 2 }));
+    setOwn(1, { MOTOR_DIRECTION: 2 });
+    await app.handleWriteSettings();
+    await newLog();
+    await readButton(app);
+    await app.handleSendPrepared();
+    expect(await newLog()).not.toMatch(/différent de la récolte/);
+    expect(findDrone(UID).backup.escs[1].settings.MOTOR_DIRECTION).toEqual(2);
+  });
+
+  it('AM32 : mode 3D et mode voiture aussi', () => {
+    const esc = (settings) => ({
+      firmwareName: 'AM32',
+      index: 0,
+      layoutRevision: '2',
+      settings: {
+        MAIN_REVISION: 2,
+        SUB_REVISION: 17,
+        ...settings,
+      },
+    });
+    const drone = {
+      backup: {
+        escs: [esc({
+          BIDIRECTIONAL_MODE: 1,
+          MOTOR_DIRECTION: 0,
+          RC_CAR_REVERSING: 1,
+        })],
+      },
+    };
+    const names = getRotationDifferences(drone, [esc({
+      BIDIRECTIONAL_MODE: 0,
+      MOTOR_DIRECTION: 0,
+      RC_CAR_REVERSING: 0,
+    })]).map((change) => change.name);
+    expect(names).toEqual(['BIDIRECTIONAL_MODE', 'RC_CAR_REVERSING']);
+  });
+});
+
+it('relu différent : le libellé de l\'écran, pas le nom interne', async() => {
+  const app = await connect([bluejayBytes()]);
+  await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 70 }));
+  bench.serial.writeSettings = async() => {};
+  answer = (text) => !/remettre/i.test(text);
+  await newLog();
+  await app.handleSendPrepared();
+  const log = await newLog();
+  expect(log).toMatch(/ESC 1 : relu différent de ce qui a été écrit : /);
+  expect(log).not.toMatch(/BEEP_STRENGTH/);
 });

@@ -57,9 +57,11 @@ import {
 import {
   countPrepared,
   getPreparedChanges,
+  getRotationDifferences,
   getUnsendable,
   isKeptChanged,
   listPreparedTexts,
+  withHarvestRotation,
   withPrepared,
 } from '../../utils/PreparedChanges';
 import { localDate } from '../../utils/LocalDate';
@@ -772,6 +774,13 @@ class App extends Component {
       return;
     }
 
+    // v46 (N1) : la récolte est la dernière trace du bon sens
+    const rotation = this.getRotationTexts(kept);
+    if(rotation.length > 0 && !(await this.confirmAction('confirmHarvestRotation', { changes: rotation.join('\n') }))) {
+      this.addLogMessage('harvestCancelledRotation');
+      return;
+    }
+
     // v46 (m2) : un autre onglet a préparé des changements pendant la question
     if(isKeptChanged(kept, findDrone(this.fcIdentity.uid))) {
       this.addLogMessage('droneChangedElsewhere');
@@ -1012,6 +1021,33 @@ class App extends Component {
       this.addLogMessage('preparedOutOfRange', { names: this.listChanges(range) });
     }
   };
+
+  /**
+   * v46 (N1) : les écarts de sens (3D, mode voiture) entre la récolte et les
+   * ESC lus, un texte par écart.
+   */
+  getRotationTexts = (drone) => {
+    const escs = store.getState().escs.individual.filter((esc) => esc && !isErased(esc)).map(this.getEscInEscs);
+    const text = (change, raw) => formatSettingValue(change.description, raw, (name) => i18next.t(`common:${name}`));
+
+    return getRotationDifferences(drone, escs).map((change) => this.translate('rotationDiffers', {
+      index: change.index + 1,
+      name: change.name === 'MOTOR_DIRECTION' ? this.translate('rotationDirection') : this.translate(change.label),
+      harvest: text(change, change.rawBefore),
+      esc: text(change, change.rawAfter),
+    }));
+  };
+
+  // Au journal : à contrôler au banc avant tout vol
+  warnRotation = (drone) => this.getRotationTexts(drone)
+    .forEach((text) => this.addLogMessage('escRotationDiffers', { text }));
+
+  // Libellés de l'écran pour ces noms de réglages : « Force du bip, … »
+  listLabels = (esc, names) => getSettingChanges(
+    esc,
+    {},
+    Object.fromEntries(names.map((name) => [name, name]))
+  ).map((change) => i18next.t(`common:${change.label}`, { defaultValue: change.label }) || change.label).join(', ');
 
   // Numéros des ESC de ces changements, sans doublon : « 1, 3 »
   listEscs = (changes) => [...new Set(changes.map((change) => change.index + 1))].join(', ');
@@ -1490,7 +1526,7 @@ class App extends Component {
         if(rejected.length > 0) {
           this.addLogMessage('settingsRestoreOutOfRange', {
             index: esc.index + 1,
-            names: rejected.join(', '),
+            names: this.listLabels(inEscs, rejected),
           });
         }
 
@@ -1580,7 +1616,7 @@ class App extends Component {
       if(names.length > 0) {
         this.addLogMessage('settingsRestoreMismatch', {
           index: item.index + 1,
-          names: names.join(', '),
+          names: this.listLabels(read, names),
         });
         different.push(item.index + 1);
       } else {
@@ -1745,6 +1781,9 @@ class App extends Component {
   handleReadButton = async() => {
     await this.handleReadEscs();
     await this.repairErasedEscs();
+    if(!this.isOffline() && this.fcIdentity) {
+      this.warnRotation(findDrone(this.fcIdentity.uid));
+    }
   };
 
   /**
@@ -1836,12 +1875,16 @@ class App extends Component {
       const esc = escs.individual.find((item) => item && item.index === harvest.index);
       const inEscs = this.getEscInEscs(esc);
 
-      return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings));
+      return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings)
+        .filter((change) => !ROTATION_KEYS.includes(change.name)));
     });
+    // v46 (N1) : le sens d'abord, et jamais le conseil de récolter à nouveau
+    const rotation = this.getRotationTexts(drone);
+    changes.unshift(...rotation);
     const snapshot = this.getEscsSnapshot();
-    if(changes.length > 0 && !(await this.confirmAction('confirmSendEscsChanged', {
+    if(changes.length > 0 && !(await this.confirmAction(rotation.length > 0 ? 'confirmSendRotationDiffers' : 'confirmSendEscsChanged', {
       count: changes.length,
-      changes: changes.slice(0, 10).join('\n'),
+      changes: changes.slice(0, Math.max(10, rotation.length)).join('\n'),
       fileName,
     }))) {
       this.addLogMessage('sendCancelled');
@@ -1883,6 +1926,7 @@ class App extends Component {
         this.markEscsChanged();
         this.addLogMessage('sendPreparedKept', { count });
       }
+      this.warnRotation(drone);
       this.updateSendPrepared(true);
       return;
     }
@@ -1944,7 +1988,7 @@ class App extends Component {
       return own.length === 0 ? [] : [{
         index: item.index,
         settings: {
-          ...settings,
+          ...withHarvestRotation(current, item.index, settings),
           ...Object.fromEntries(own.map((change) => [change.name, change.rawAfter])),
         },
       }];
@@ -1962,7 +2006,7 @@ class App extends Component {
 
           return settings ? {
             ...harvest,
-            settings: { ...settings },
+            settings: withHarvestRotation(current, harvest.index, settings),
           } : harvest;
         }),
       },
@@ -2012,6 +2056,8 @@ class App extends Component {
         fileName,
       });
     }
+
+    this.warnRotation(updated);
   };
 
   flash = async(text, force, migration) => {

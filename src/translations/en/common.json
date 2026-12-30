@@ -327,5 +327,9 @@
   "sendPreviewOutOfRange": "Will not be sent, value out of bounds: {{names}}",
   "homeTgDronesOldFormat": "Old format (v44 or before): these ESCs are no longer linked to the board, nothing will be sent. Plug in the drone, read the ESCs, \"Harvest these ESCs\", then remove this line.",
   "homeTgDronesOldChanges": "Prepared changes to redo:",
-  "droneOldFormat": "{{drone}} – old format"
+  "droneOldFormat": "{{drone}} – old format",
+  "rotationDirection": "direction",
+  "rotationDiffers": "ESC {{index}}: {{name}} differs from the harvest (harvest {{harvest}}, ESC {{esc}})",
+  "confirmHarvestRotation": "WARNING, the direction (or 3D mode) of the ESCs is no longer the one of the harvest:\n{{changes}}\n\nAfter a power cut, an ESC can go back to its factory values. The harvest may be the last record of the right direction: a new harvest replaces it.\n\nHarvest only if you changed this direction yourself and checked the motors on the bench, propellers removed.\n\nReplace the harvest?",
+  "confirmSendRotationDiffers": "WARNING, the direction (or 3D mode) of the ESCs is no longer the one of the harvest:\n{{changes}}\n\nAfter a power cut, an ESC can go back to its factory values. Sending never changes the direction: it stays as it is in the ESC. Set it with the ESCs connected, then check the motors on the bench, propellers removed. Keep the harvest: it holds the original direction.\n\nThe other prepared settings will replace those of the ESCs. Backup of the ESCs saved on the computer: {{fileName}}\n\nSend anyway?"
 }

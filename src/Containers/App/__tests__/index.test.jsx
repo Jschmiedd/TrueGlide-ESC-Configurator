@@ -721,7 +721,7 @@ describe('App settings backup', () => {
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreOutOfRange', {
       index: 1,
-      names: 'BEEP_STRENGTH',
+      names: 'escBeepStrength',
     });
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreNothingToWrite', { index: 1 });
     store.dispatch(setBeforeFlash(null));
@@ -840,7 +840,7 @@ describe('App settings backup', () => {
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreOutOfRange', {
       index: 1,
-      names: 'BEEP_STRENGTH',
+      names: 'escBeepStrength',
     });
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreNothingToWrite', { index: 1 });
     app.escSettings = {};
@@ -887,7 +887,7 @@ describe('App settings backup', () => {
 
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreMismatch', {
       index: 1,
-      names: 'BEEP_STRENGTH',
+      names: 'escBeepStrength',
     });
     expect(window.confirm).toHaveBeenCalledTimes(3);
     expect(window.confirm.mock.calls[1][0]).toMatch(/confirmRestoreAfterMismatch 1/);

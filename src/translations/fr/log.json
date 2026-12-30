@@ -154,5 +154,7 @@
   "droneChangedElsewhere": "Rien n'a été récolté : des changements ont été préparés ailleurs (autre onglet ?) pendant la question. Recommencez",
   "offlineOldFormat": "Attention : ces ESC sont gardés dans un ancien format (v44 ou avant). Rien ne pourra être envoyé au drone depuis ici. Branchez le drone, lisez les ESC et récoltez de nouveau",
   "oldFormatDrone": "{{drone}} est gardé hors ligne dans un ancien format (v44 ou avant) : il n'est plus relié à cette carte, rien ne sera envoyé. Récoltez de nouveau ces ESC, refaites les changements, puis supprimez l'ancien à l'accueil",
-  "oldFormatChanges": "{{count}} changement(s) à refaire : {{changes}}"
+  "oldFormatChanges": "{{count}} changement(s) à refaire : {{changes}}",
+  "escRotationDiffers": "{{text}}. Ne pas voler avant contrôle au banc",
+  "harvestCancelledRotation": "Récolte annulée : la récolte d'avant est gardée, avec le sens d'origine"
 }
