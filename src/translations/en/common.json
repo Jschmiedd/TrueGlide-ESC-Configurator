@@ -320,8 +320,12 @@
   "offlineFilePort": "Offline file: {{fileName}}",
   "askCancel": "Cancel",
   "askContinue": "Continue",
-  "escsChangedDuringQuestion": "The ESCs or the screen changed while the question was shown: nothing was written. Read the ESCs again, then start again.",
   "sendFcUnknown": "Board of this drone: not kept offline in this browser.",
   "sendFcNothing": "Board of this drone: no change prepared offline.",
-  "sendFcPending": "Board of this drone: {{count}} change(s) prepared offline, not sent yet (TrueGlide Configurator)."
+  "sendFcPending": "Board of this drone: {{count}} change(s) prepared offline, not sent yet (TrueGlide Configurator).",
+  "confirmRewriteErased": "The settings of ESC {{index}} are erased. Put back the ones read from this ESC since the connection?\n\n{{name}}\n\nGo on only if it is the same ESC, at the same place: neither changed nor unplugged since. With another ESC, the motor or the ESC can be damaged.\n\nPropellers removed. The ESC is then read back and compared.",
+  "sendPreviewOutOfRange": "Will not be sent, value out of bounds: {{names}}",
+  "homeTgDronesOldFormat": "Old format (v44 or before): these ESCs are no longer linked to the board, nothing will be sent. Plug in the drone, read the ESCs, \"Harvest these ESCs\", then remove this line.",
+  "homeTgDronesOldChanges": "Prepared changes to redo:",
+  "droneOldFormat": "{{drone}} – old format"
 }

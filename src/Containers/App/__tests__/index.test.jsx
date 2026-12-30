@@ -955,7 +955,9 @@ describe('App settings backup', () => {
     await app.handleRestoreSettings(JSON.stringify(buildBackup([bluejay(0, 60)])));
 
     expect(app.addLogMessage).toHaveBeenCalledWith('settingsRestoreNotReadBack', { index: 1 });
-    expect(window.confirm).toHaveBeenCalledTimes(2);
+    // v46 (E3) : aucun ESC lu, la remise n'est pas proposée
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(app.addLogMessage).toHaveBeenCalledWith('restoreNoEscRead', expect.anything());
     expect(app.serial.writeSettings).toHaveBeenCalledTimes(1);
 
     click.mockRestore();
@@ -3777,11 +3779,16 @@ describe('App sending the changes prepared offline (v43)', () => {
     // Beep written on both ESCs, the direction of ESC 2 kept
     const written = app.serial.writeSettings.mock.calls.map((call) => [call[0], call[2].BEEP_STRENGTH, call[2].MOTOR_DIRECTION]);
     expect(written).toEqual([[0, 70, 2], [1, 70, 2]]);
-    expect(app.addLogMessage).toHaveBeenCalledWith('sendDone', { count: 3 });
+    // v46 (E1) : 2 écrits et relus ; le sens n'est pas parti, il reste préparé
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendDone', { count: 2 });
+    expect(app.addLogMessage).toHaveBeenCalledWith('sendNotSentRotation', {
+      count: 1,
+      escs: '2',
+    });
 
-    // Nothing prepared any more, the harvest is what was read back
+    // The harvest is what was read back
     const drone = findDrone(fcIdentity.uid);
-    expect(drone.prepared).toBeNull();
+    expect(drone.prepared.escs.map((esc) => [esc.index, esc.settings.MOTOR_DIRECTION])).toEqual([[1, 1]]);
     expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 70]);
     expect(drone.backup.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([2, 2]);
     cleanUp();
@@ -3986,10 +3993,14 @@ describe('App sending the changes prepared offline (v43)', () => {
     const {
       app, cleanUp,
     } = setup();
-    // ESC 2 is read back with another beep than written
+    // ESC 2 is read back with another beep than written, the first time
     const readBack = app.handleReadEscs;
     app.handleReadEscs = jest.fn(async() => {
       await readBack();
+      if(app.handleReadEscs.mock.calls.length > 1) {
+        return;
+      }
+
       const escs = store.getState().escs.individual.map((esc) => (esc.index === 1 ? {
         ...esc,
         settings: {
@@ -4001,23 +4012,17 @@ describe('App sending the changes prepared offline (v43)', () => {
       store.dispatch(setIndividual(escs));
     });
     // Restore after the difference accepted: the backup goes back
-    const saved = { escs: [] };
+    const { buildBackup } = require('../../../utils/SettingsBackup');
+    const saved = buildBackup([bluejay(0, 40), bluejay(1, 40)]);
     app.saveSettingsBackup = jest.fn(() => ({
       saved: true,
       backup: saved,
       fileName: 'avant-envoi.json',
     }));
-    const restore = jest.fn(async() => ({
-      cancelled: false,
-      done: [],
-    }));
-    const realWrite = app.writeBackup;
-    app.writeBackup = jest.fn((backup, ...rest) => (backup === saved ? restore() : realWrite(backup, ...rest)));
-
     await app.handleSendPrepared();
 
     expect(window.confirm.mock.calls.some((call) => /confirmRestoreAfterMismatch/.test(call[0]))).toBeTruthy();
-    expect(restore).toHaveBeenCalled();
+    expect(store.getState().escs.individual.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([40, 40]);
     expect(app.addLogMessage).toHaveBeenCalledWith('sendRestored', { fileName: 'avant-envoi.json' });
     expect(app.addLogMessage).not.toHaveBeenCalledWith('sendDone', expect.anything());
     const drone = findDrone(fcIdentity.uid);

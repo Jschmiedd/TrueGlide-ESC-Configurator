@@ -12,6 +12,7 @@ import CompatibilityWarning from './CompatibilityWarning';
 
 import {
   droneLabel,
+  isOldFormat,
   listDrones,
 } from '../../utils/KeptDrones';
 
@@ -123,7 +124,7 @@ function Ports({
               key={`${KEPT}${drone.uid}`}
               value={`${KEPT}${drone.uid}`}
             >
-              {droneLabel(drone)}
+              {isOldFormat(drone) ? t('droneOldFormat', { drone: droneLabel(drone) }) : droneLabel(drone)}
             </option>
           ))}
         </optgroup>}

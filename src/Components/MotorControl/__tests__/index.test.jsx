@@ -797,3 +797,44 @@ describe('MotorControl', () => {
     expect(screen.getByText(/battery 1S @ 2.8V/i)).toBeInTheDocument();
   });
 });
+
+describe('MotorControl retiré de l\'écran (v46, erreur React 188)', () => {
+  it('ne cherche plus la place de ses curseurs une fois retiré', async() => {
+    const ReactDOM = require('react-dom');
+    const wait = (ms) => new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const errors = [];
+    const onError = (e) => {
+      e.preventDefault();
+      errors.push(e.error.message);
+    };
+    window.addEventListener('error', onError);
+
+    const store = configureStore({ reducer: { escs: escsReducer } });
+    ReactDOM.render(
+      <Provider store={store}>
+        <MotorControl
+          onAllUpdate={jest.fn()}
+          onSingleUpdate={jest.fn()}
+        />
+      </Provider>,
+      root
+    );
+    // Les bulles des curseurs sont affichées et placées
+    await wait(300);
+    expect(screen.getAllByText('1000').length).toBeGreaterThan(0);
+
+    // React 17 nettoie les effets un peu après le retrait : la fenêtre change
+    // de taille juste entre les deux
+    ReactDOM.unmountComponentAtNode(root);
+    window.dispatchEvent(new Event('resize'));
+    await wait(50);
+
+    window.removeEventListener('error', onError);
+    root.remove();
+    expect(errors).toEqual([]);
+  });
+});

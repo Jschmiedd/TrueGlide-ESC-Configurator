@@ -668,3 +668,54 @@ describe('isSameEscIdentity (v45: same ESC at the same output)', () => {
     expect(isSameEscIdentity(esc({}, { MCU: undefined }), esc({}, { MCU: undefined }))).toBe(false);
   });
 });
+
+describe('v46 (E2) : aucun réglage d\'usine refusé au rechargement', () => {
+  const {
+    am32Source, blheliSSource, bluejaySource,
+  } = require('../../sources');
+  const cases = [am32Source, blheliSSource, bluejaySource]
+    .flatMap((source) => source.getRevisions().map((revision) => [source.getName(), revision, source]));
+
+  it.each(cases)('%s, layout %s', (name, revision, source) => {
+    const defaults = source.getDefaultSettings(revision);
+    if(!defaults) {
+      return;
+    }
+
+    const esc = (settings) => ({
+      index: 0,
+      firmwareName: name,
+      layoutRevision: revision,
+      settings: {
+        BOOT_BYTE: 1,
+        LAYOUT: '#J_H_40#',
+        MAIN_REVISION: 1,
+        SUB_REVISION: 1,
+        ...settings,
+      },
+    });
+    // L'ESC tient d'autres valeurs : chaque réglage d'usine doit passer
+    const other = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, Array.isArray(value) ? value : value + 1]));
+    const rejected = [];
+    getRestoredSettings(esc(other), buildBackup([esc(defaults)]), rejected);
+    expect(rejected).toEqual([]);
+  });
+
+  it('BLHeli (ancien) : gaz mini, maxi et centre aussi', () => {
+    const esc = (ppm) => ({
+      index: 0,
+      firmwareName: 'BLHeli',
+      layoutRevision: '21',
+      settings: {
+        LAYOUT: '#TEST#',
+        PPM_CENTER_THROTTLE: 122 + ppm,
+        PPM_MAX_THROTTLE: 208 + ppm,
+        PPM_MIN_THROTTLE: 37 + ppm,
+      },
+    });
+    const rejected = [];
+    const restored = getRestoredSettings(esc(0), buildBackup([esc(1)]), rejected);
+    expect(rejected).toEqual([]);
+    expect(restored).toEqual(esc(1).settings);
+  });
+});

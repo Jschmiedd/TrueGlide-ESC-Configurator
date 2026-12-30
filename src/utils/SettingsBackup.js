@@ -8,6 +8,7 @@
  * flash may go to another version of the same firmware.
  */
 import {
+  isErased,
   isFlashBlocked,
   isFlashFailed,
   isLayoutNotDescribed,
@@ -30,6 +31,9 @@ const IDENTITY_KEYS = [
   'SUB_REVISION',
 ];
 
+// Réglages du sens des moteurs (sens, mode 3D)
+const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSING'];
+
 /**
  * The cell count (optional field « cells ») is only given when the battery
  * read before the ESCs is known and not doubtful. Older versions of this
@@ -37,7 +41,8 @@ const IDENTITY_KEYS = [
  */
 function buildBackup(individual, date = new Date(), cells = null) {
   const escs = individual
-    .filter((esc) => esc && esc.settings && !isFlashBlocked(esc))
+    // v46 (E4) : les réglages d'un ESC effacé ne sont pas une sauvegarde
+    .filter((esc) => esc && esc.settings && !isFlashBlocked(esc) && !isErased(esc))
     .map((esc) => ({
       index: esc.index,
       firmwareName: esc.firmwareName,
@@ -176,6 +181,18 @@ function withSavedTypes(settings, reference) {
   return result;
 }
 
+/**
+ * v46 (E2) : BLHeli_S et BLHeli décrivent l'échelle avec « factor » et
+ * « offset », Bluejay et AM32 avec « displayFactor » et « displayOffset ».
+ * Même ordre que l'écran (Settings).
+ */
+function getScale(description) {
+  return {
+    factor: description.factor || description.displayFactor || 1,
+    offset: description.offset || description.displayOffset || 0,
+  };
+}
+
 function isSameSettings(a, b) {
   const names = new Set([...Object.keys(a), ...Object.keys(b)]);
 
@@ -205,8 +222,9 @@ function formatSettingValue(description, value, t = (key) => key) {
     }
 
     case 'number': {
-      const factor = description.displayFactor || 1;
-      const offset = description.displayOffset || 0;
+      const {
+        factor, offset,
+      } = getScale(description);
       // Same precision as the slider: 22.5 stays 22.5, Bluejay shows whole numbers
       const scale = 10 ** (description.displayPrecision === undefined ? 1 : description.displayPrecision);
       const shown = Math.round((value * factor + offset) * scale) / scale;
@@ -361,8 +379,9 @@ function isAllowed(description, value, current) {
     }
 
     case 'number': {
-      const factor = description.displayFactor || 1;
-      const offset = description.displayOffset || 0;
+      const {
+        factor, offset,
+      } = getScale(description);
       const rawMin = Math.ceil((description.min - offset) / factor);
       const rawMax = Math.floor((description.max - offset) / factor);
 
@@ -472,6 +491,25 @@ function isSameEscIdentity(harvest, esc) {
 }
 
 /**
+ * v46 (E3) : l'ESC relu après une écriture est bien celui d'avant (même
+ * firmware, même identité). Un ESC à la mémoire effacée n'a plus aucun réglage
+ * décrit : sans ce contrôle, il passait pour « relu identique ».
+ *
+ * @param {object} before
+ * @param {object} read
+ * @returns {boolean}
+ */
+function isSameEscRead(before, read) {
+  if(!before || !read || !before.settings || !read.settings || before.index !== read.index || isErased(read)) {
+    return false;
+  }
+
+  return before.firmwareName === read.firmwareName &&
+    String(before.layoutRevision) === String(read.layoutRevision) &&
+    IDENTITY_KEYS.every((key) => String(before.settings[key]) === String(read.settings[key]));
+}
+
+/**
  * Settings to write to this ESC from the backup, or null when the backup
  * holds nothing that may be written to it. Only the settings the screen can
  * change are taken, and only within the screen's bounds; the names of the
@@ -538,6 +576,7 @@ function getRestoredSettings(esc, backup, rejected = [], otherVersion = false) {
 }
 
 export {
+  ROTATION_KEYS,
   backupFileName,
   buildBackup,
   downloadBackup,
@@ -551,7 +590,9 @@ export {
   getWritableChanges,
   isSameCount,
   isSameEscIdentity,
+  isSameEscRead,
   isSameSettings,
+  isSameValue,
   parseBackup,
   withSavedTypes,
 };

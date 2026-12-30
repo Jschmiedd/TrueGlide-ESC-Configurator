@@ -36,6 +36,12 @@ const STOP_RESEND_COUNT = 4;
 
 const SliderWithTooltip = createSliderWithTooltip(Slider);
 
+/**
+ * v46 : la bulle d'un curseur retiré de l'écran (lecture des ESC) cherchait
+ * encore sa place : erreur React 188. Sans curseur, plus de place à chercher.
+ */
+const getHandleNode = (handle) => (handle ? handle.handle : null);
+
 function BatteryState({ getBatteryState }) {
   const { t } = useTranslation('common');
 
@@ -125,6 +131,7 @@ function MotorSlider({
       onChange={update}
       step={10}
       tipProps={{
+        getTriggerDOMNode: getHandleNode,
         visible: true,
         placement: 'top',
       }}

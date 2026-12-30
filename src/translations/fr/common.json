@@ -322,8 +322,12 @@
   "offlineFilePort": "Fichier hors ligne : {{fileName}}",
   "askCancel": "Annuler",
   "askContinue": "Continuer",
-  "escsChangedDuringQuestion": "Les ESC ou l'écran ont changé pendant la question : rien n'a été écrit. Relire les ESC, puis recommencer.",
   "sendFcUnknown": "Carte de ce drone : pas gardée hors ligne dans ce navigateur.",
   "sendFcNothing": "Carte de ce drone : aucun changement préparé hors ligne.",
-  "sendFcPending": "Carte de ce drone : {{count}} changement(s) préparé(s) hors ligne, pas encore envoyé(s) (TrueGlide Configurator)."
+  "sendFcPending": "Carte de ce drone : {{count}} changement(s) préparé(s) hors ligne, pas encore envoyé(s) (TrueGlide Configurator).",
+  "confirmRewriteErased": "Les réglages de l'ESC {{index}} sont effacés. Remettre ceux lus dans cet ESC depuis la connexion ?\n\n{{name}}\n\nContinuez seulement si c'est le même ESC, à la même place : ni changé ni débranché depuis. Avec un autre ESC, le moteur ou l'ESC peut être abîmé.\n\nHélices retirées. L'ESC est ensuite relu et comparé.",
+  "sendPreviewOutOfRange": "Ne partira pas, valeur hors des limites : {{names}}",
+  "homeTgDronesOldFormat": "Ancien format (v44 ou avant) : ces ESC ne sont plus reliés à la carte, rien ne sera envoyé. Branchez le drone, lisez les ESC, « Récolter ces ESC », puis supprimez cette ligne.",
+  "homeTgDronesOldChanges": "Changements préparés à refaire :",
+  "droneOldFormat": "{{drone}} – ancien format"
 }

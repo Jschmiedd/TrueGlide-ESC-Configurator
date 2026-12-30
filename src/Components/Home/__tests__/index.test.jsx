@@ -95,6 +95,78 @@ describe('Home', () => {
     delete window.confirm;
   });
 
+  describe('drones gardés (v46)', () => {
+    const esc = (beep) => ({
+      index: 0,
+      firmwareName: 'Bluejay',
+      layoutRevision: '208',
+      settings: {
+        BEEP_STRENGTH: beep,
+        MAIN_REVISION: 0,
+        NAME: 'Bluejay',
+        SUB_REVISION: 21,
+      },
+    });
+    const drone = (uid, beep = null) => ({
+      uid,
+      name: 'Mini',
+      board: 'SPEEDYBEEF405MINI',
+      backup: {
+        date: '2026-12-04T10:50:00.000Z',
+        escs: [esc(40)],
+      },
+      prepared: beep === null ? null : { escs: [esc(beep)] },
+    });
+    const NEW = '0025003a5856500a20383634';
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    afterEach(() => {
+      delete window.confirm;
+    });
+
+    it('should say that a drone kept by v44 is no longer linked, with its changes (E5)', () => {
+      const { keepDrone } = require('../../../utils/KeptDrones');
+      keepDrone(drone('025003a5856500a20383634', 70));
+      const { unmount } = render(<Home onOpenKeptDrone={jest.fn()} />, { wrapper: storeRef.wrapper });
+      expect(screen.getByTestId('drone-old-format')).toHaveTextContent('homeTgDronesOldFormat homeTgDronesOldChangesrestorePreviewLine');
+      unmount();
+
+      localStorage.clear();
+      keepDrone(drone(NEW, 70));
+      render(<Home onOpenKeptDrone={jest.fn()} />, { wrapper: storeRef.wrapper });
+      expect(screen.queryByTestId('drone-old-format')).not.toBeInTheDocument();
+    });
+
+    it('should ask again when another tab prepares changes before the removal (m2)', async () => {
+      const {
+        findDrone, keepDrone,
+      } = require('../../../utils/KeptDrones');
+      keepDrone(drone(NEW));
+      render(<Home onOpenKeptDrone={jest.fn()} />, { wrapper: storeRef.wrapper });
+
+      window.confirm = jest.fn((text) => {
+        if(text === 'confirmRemoveDrone') {
+          keepDrone(drone(NEW, 70));
+
+          return true;
+        }
+
+        return false;
+      });
+      userEvent.click(screen.getByText('homeTgDronesRemove'));
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+      });
+      expect(window.confirm.mock.calls.map((call) => call[0])).toEqual(['confirmRemoveDrone', 'confirmRemoveDronePending']);
+      expect(findDrone(NEW).prepared.escs).toHaveLength(1);
+    });
+  });
+
   it('should render home screen', async () => {
     const onChangePort = jest.fn();
     const onConnect = jest.fn();

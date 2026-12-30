@@ -326,6 +326,8 @@ describe('PortPicker', () => {
       { wrapper: storeRef.wrapper }
     );
 
+    // v46 (E5) : identifiant d'avant la v45, dit dans la liste
+    expect(screen.getByRole('option', { name: 'droneOldFormat' })).toBeInTheDocument();
     fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'kept:abc123' } });
     expect(onOpenKeptDrone).toHaveBeenCalledWith('abc123');
     expect(onChangePort).not.toHaveBeenCalled();
@@ -337,7 +339,7 @@ describe('PortPicker', () => {
     const { keepDrone } = require('../../../utils/KeptDrones');
     localStorage.clear();
     keepDrone({
-      uid: 'abc123',
+      uid: '0025003a5856500a20383634',
       name: 'Banc',
       board: 'SPEEDYBEEF405MINI',
       backup: buildBackup([{
@@ -365,8 +367,8 @@ describe('PortPicker', () => {
 
     expect(screen.getByTestId('kept-drones-port')).toHaveAttribute('label', 'portGroupKept');
     expect(screen.getByRole('option', { name: 'Banc (SPEEDYBEEF405MINI)' })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'kept:abc123' } });
-    expect(onOpenKeptDrone).toHaveBeenCalledWith('abc123');
+    fireEvent.change(screen.getByRole(/combobox/i, { name: 'port' }), { target: { value: 'kept:0025003a5856500a20383634' } });
+    expect(onOpenKeptDrone).toHaveBeenCalledWith('0025003a5856500a20383634');
     localStorage.clear();
   });
 

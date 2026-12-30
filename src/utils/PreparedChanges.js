@@ -2,7 +2,15 @@
 // TrueGlide Configurator prepares the changes of a flight controller. The
 // harvest (the ESCs as read) stays as it is; the prepared settings of each
 // ESC are kept apart until they are sent to the same ESCs.
-import { getWritableChanges } from './SettingsBackup';
+import Rtttl from 'bluejay-rtttl-parse';
+
+import {
+  ROTATION_KEYS,
+  formatSettingValue,
+  getRestoredSettings,
+  getWritableChanges,
+  isSameValue,
+} from './SettingsBackup';
 
 /**
  * Prepared settings of an ESC of the drone, or null.
@@ -74,9 +82,92 @@ function withPrepared(drone) {
   };
 }
 
+/**
+ * v46 (E1) : les changements préparés qui ne partiront pas, avec la raison :
+ * « rotation » (le sens n'est jamais écrit depuis une préparation) ou « range »
+ * (valeur hors des limites de l'écran).
+ *
+ * @param {object} drone
+ * @returns {Array<object>}
+ */
+function getUnsendable(drone) {
+  return getPreparedChanges(drone).flatMap((change) => {
+    if(ROTATION_KEYS.includes(change.name)) {
+      return [{
+        ...change,
+        reason: 'rotation',
+      }];
+    }
+
+    const harvest = drone.backup.escs.find((esc) => esc.index === change.index);
+    const settings = getRestoredSettings(harvest, withPrepared(drone));
+    if(!settings || !isSameValue(settings[change.name], change.rawAfter)) {
+      return [{
+        ...change,
+        reason: 'range',
+      }];
+    }
+
+    return [];
+  });
+}
+
+/**
+ * v46 (E5) : les changements préparés, un texte par ligne, à retaper. Une
+ * mélodie est donnée en entier ; sa pause (STARTUP_MELODY_WAIT_MS) se calcule
+ * toute seule.
+ *
+ * @param {object} drone
+ * @param {Function} t textes de l'écran (common)
+ * @returns {Array<string>}
+ */
+function listPreparedTexts(drone, t) {
+  return getPreparedChanges(drone)
+    .filter((change) => change.name !== 'STARTUP_MELODY_WAIT_MS')
+    .map((change) => {
+      if(Array.isArray(change.rawAfter)) {
+        let melody = '';
+        try {
+          melody = Rtttl.fromBluejayStartupMelody(change.rawAfter);
+        } catch(e) {
+          // Mélodie illisible : seulement « changée »
+        }
+
+        return `${t('restorePreviewMelody', {
+          index: change.index + 1,
+          label: t(change.label),
+        })} ${melody}`.trim();
+      }
+
+      return t('restorePreviewLine', {
+        index: change.index + 1,
+        label: t(change.label),
+        before: formatSettingValue(change.description, change.rawBefore, t),
+        after: formatSettingValue(change.description, change.rawAfter, t),
+      });
+    });
+}
+
+/**
+ * v46 (m2) : le drone gardé (récolte et changements préparés) n'est plus celui
+ * qui avait été lu, par exemple changé dans un autre onglet.
+ *
+ * @param {object|null} before
+ * @param {object|null} now
+ * @returns {boolean}
+ */
+function isKeptChanged(before, now) {
+  const text = (drone) => (drone ? JSON.stringify([drone.backup, drone.prepared || null]) : null);
+
+  return text(before) !== text(now);
+}
+
 export {
   countPrepared,
   getPreparedChanges,
   getPreparedSettings,
+  getUnsendable,
+  isKeptChanged,
+  listPreparedTexts,
   withPrepared,
 };

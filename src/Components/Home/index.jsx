@@ -17,11 +17,15 @@ import {
 import {
   MAX_DRONES,
   droneLabel,
+  findDrone,
+  isOldFormat,
   listDrones,
   removeDrone,
 } from '../../utils/KeptDrones';
 import {
   countPrepared,
+  isKeptChanged,
+  listPreparedTexts,
   withPrepared,
 } from '../../utils/PreparedChanges';
 import {
@@ -395,22 +399,36 @@ function KeptDrone({
     downloadBackup(backup, fileName);
   }, [drone, prepared]);
 
-  const handleRemove = useCallback(() => {
-    let question = t('confirmRemoveDrone', { drone: label });
-    if(prepared > 0) {
-      question = t('confirmRemoveDronePending', {
-        drone: label,
-        count: prepared,
-      });
+  const handleRemove = useCallback(async() => {
+    // v46 (m2) : l'état gardé maintenant, pas celui de l'affichage. Changé par
+    // un autre onglet pendant la question : elle est posée de nouveau.
+    let kept = findDrone(drone.uid);
+    let asked = null;
+    while(kept && (!asked || isKeptChanged(asked, kept))) {
+      asked = kept;
+      const count = countPrepared(asked);
+      let question = t('confirmRemoveDrone', { drone: label });
+      if(count > 0) {
+        question = t('confirmRemoveDronePending', {
+          drone: label,
+          count,
+        });
+      }
+
+      if(!(await ask(question))) {
+        return;
+      }
+
+      kept = findDrone(drone.uid);
     }
 
-    ask(question).then((yes) => {
-      if(yes) {
-        removeDrone(drone.uid);
-        onRemoved();
-      }
-    });
-  }, [drone, label, onRemoved, prepared, t]);
+    removeDrone(drone.uid);
+    onRemoved();
+  }, [drone, label, onRemoved, t]);
+
+  // v46 (E5) : jamais relié à une carte, il faut le dire et donner de quoi refaire
+  const oldFormat = isOldFormat(drone);
+  const oldChanges = oldFormat ? listPreparedTexts(drone, t) : [];
 
   return (
     <li>
@@ -428,6 +446,29 @@ function KeptDrone({
 
         {cells}
       </span>
+
+      {oldFormat &&
+        <div
+          className="tg-drone-old"
+          data-testid="drone-old-format"
+        >
+          {t('homeTgDronesOldFormat')}
+
+          {oldChanges.length > 0 &&
+            <>
+              {' '}
+
+              {t('homeTgDronesOldChanges')}
+
+              <ul>
+                {oldChanges.map((line) => (
+                  <li key={line}>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </>}
+        </div>}
 
       <span className="tg-drone-buttons default-btn">
         <button

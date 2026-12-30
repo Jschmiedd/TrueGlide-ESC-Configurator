@@ -27,6 +27,7 @@ import {
   canMigrate,
   getIndividualSettings,
   isBootBlocked,
+  isErased,
   isFlashBlocked,
   isLayoutNotDescribed,
   MIGRATION,
@@ -672,6 +673,12 @@ class FourWay {
             make = layoutName;
             info.displayName = `${layoutName} - Unsupported/Unrecognized`;
           }
+
+          // v46 (E4) : « ÿÿÿ… » ne disait pas que les réglages sont effacés
+          if(isErased(info)) {
+            make = null;
+            info.displayName = 'Settings erased (0xFF)';
+          }
         } else {
           make = layout.name;
         }
@@ -946,6 +953,47 @@ class FourWay {
     }
 
     throw new EscInitError();
+  }
+
+  /**
+   * v46 (E4) : remet, octet pour octet, les réglages lus plus tôt dans le même
+   * ESC (« esc »), quand sa mémoire de réglages est entièrement effacée.
+   * Seulement SiLabs (BLHeli_S, Bluejay). Tout est contrôlé ici, juste avant
+   * d'écrire : même processeur (signature du bootloader) et mémoire vide.
+   *
+   * @param {number} target
+   * @param {object} esc ESC lu avant l'effacement, avec tous ses octets
+   */
+  async rewriteErasedSettings(target, esc) {
+    if(!esc || esc.index !== target || !esc.isSiLabs || isErased(esc) ||
+      !esc.settingsArray || esc.settingsArray.length !== esc.layoutSize) {
+      throw new Error('No settings to write back');
+    }
+
+    const now = await this.getInfo(target);
+    if(!now.isSiLabs || now.meta.interfaceMode !== esc.meta.interfaceMode || now.meta.signature !== esc.meta.signature) {
+      throw new Error('Not the same MCU');
+    }
+
+    const mcu = new MCU(esc.meta.interfaceMode, esc.meta.signature);
+    const eepromOffset = mcu.getEepromOffset();
+    const pageSize = mcu.getPageSize();
+    const image = Uint8Array.from(esc.settingsArray);
+
+    const current = (await this.read(eepromOffset, esc.layoutSize)).params;
+    if(current.length !== image.length || !isErased({ settingsArray: current })) {
+      throw new Error('The settings are not erased');
+    }
+
+    // Comme writeSettings : le BB51 efface par blocs de 512 octets
+    await this.erasePage(eepromOffset / pageSize * (pageSize === 512 ? 1 : 4));
+    await this.write(eepromOffset, image);
+    const readback = (await this.read(eepromOffset, esc.layoutSize)).params;
+    if(!compare(image, readback)) {
+      throw new SettingsVerificationError(image, readback);
+    }
+
+    this.addLogMessage('escUpdateSuccess', { index: target + 1 });
   }
 
   /**

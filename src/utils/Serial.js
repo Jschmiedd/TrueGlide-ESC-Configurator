@@ -257,6 +257,7 @@ class Serial {
   readAddress = (address, bytes, retries = 3) => this.fourWay.read(address, bytes, retries);
   readFirmware = (index, esc, cbProgress) => this.fourWay.readFirmware(index, esc, cbProgress);
   writeSettings = (index, esc, settings) => this.fourWay.writeSettings(index, esc, settings);
+  rewriteErasedSettings = (index, esc) => this.fourWay.rewriteErasedSettings(index, esc);
 }
 
 export default Serial;

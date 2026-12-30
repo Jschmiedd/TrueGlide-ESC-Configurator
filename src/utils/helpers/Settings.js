@@ -211,7 +211,7 @@ function isBootBlocked(esc) {
 /**
  * ESC whose last flash failed: its settings hold the **FLASH*FAILED** mark
  * and values read with the wrong layout, or it is an AM32 ESC its bootloader
- * will not start. It is skipped when writing, and its values are never shown
+ * will not start, or all its settings are erased (v46). It is skipped when writing, and its values are never shown
  * as the common settings nor copied to the other ESCs, until it is flashed
  * again.
  *
@@ -219,7 +219,7 @@ function isBootBlocked(esc) {
  * @returns {boolean}
  */
 function isFlashFailed(esc) {
-  return isNotReadSinceFlash(esc) ||
+  return isNotReadSinceFlash(esc) || isErased(esc) ||
     Boolean(esc && esc.settings && esc.settings.NAME === FLASH_FAILED_NAME) || isBootBlocked(esc);
 }
 
@@ -250,6 +250,19 @@ function isLayoutNotDescribed(esc) {
   return Boolean(esc && esc.firmwareName === AM32_NAME && esc.layoutRevision && !getCommonSettingNames(esc));
 }
 
+/**
+ * v46 (E4) : ESC dont toute la mémoire des réglages est effacée (0xFF), par
+ * exemple après une écriture coupée entre l'effacement et l'écriture de la
+ * page. Aucune valeur relue n'a de sens.
+ *
+ * @param {object} esc
+ * @returns {boolean}
+ */
+function isErased(esc) {
+  return Boolean(esc && esc.settingsArray && esc.settingsArray.length > 0) &&
+    Array.from(esc.settingsArray).every((byte) => byte === 0xFF);
+}
+
 const FLASH_BLOCKED_NAMES = ['BLHeli_32', 'AM32-PIN'];
 
 /**
@@ -272,6 +285,7 @@ function isFlashBlocked(esc) {
 export {
   getCommonSettingNames,
   isBootBlocked,
+  isErased,
   isFlashBlocked,
   isFlashFailed,
   isLayoutNotDescribed,

@@ -77,6 +77,28 @@ export function removeDrone(uid, storage = globalThis.localStorage) {
 }
 
 /**
+ * v46 (E5) : drone récolté avant le format actuel de l'identifiant de la carte
+ * (24 chiffres). L'ancien format pouvait être le même pour deux cartes : ce
+ * drone n'est jamais relié à une carte, rien ne peut donc lui être envoyé.
+ *
+ * @param {object} drone
+ * @returns {boolean}
+ */
+export function isOldFormat(drone) {
+  return !/^[0-9a-f]{24}$/.test(drone.uid);
+}
+
+/**
+ * L'identifiant de cette carte dans l'ancien format (v44 et avant).
+ *
+ * @param {Array<number>} words
+ * @returns {string}
+ */
+export function oldUid(words) {
+  return `0${words.map((word) => word.toString(16)).join('')}`;
+}
+
+/**
  * Name shown for a kept drone: its name, then its flight controller.
  *
  * @param {object} drone

@@ -24,6 +24,7 @@ import {
   getMirrorUrl,
 } from '../../utils/FirmwareIntegrity';
 import {
+  ROTATION_KEYS,
   backupFileName,
   buildBackup,
   downloadBackup,
@@ -37,7 +38,9 @@ import {
   getWritableChanges,
   isSameCount,
   isSameEscIdentity,
+  isSameEscRead,
   isSameSettings,
+  isSameValue,
   parseBackup,
   withSavedTypes,
 } from '../../utils/SettingsBackup';
@@ -46,11 +49,17 @@ import {
   MAX_DRONES,
   droneLabel,
   findDrone,
+  isOldFormat,
   keepDrone,
   listDrones,
+  oldUid,
 } from '../../utils/KeptDrones';
 import {
   countPrepared,
+  getPreparedChanges,
+  getUnsendable,
+  isKeptChanged,
+  listPreparedTexts,
   withPrepared,
 } from '../../utils/PreparedChanges';
 import { localDate } from '../../utils/LocalDate';
@@ -64,6 +73,7 @@ import {
   getMaster,
   getMasterSettings,
   getCommonSettingNames,
+  isErased,
   isFlashBlocked,
   isFlashFailed,
   isNotReadSinceFlash,
@@ -128,9 +138,6 @@ import {
   isSameFirmwareVersion,
 } from './escsSlice';
 
-// Settings that set how the motors turn (direction, 3D)
-const ROTATION_KEYS = ['MOTOR_DIRECTION', 'BIDIRECTIONAL_MODE', 'RC_CAR_REVERSING'];
-
 // The API version is asked up to 3 times, 250 ms apart, before the flight
 // controller is thought to be left in passthrough
 const API_VERSION_ATTEMPTS = 3;
@@ -160,6 +167,8 @@ class App extends Component {
     this.serial = undefined;
     this.lastConnected = 0;
     this.escSettings = {};
+    // v46 (E4) : les ESC lus dans cette connexion, avec tous leurs octets
+    this.escImages = {};
 
     // Redefine the console and tee logs
     window.console.debug = (text, ...args) => {
@@ -314,6 +323,7 @@ class App extends Component {
     store.dispatch(setIndividual([]));
     store.dispatch(setBeforeFlash(null));
     this.escSettings = {};
+    this.escImages = {};
     notifyParent('disconnected');
   };
 
@@ -376,6 +386,7 @@ class App extends Component {
 
     store.dispatch(setConnecting(true));
     store.dispatch(setBeforeFlash(null));
+    this.escImages = {};
 
     const serial = store.getState().serial;
     try {
@@ -471,6 +482,8 @@ class App extends Component {
       // ("0" then each word without leading zeros) could give the same text
       // for two boards; drones kept under it stay listed, never linked.
       const fcUid = uid.map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('');
+      // v46 (E5) : pour dire qu'un drone gardé sous l'ancien format existe
+      this.oldFcUid = oldUid(uid);
       // Audit D9: the log can be copied; only the last 4 digits are shown
       this.addLogMessage('mspUid', { id: maskUid(fcUid) });
 
@@ -580,6 +593,7 @@ class App extends Component {
     store.dispatch(setIndividual([]));
     store.dispatch(setBeforeFlash(null));
     this.escSettings = {};
+    this.escImages = {};
 
     this.addLogMessage('closedPort');
   };
@@ -738,6 +752,13 @@ class App extends Component {
       return;
     }
 
+    // v46 (E4) : la bonne récolte n'est jamais remplacée par un ESC effacé
+    const erased = individual.filter((esc) => isErased(esc)).map((esc) => esc.index + 1);
+    if(erased.length > 0) {
+      this.addLogMessage('droneKeptEscErased', { escs: erased.join(', ') });
+      return;
+    }
+
     const backup = buildBackup(individual.map(this.getEscInEscs), new Date(), getDetectedCells(batteryBeforeRead));
     if(backup.escs.length === 0) {
       return;
@@ -745,8 +766,15 @@ class App extends Component {
 
     // v43: a new harvest replaces the ESCs kept offline, prepared changes
     // included: asked first when some were not sent
-    const pending = countPrepared(findDrone(this.fcIdentity.uid));
+    const kept = findDrone(this.fcIdentity.uid);
+    const pending = countPrepared(kept);
     if(pending > 0 && !(await this.confirmAction('confirmHarvestDiscard', { count: pending }))) {
+      return;
+    }
+
+    // v46 (m2) : un autre onglet a préparé des changements pendant la question
+    if(isKeptChanged(kept, findDrone(this.fcIdentity.uid))) {
+      this.addLogMessage('droneChangedElsewhere');
       return;
     }
 
@@ -782,6 +810,9 @@ class App extends Component {
     }
 
     this.handleOpenOffline(JSON.stringify(withPrepared(drone)), droneLabel(drone), drone);
+    if(isOldFormat(drone)) {
+      this.addLogMessage('offlineOldFormat');
+    }
   };
 
   handleOpenOffline = (text, fileName, keptDrone = null) => {
@@ -923,9 +954,16 @@ class App extends Component {
    */
   handlePrepareOffline = () => {
     const { serial } = store.getState();
-    const current = this.keptDrone ? findDrone(this.keptDrone.uid) : null;
-    if(!serial.offline || !current) {
+    if(!serial.offline || !this.keptDrone) {
       this.isOffline();
+      return;
+    }
+
+    // v46 (m2) : un autre onglet a changé ou supprimé ce drone. L'écran vient
+    // de l'ancienne version : l'écrire effacerait les changements de l'autre.
+    const current = findDrone(this.keptDrone.uid);
+    if(!current || isKeptChanged(this.keptDrone, current)) {
+      this.addLogMessage('offlineChangedElsewhere');
       return;
     }
 
@@ -953,7 +991,35 @@ class App extends Component {
       prepared: count,
     }));
     this.addLogMessage('offlinePrepared', { count });
+    this.warnUnsendable(drone);
+    if(isOldFormat(drone)) {
+      this.addLogMessage('offlineOldFormat');
+    }
   };
+
+  /**
+   * v46 (E1) : dit, dès la préparation, ce qui ne sera pas envoyé et pourquoi.
+   */
+  warnUnsendable = (drone) => {
+    const unsendable = getUnsendable(drone);
+    const rotation = unsendable.filter((change) => change.reason === 'rotation');
+    const range = unsendable.filter((change) => change.reason === 'range');
+    if(rotation.length > 0) {
+      this.addLogMessage('preparedRotationNotSendable', { escs: this.listEscs(rotation) });
+    }
+
+    if(range.length > 0) {
+      this.addLogMessage('preparedOutOfRange', { names: this.listChanges(range) });
+    }
+  };
+
+  // Numéros des ESC de ces changements, sans doublon : « 1, 3 »
+  listEscs = (changes) => [...new Set(changes.map((change) => change.index + 1))].join(', ');
+
+  // « ESC 1 · Nom du réglage, ESC 2 · … »
+  listChanges = (changes) => changes
+    .map((change) => `ESC ${change.index + 1} · ${i18next.t(`common:${change.label}`, { defaultValue: change.label }) || change.label}`)
+    .join(', ');
 
   handleSaveOffline = () => {
     const { serial } = store.getState();
@@ -1242,12 +1308,17 @@ class App extends Component {
    * changes prepared offline: other texts, and the settings were already
    * saved before the questions. Returns { cancelled, done } where done holds
    * the ESCs that hold the backup now (written and read back the same, or
-   * nothing to change).
+   * nothing to change), tried the ESCs a write was sent to, and plans what was
+   * in each ESC and what had to be written.
    */
   writeBackup = async(backup, otherVersion, canRestore = true, trustRotation = false, send = null) => {
     const result = {
       cancelled: true,
       done: [],
+      plans: [],
+      restoreTried: false,
+      restored: false,
+      tried: [],
     };
     if(this.isOffline()) {
       return result;
@@ -1290,10 +1361,13 @@ class App extends Component {
       };
     });
 
+    result.plans = plans;
+
     const changed = [];
     const lines = [];
     const notes = [];
     let beforeWrite = null;
+    let beforeWriteFile = send ? send.fileName : '';
     plans.forEach((plan) => {
       plan.notes.forEach((note) => {
         notes.push(note);
@@ -1314,6 +1388,26 @@ class App extends Component {
       lines.push(...this.describeChanges(plan.esc, changes, plan.ruleNames));
     });
 
+    let sendCount = 0;
+    if(send) {
+      const planOf = (change) => plans.find((plan) => plan.esc.index === change.index && plan.settings);
+      // v46 (E1) : seulement ce qui partira vraiment
+      sendCount = send.changes.filter((change) => {
+        const plan = planOf(change);
+
+        return plan && isSameValue(plan.settings[change.name], change.rawAfter) &&
+          !isSameValue(plan.inEscs.settings[change.name], change.rawAfter);
+      }).length;
+      const outOfRange = send.changes.filter((change) => {
+        const plan = planOf(change);
+
+        return plan && plan.rejected.includes(change.name);
+      });
+      if(outOfRange.length > 0) {
+        notes.push(this.translate('sendPreviewOutOfRange', { names: this.listChanges(outOfRange) }));
+      }
+    }
+
     if(lines.length > 0) {
       lines.unshift(...notes);
       if(backup.editedOffline) {
@@ -1327,7 +1421,7 @@ class App extends Component {
           shown.push(this.translate('sendPreviewMore', { count: lines.length - shown.length }));
         }
         text = this.translate('confirmSendPrepared', {
-          count: send.count,
+          count: sendCount,
           changes: shown.join('\n'),
         });
         // v45 (lot II): the board of the same drone, reminded
@@ -1367,6 +1461,7 @@ class App extends Component {
         }
 
         beforeWrite = saved.backup;
+        beforeWriteFile = saved.fileName;
       }
     }
 
@@ -1407,6 +1502,7 @@ class App extends Component {
 
         try {
           written.push({
+            before: inEscs,
             index: esc.index,
             settings,
           });
@@ -1423,13 +1519,28 @@ class App extends Component {
       store.dispatch(setWriting(false));
     }
 
+    result.tried = written.map((item) => item.index);
+
     await this.handleReadEscs();
-    const checked = await this.checkWritten(written, beforeWrite, canRestore);
-    if(checked.restored) {
-      // The settings saved before were written back to all the ESCs: none
-      // holds what was written (audit v43)
-      result.restored = true;
+    if(written.length > 0) {
+      await this.repairErasedEscs(result.tried);
+    }
+
+    const checked = await this.checkWritten(written, beforeWrite, canRestore, beforeWriteFile);
+    result.restoreTried = checked.restoreTried;
+    if(checked.restoreTried) {
+      // The settings saved before were written back: no ESC is taken as
+      // holding what was written (audit v43)
+      result.restored = checked.notRestored.length === 0;
       result.done = [];
+      if(!result.restored) {
+        this.addLogMessage('restoreIncomplete', {
+          escs: checked.notRestored.join(', '),
+          fileName: beforeWriteFile,
+        });
+      } else if(!send) {
+        this.addLogMessage('restoreComplete', { fileName: beforeWriteFile });
+      }
     } else {
       result.done.push(...checked.verified);
     }
@@ -1442,9 +1553,11 @@ class App extends Component {
 
   /**
    * Each ESC written is read back and compared with what was written. On a
-   * difference, the settings saved just before can be written back.
+   * difference, the settings saved just before can be written back:
+   * restoreTried is then true, and notRestored holds the ESCs (1, 2…) that do
+   * not hold them, read back.
    */
-  checkWritten = async(written, beforeWrite, canRestore) => {
+  checkWritten = async(written, beforeWrite, canRestore, fileName) => {
     const { individual } = store.getState().escs;
     const different = [];
     const verified = [];
@@ -1452,6 +1565,13 @@ class App extends Component {
       const read = individual.find((esc) => esc && esc.index === item.index);
       if(!read) {
         this.addLogMessage('settingsRestoreNotReadBack', { index: item.index + 1 });
+        different.push(item.index + 1);
+        return;
+      }
+
+      // v46 (E3) : effacé, ou plus le même ESC : jamais « identique »
+      if(!isSameEscRead(item.before, read)) {
+        this.addLogMessage('settingsRestoreNotSameEsc', { index: item.index + 1 });
         different.push(item.index + 1);
         return;
       }
@@ -1469,26 +1589,162 @@ class App extends Component {
       }
     });
 
-    if(different.length === 0 || !canRestore || !beforeWrite) {
-      return {
-        restored: false,
-        verified,
-      };
-    }
-
-    if(await ask(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') }))) {
-      await this.writeBackup(beforeWrite, false, false, true);
-
-      return {
-        restored: true,
-        verified: [],
-      };
-    }
-
-    return {
-      restored: false,
+    const result = {
+      notRestored: [],
+      restoreTried: false,
       verified,
     };
+    if(different.length === 0 || !canRestore || !beforeWrite) {
+      return result;
+    }
+
+    // v46 (E3) : aucun ESC lu, rien ne peut être remis
+    if(!individual.some((esc) => esc)) {
+      this.addLogMessage('restoreNoEscRead', { fileName });
+      return result;
+    }
+
+    if(!(await ask(this.translate('confirmRestoreAfterMismatch', { escs: different.join(', ') })))) {
+      return result;
+    }
+
+    await this.writeBackup(beforeWrite, false, false, true);
+
+    return {
+      notRestored: this.getNotRestored(beforeWrite, written),
+      restoreTried: true,
+      verified: [],
+    };
+  };
+
+  /**
+   * v46 (E3) : les ESC (1, 2…) qui, relus, ne tiennent pas exactement les
+   * réglages de la sauvegarde. Non lu, effacé ou absent de la sauvegarde
+   * compte comme « pas remis ».
+   */
+  getNotRestored = (backup, written) => {
+    const { individual } = store.getState().escs;
+    const indexes = new Set([...backup.escs, ...written].map((item) => item.index));
+
+    return [...indexes].filter((index) => {
+      const saved = backup.escs.find((item) => item.index === index);
+      const esc = individual.find((item) => item && item.index === index);
+      if(!saved || !isSameEscRead(saved, esc)) {
+        return true;
+      }
+
+      // La coupure basse tension n'est jamais remise (règle TrueGlide)
+      const expected = disableLowVoltageCut(esc, saved.settings).settings;
+
+      return !isSameSettings(expected, this.getEscInEscs(esc).settings);
+    }).sort((a, b) => a - b)
+      .map((index) => index + 1);
+  };
+
+  /**
+   * v46 (E4) : garde l'ESC lu avec tous ses octets, tant que le port reste
+   * ouvert. Seulement SiLabs (BLHeli_S, Bluejay) : dans un ESC AM32, remettre
+   * les réglages remettrait aussi la marque « firmware complet ».
+   */
+  keepEscImage = (esc) => {
+    const image = this.escImages[esc.index];
+    // Un autre ESC à cette place : plus aucun ESC gardé n'est sûr
+    if(image && (!isSameEscRead(image, esc) || image.meta.signature !== esc.meta.signature)) {
+      this.escImages = {};
+    }
+
+    if(esc.isSiLabs && esc.settingsArray && !isFlashFailed(esc)) {
+      this.escImages[esc.index] = esc;
+    }
+  };
+
+  /**
+   * v46 (E4) : l'ESC lu plus tôt à cette place, si c'est sûrement le même :
+   * lu dans cette connexion, jamais flashé depuis, même processeur, et tous
+   * les autres ESC lus maintenant sont ceux d'avant. Sinon null.
+   */
+  getErasedOrigin = (erased) => {
+    const {
+      connected,
+      individual,
+    } = store.getState().escs;
+    const sameMcu = (esc) => {
+      const image = this.escImages[esc.index];
+
+      return Boolean(image && esc.meta && image.meta.signature === esc.meta.signature &&
+        image.meta.interfaceMode === esc.meta.interfaceMode);
+    };
+    if(individual.length < connected || !individual.every(sameMcu)) {
+      return null;
+    }
+
+    const othersSame = individual.every((esc) => isErased(esc) || isSameEscRead(this.escImages[esc.index], esc));
+
+    return othersSame ? this.escImages[erased.index] : null;
+  };
+
+  /**
+   * v46 (E4) : propose de remettre les réglages d'un ESC effacé, ceux lus dans
+   * ce même ESC avant l'écriture ratée. Toujours une question, puis relecture.
+   *
+   * @param {Array<number>|null} indexes seulement ces ESC
+   */
+  repairErasedEscs = async(indexes = null) => {
+    const erased = store.getState().escs.individual
+      .filter((esc) => isErased(esc) && (!indexes || indexes.includes(esc.index)));
+    const tried = [];
+    for(let i = 0; i < erased.length; i += 1) {
+      const { index } = erased[i];
+      const origin = this.getErasedOrigin(erased[i]);
+      if(!origin) {
+        this.addLogMessage('escErasedNoOrigin', { index: index + 1 });
+        continue;
+      }
+
+      const snapshot = this.getEscsSnapshot();
+      if(!(await this.confirmAction('confirmRewriteErased', {
+        index: index + 1,
+        name: origin.displayName,
+      }))) {
+        this.addLogMessage('escErasedNotRewritten', { index: index + 1 });
+        continue;
+      }
+
+      if(this.changedDuringQuestion(snapshot)) {
+        break;
+      }
+
+      store.dispatch(setWriting(true));
+      try {
+        this.markEscsChanged();
+        await this.serial.rewriteErasedSettings(index, origin);
+      } catch(e) {
+        console.debug('Erased settings not written back', e);
+      } finally {
+        store.dispatch(setWriting(false));
+      }
+      tried.push(origin);
+    }
+
+    if(tried.length === 0) {
+      return;
+    }
+
+    // Seule la relecture dit si les réglages sont remis
+    await this.handleReadEscs();
+    const { individual } = store.getState().escs;
+    tried.forEach((origin) => {
+      const read = individual.find((esc) => esc && esc.index === origin.index);
+      const same = isSameEscRead(origin, read) && read.settingsArray &&
+        JSON.stringify(Array.from(read.settingsArray)) === JSON.stringify(Array.from(origin.settingsArray));
+      this.addLogMessage(same ? 'escErasedRewritten' : 'escErasedRewriteFailed', { index: origin.index + 1 });
+    });
+  };
+
+  // Bouton « Lire les paramètres »
+  handleReadButton = async() => {
+    await this.handleReadEscs();
+    await this.repairErasedEscs();
   };
 
   /**
@@ -1536,7 +1792,8 @@ class App extends Component {
     const { escs } = store.getState();
     const uid = this.fcIdentity ? this.fcIdentity.uid : null;
     const drone = uid ? findDrone(uid) : null;
-    const count = countPrepared(drone);
+    const prepared = getPreparedChanges(drone);
+    const count = prepared.length;
     if(!drone || count === 0) {
       return;
     }
@@ -1547,6 +1804,13 @@ class App extends Component {
         read,
         connected: escs.connected,
       });
+      return;
+    }
+
+    // v46 (E4) : refaire la récolte remplacerait la bonne par des réglages vides
+    const erased = escs.individual.filter((esc) => isErased(esc)).map((esc) => esc.index + 1);
+    if(erased.length > 0) {
+      this.addLogMessage('sendEscErased', { escs: erased.join(', ') });
       return;
     }
 
@@ -1596,8 +1860,9 @@ class App extends Component {
         ...withPrepared(drone),
         benchChecked: false,
       }, false, true, false, {
-        count,
         beforeWrite: saved.backup,
+        changes: prepared,
+        fileName,
       });
     } finally {
       this.sendingPrepared = false;
@@ -1610,55 +1875,143 @@ class App extends Component {
 
     // The settings saved before the send were written back: everything
     // prepared stays prepared, nothing is lost (audit v43)
-    if(result.restored) {
-      this.addLogMessage('sendRestored', { fileName });
+    if(result.restoreTried) {
+      if(result.restored) {
+        this.addLogMessage('sendRestored', { fileName });
+      } else {
+        // The ESCs are no longer what the harvest says
+        this.markEscsChanged();
+        this.addLogMessage('sendPreparedKept', { count });
+      }
       this.updateSendPrepared(true);
       return;
     }
 
-    // The ESCs that hold the prepared settings now start again from what
-    // was read back; the others keep their prepared changes
-    const { individual } = store.getState().escs;
-    const current = findDrone(uid) || drone;
-    const backup = {
-      ...current.backup,
-      escs: current.backup.escs.map((harvest) => {
-        const esc = individual.find((item) => item && item.index === harvest.index);
-        if(!result.done.includes(harvest.index) || !esc) {
-          return harvest;
-        }
+    this.finishSend(drone, result, fileName);
+    this.updateSendPrepared(true);
+  };
 
-        return {
-          ...harvest,
-          settings: { ...this.getEscInEscs(esc).settings },
-        };
-      }),
+  /**
+   * v46 (E1) : après un envoi, compte ce qui est écrit et relu, dit ce qui
+   * n'est pas parti et pourquoi. Seuls les changements relus dans l'ESC
+   * quittent la liste des changements préparés.
+   */
+  finishSend = (drone, result, fileName) => {
+    const { individual } = store.getState().escs;
+    const planOf = (index) => result.plans.find((plan) => plan.esc.index === index);
+    // Réglages relus d'un ESC dont l'envoi est fini, ou null
+    const readSettings = (index) => {
+      const plan = planOf(index);
+      const esc = individual.find((item) => item && item.index === index);
+      if(!plan || !result.done.includes(index) || !isSameEscRead(plan.inEscs, esc)) {
+        return null;
+      }
+
+      return this.getEscInEscs(esc).settings;
     };
-    const preparedEscs = current.prepared && Array.isArray(current.prepared.escs) ? current.prepared.escs : [];
-    const remaining = preparedEscs.filter((item) => !result.done.includes(item.index));
+    const isInEsc = (change) => {
+      const settings = readSettings(change.index);
+
+      return settings !== null && isSameValue(settings[change.name], change.rawAfter);
+    };
+
+    const prepared = getPreparedChanges(drone);
+    const inEscs = prepared.filter(isInEsc);
+    const already = inEscs.filter((change) => isSameValue(planOf(change.index).inEscs.settings[change.name], change.rawAfter));
+    const sent = inEscs.length - already.length;
+    // Réglages changés sur l'ESC depuis la récolte, remis comme à la récolte
+    const others = result.plans
+      .filter((plan) => result.tried.includes(plan.esc.index) && readSettings(plan.esc.index))
+      .flatMap((plan) => getSettingChanges(plan.inEscs, plan.inEscs.settings, plan.settings)
+        .filter((change) => !prepared.some((item) => item.index === plan.esc.index && item.name === change.name))
+        .map((change) => ({
+          ...change,
+          index: plan.esc.index,
+        })));
+
+    // Relu dans le navigateur : un autre onglet a pu préparer d'autres changements
+    const current = findDrone(drone.uid) || drone;
+    const left = getPreparedChanges(current).filter((change) => !isInEsc(change));
+    const oldPrepared = current.prepared && Array.isArray(current.prepared.escs) ? current.prepared.escs : [];
+    const remaining = oldPrepared.flatMap((item) => {
+      const settings = readSettings(item.index);
+      if(!settings) {
+        return [item];
+      }
+
+      const own = left.filter((change) => change.index === item.index);
+
+      return own.length === 0 ? [] : [{
+        index: item.index,
+        settings: {
+          ...settings,
+          ...Object.fromEntries(own.map((change) => [change.name, change.rawAfter])),
+        },
+      }];
+    });
+    const allRead = current.backup.escs.every((harvest) => readSettings(harvest.index));
     const updated = {
       ...current,
-      backup: remaining.length === 0 ? {
-        ...backup,
-        date: new Date().toISOString(),
-      } : backup,
+      // Un ESC écrit mais pas relu identique : la récolte ne dit plus ce qu'il tient
+      escChangedAt: allRead ? undefined : new Date().toISOString(),
+      backup: {
+        ...current.backup,
+        date: remaining.length === 0 ? new Date().toISOString() : current.backup.date,
+        escs: current.backup.escs.map((harvest) => {
+          const settings = readSettings(harvest.index);
+
+          return settings ? {
+            ...harvest,
+            settings: { ...settings },
+          } : harvest;
+        }),
+      },
       prepared: remaining.length === 0 ? null : { escs: remaining },
     };
     if(!keepDrone(updated)) {
       this.addLogMessage('droneKeptFailed');
     }
 
-    const left = countPrepared(updated);
-    if(left === 0) {
-      this.addLogMessage('sendDone', { count });
-    } else {
-      this.addLogMessage('sendPartial', {
-        count: left,
-        fileName,
+    if(sent > 0) {
+      this.addLogMessage('sendDone', { count: sent });
+    } else if(result.tried.length === 0) {
+      this.addLogMessage('sendNothing');
+    }
+
+    if(already.length > 0) {
+      this.addLogMessage('sendAlready', { count: already.length });
+    }
+
+    if(others.length > 0) {
+      this.addLogMessage('sendOthersWritten', { names: this.listChanges(others) });
+    }
+
+    const kept = left.filter((change) => readSettings(change.index));
+    const rotation = kept.filter((change) => ROTATION_KEYS.includes(change.name));
+    const range = kept.filter((change) => !rotation.includes(change) && planOf(change.index).rejected.includes(change.name));
+    const elsewhere = kept.filter((change) => !rotation.includes(change) && !range.includes(change));
+    if(rotation.length > 0) {
+      this.addLogMessage('sendNotSentRotation', {
+        count: rotation.length,
+        escs: this.listEscs(rotation),
       });
     }
 
-    this.updateSendPrepared(true);
+    if(range.length > 0) {
+      this.addLogMessage('sendNotSentOutOfRange', { names: this.listChanges(range) });
+    }
+
+    if(elsewhere.length > 0) {
+      this.addLogMessage('sendNotSentOther', { names: this.listChanges(elsewhere) });
+    }
+
+    const failed = left.length - kept.length;
+    if(failed > 0) {
+      this.addLogMessage('sendPartial', {
+        count: failed,
+        fileName,
+      });
+    }
   };
 
   flash = async(text, force, migration) => {
@@ -1716,6 +2069,8 @@ class App extends Component {
       let result = null;
       try {
         this.markEscsChanged();
+        // v46 (E4) : après un flash, les octets lus avant ne valent plus
+        delete this.escImages[target];
         result = await this.serial.writeHex(target, esc, text, force, migration, updateProgress);
       } catch(e) {
         // ESC type that can not be flashed here (Atmel, unknown): nothing written (audit N3)
@@ -1800,7 +2155,13 @@ class App extends Component {
       return false;
     }
 
-    this.addLogMessage(isNotReadSinceFlash(esc) ? 'writeSettingsBlockedNotRead' : 'writeSettingsBlockedFlashFailed', { index: esc.index + 1 });
+    let message = 'writeSettingsBlockedFlashFailed';
+    if(isNotReadSinceFlash(esc)) {
+      message = 'writeSettingsBlockedNotRead';
+    } else if(isErased(esc)) {
+      message = 'writeSettingsBlockedErased';
+    }
+    this.addLogMessage(message, { index: esc.index + 1 });
 
     return true;
   };
@@ -1883,7 +2244,7 @@ class App extends Component {
     }
     store.dispatch(setWriting(false));
 
-    this.handleReadEscs();
+    this.handleReadButton();
   };
 
   handleReadEsc = async(target) => {
@@ -2025,6 +2386,12 @@ class App extends Component {
           this.addLogMessage('tglide8Read', { index: i + 1 });
         }
 
+        if(isErased(settings)) {
+          this.addLogMessage('escErased', { index: i + 1 });
+        } else {
+          this.keepEscImage(settings);
+        }
+
         return true;
       } catch(e) {
         this.addLogMessage('readEscFailed', { index: i + 1 });
@@ -2077,8 +2444,10 @@ class App extends Component {
     }
 
     this.lastConnected = connected;
-    store.dispatch(setReading(false));
+    // v46 : le mode ESC d'abord. Dans l'autre ordre, l'onglet Moteurs était
+    // affiché puis retiré aussitôt, à chaque lecture.
     store.dispatch(setFourWay(fourWay));
+    store.dispatch(setReading(false));
 
     // Set flashed melodies if available
     const master = getMasterSettings(individual);
@@ -2111,7 +2480,13 @@ class App extends Component {
     const count = countPrepared(drone);
     // Only once every ESC is read (bench TGE-V43: shown after a failed read)
     const read = escs.individual.filter((esc) => esc).length;
-    if(!drone || count === 0 || read === 0 || read < escs.connected) {
+    if(afterRead && read > 0) {
+      this.warnOldFormat(drone);
+    }
+
+    // v46 (E4) : rien n'est envoyé avec un ESC effacé (déjà dit à la lecture)
+    const erased = escs.individual.some((esc) => isErased(esc));
+    if(!drone || count === 0 || read === 0 || read < escs.connected || erased) {
       store.dispatch(setSendPrepared(null));
       return;
     }
@@ -2122,6 +2497,28 @@ class App extends Component {
       read,
     }));
     this.addLogMessage('sendPreparedPending', { count });
+    this.warnUnsendable(drone);
+  };
+
+  /**
+   * v46 (E5) : ce drone est peut-être gardé sous l'ancien format de
+   * l'identifiant de la carte. Il n'est jamais relié à la carte, mais il faut
+   * le dire, avec la liste des changements à refaire.
+   */
+  warnOldFormat = (drone) => {
+    const old = this.oldFcUid && this.fcIdentity && this.oldFcUid !== this.fcIdentity.uid ? findDrone(this.oldFcUid) : null;
+    const changes = getPreparedChanges(old);
+    if(!old || (drone && changes.length === 0)) {
+      return;
+    }
+
+    this.addLogMessage('oldFormatDrone', { drone: droneLabel(old) });
+    if(changes.length > 0) {
+      this.addLogMessage('oldFormatChanges', {
+        changes: listPreparedTexts(old, this.translate).join(' ; '),
+        count: changes.length,
+      });
+    }
   };
 
   getMergedSettings = (esc, master, reference) => {
@@ -2211,6 +2608,10 @@ class App extends Component {
         await this.serial.writeSettings(target, esc, mergedSettings);
 
         const newInfo = await this.handleReadEsc(target);
+        this.keepEscImage({
+          ...newInfo,
+          index: target,
+        });
         individual[i] = {
           ...individual[i],
           settingsArray: newInfo.settingsArray,
@@ -2508,7 +2909,7 @@ class App extends Component {
           onEscDump={this.handleFirmwareDump}
           onEscsFlashFile={this.handleLocalSubmit}
           onEscsFlashUrl={this.handleFlashUrl}
-          onEscsRead={this.handleReadEscs}
+          onEscsRead={this.handleReadButton}
           onEscsRestoreBeforeFlash={this.handleRestoreBeforeFlash}
           onEscsRestoreSettings={this.handleRestoreSettings}
           onEscsWriteDefaults={this.handleResetDefaultls}
