@@ -1219,3 +1219,106 @@ describe('l\'identifiant de la carte ne sort jamais du navigateur', () => {
     expect(files.every((file) => !('board' in file))).toBeTruthy();
   });
 });
+
+describe('coupure basse tension AM32 activée à la récolte', () => {
+  const eeprom = require('../../../sources/AM32/eeprom').default;
+  const am32 = (index, settings = {}) => ({
+    displayName: 'BANC_4IN1 - AM32, 2.17, Bootloader v13 (PB4), MCU: G071',
+    firmwareName: 'AM32',
+    index,
+    isArm: true,
+    layout: eeprom.LAYOUT,
+    layoutRevision: '2',
+    meta: { available: true },
+    settings: {
+      BEEP_VOLUME: 5,
+      BOOT_BYTE: 1,
+      LAYOUT: 'BANC_4IN1',
+      LOW_VOLTAGE_CUTOFF: 1,
+      MAIN_REVISION: 2,
+      MOTOR_DIRECTION: 0,
+      MOTOR_KV: 40,
+      NAME: 'BANC_4IN1',
+      SUB_REVISION: 17,
+      ...settings,
+    },
+  });
+
+  // changed : réglages changés sur l'ESC 1 depuis la récolte
+  async function sendBeep(changed = {}) {
+    const app = await connect([bluejayBytes()]);
+    let escs = [am32(0), am32(1)];
+    app.serial = {
+      writeSettings: async(index, esc, settings) => {
+        escs = escs.map((item) => (item.index === index ? am32(index, settings) : item));
+      },
+    };
+    app.handleReadEscs = async() => {
+      app.keepEscSettings(escs);
+      store.dispatch(setConnected(escs.length));
+      // Copie : le magasin fige ce qu'il reçoit
+      store.dispatch(setIndividual([...escs]));
+    };
+    await app.handleReadEscs();
+    await app.handleKeepOffline();
+    const drone = findDrone(UID);
+    keepDrone({
+      ...drone,
+      prepared: {
+        escs: escs.map((esc) => ({
+          index: esc.index,
+          settings: {
+            ...esc.settings,
+            BEEP_VOLUME: 4,
+          },
+        })),
+      },
+    });
+    escs = [am32(0, changed), escs[1]];
+    await app.handleReadEscs();
+    await newLog();
+    await app.handleSendPrepared();
+
+    return {
+      escs,
+      log: await newLog(),
+    };
+  }
+
+  it('la règle TrueGlide est dite, jamais « remis comme à la récolte »', async() => {
+    const {
+      escs, log, 
+    } = await sendBeep();
+    expect(escs.map((esc) => [esc.settings.BEEP_VOLUME, esc.settings.LOW_VOLTAGE_CUTOFF])).toEqual([[4, 0], [4, 0]]);
+    expect(log).toMatch(/2 changement\(s\) envoyé\(s\) et relu\(s\) identiques/);
+    expect(log).toMatch(/^Coupure basse tension désactivée \(règle TrueGlide\) : ESC 1, 2$/m);
+    expect(log).not.toMatch(/remis comme à la récolte/);
+    expect(log).not.toMatch(/LOW_VOLTAGE/);
+  });
+
+  it('un vrai réglage remis reste dit, à part, avec son libellé', async() => {
+    const { log } = await sendBeep({ MOTOR_KV: 50 });
+    expect(log).toMatch(/Aussi remis comme à la récolte : ESC 1 · /);
+    expect(log).toMatch(/Coupure basse tension désactivée .* ESC 1, 2/);
+    expect(log).not.toMatch(/MOTOR_KV|LOW_VOLTAGE/);
+  });
+
+  // Seuls ces réglages peuvent être écrits depuis une récolte ou un fichier
+  it.each(['fr', 'en'])('chaque réglage écrit a un libellé (%s)', (lang) => {
+    const sources = require('../../../sources').default;
+    const labels = require(`../../../translations/${lang}/common.json`);
+    const names = new Set(['STARTUP_MELODY', 'STARTUP_MELODY_WAIT_MS']);
+    sources.forEach((source) => {
+      for(let revision = 0; revision < 256; revision += 1) {
+        [source.getCommonSettings(revision), source.getIndividualSettings(revision)].forEach((settings) => {
+          if(settings) {
+            [settings.base, ...Object.values(settings.overrides || {})].flat().filter(Boolean)
+              .forEach((description) => names.add(description.label || description.name));
+          }
+        });
+      }
+    });
+    expect(names.size).toBeGreaterThan(60);
+    expect([...names].filter((name) => labels[name] === undefined)).toEqual([]);
+  });
+});

@@ -2024,15 +2024,18 @@ class App extends Component {
     const inEscs = prepared.filter(isInEsc);
     const already = inEscs.filter((change) => isSameValue(planOf(change.index).inEscs.settings[change.name], change.rawAfter));
     const sent = inEscs.length - already.length;
-    // Réglages changés sur l'ESC depuis la récolte, remis comme à la récolte
-    const others = result.plans
+    const notPrepared = result.plans
       .filter((plan) => result.tried.includes(plan.esc.index) && readSettings(plan.esc.index))
       .flatMap((plan) => getSettingChanges(plan.inEscs, plan.inEscs.settings, plan.settings)
         .filter((change) => !prepared.some((item) => item.index === plan.esc.index && item.name === change.name))
         .map((change) => ({
           ...change,
+          byRule: plan.ruleNames.includes(change.name),
           index: plan.esc.index,
         })));
+    // Réglages changés sur l'ESC depuis la récolte, remis comme à la récolte
+    const others = notPrepared.filter((change) => !change.byRule);
+    const lowVoltage = notPrepared.filter((change) => change.byRule);
 
     // Relu dans le navigateur : un autre onglet a pu préparer d'autres changements
     const current = findDrone(drone.uid) || drone;
@@ -2098,6 +2101,10 @@ class App extends Component {
 
     if(others.length > 0) {
       this.addLogMessage('sendOthersWritten', { names: this.listChanges(others) });
+    }
+
+    if(lowVoltage.length > 0) {
+      this.addLogMessage('sendLowVoltageRule', { escs: this.listEscs(lowVoltage) });
     }
 
     const kept = left.filter((change) => readSettings(change.index));

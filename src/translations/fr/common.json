@@ -342,5 +342,17 @@
   "erasedReason_flashed": "il a été flashé depuis la sauvegarde",
   "erasedReason_mcu": "son processeur n'est pas celui de la sauvegarde",
   "erasedReason_others": "les autres ESC ne sont pas ceux de la sauvegarde",
-  "erasedReason_invalid": "les réglages gardés sont abîmés ou incomplets"
+  "erasedReason_invalid": "les réglages gardés sont abîmés ou incomplets",
+  "escClosedLoopMode": "Mode boucle fermée",
+  "escClosedLoopPGain": "Gain P de la boucle fermée",
+  "escClosedLoopIGain": "Gain I de la boucle fermée",
+  "escMotorGain": "Gain du moteur",
+  "escPWMFrequencyDamped": "Fréquence PWM / amortissement",
+  "escPPMCenterThrottle": "Gaz au centre PPM",
+  "escPWMOutputDither": "Étalement de la sortie PWM",
+  "escEnablePWMInput": "Entrée PWM activée",
+  "escInputPolarity": "Polarité de l'entrée",
+  "Rampup Start Power": "Puissance au début de la montée",
+  "96to48Threshold": "Seuil de passage de 96 à 48 kHz",
+  "48to24Threshold": "Seuil de passage de 48 à 24 kHz"
 }

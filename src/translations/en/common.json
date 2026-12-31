@@ -340,5 +340,17 @@
   "erasedReason_flashed": "it was flashed since the backup",
   "erasedReason_mcu": "its processor is not the one of the backup",
   "erasedReason_others": "the other ESCs are not those of the backup",
-  "erasedReason_invalid": "the kept settings are damaged or incomplete"
+  "erasedReason_invalid": "the kept settings are damaged or incomplete",
+  "escClosedLoopMode": "Closed Loop Mode",
+  "escClosedLoopPGain": "Closed Loop P Gain",
+  "escClosedLoopIGain": "Closed Loop I Gain",
+  "escMotorGain": "Motor Gain",
+  "escPWMFrequencyDamped": "PWM Frequency / Damped",
+  "escPPMCenterThrottle": "PPM Center Throttle",
+  "escPWMOutputDither": "PWM Output Dither",
+  "escEnablePWMInput": "Enable PWM Input",
+  "escInputPolarity": "Input Polarity",
+  "Rampup Start Power": "Rampup Start Power",
+  "96to48Threshold": "96 to 48 kHz Threshold",
+  "48to24Threshold": "48 to 24 kHz Threshold"
 }

@@ -156,5 +156,6 @@
   "oldFormatDrone": "{{drone}} is kept offline in an old format (v44 or before): it is no longer linked to this board, nothing will be sent. Harvest these ESCs again, redo the changes, then remove the old one on the home page",
   "oldFormatChanges": "{{count}} change(s) to redo: {{changes}}",
   "escRotationDiffers": "{{text}}. Do not fly before a check on the bench",
-  "harvestCancelledRotation": "Harvest cancelled: the previous harvest is kept, with the original direction"
+  "harvestCancelledRotation": "Harvest cancelled: the previous harvest is kept, with the original direction",
+  "sendLowVoltageRule": "Low voltage cutoff disabled (TrueGlide rule): ESC {{escs}}"
 }
