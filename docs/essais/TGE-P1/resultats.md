@@ -1,8 +1,8 @@
-# TGE-P1 : résultats (KarRmen, 31/10 et 01/11/2026)
+# TGE-P1 : résultats (31/10 et 01/11/2026)
 
-Drone : KarRmen, SpeedyBee F405 Mini, carte en TRUEGLIDE (« BTFL version : 26.6.2 », firmware du 31/10/2026 14:44:31),
+Drone : SpeedyBee F405 Mini, carte en TRUEGLIDE (« BTFL version : 26.6.2 », firmware du 31/10/2026 14:44:31),
 ESC BLS 35A en **Bluejay** (J-H-40, 0.19, 24 kHz, sens « Reversed », bip 40). Hélices retirées.
-Fait par Johann. Sources : fiche remplie, journal de débogage (31/10 21:24 → 01/11 12:25), captures et échanges.
+Fait par le pilote. Sources : fiche remplie, journal de débogage (31/10 21:24 → 01/11 12:25), captures et échanges.
 
 | N° | Question | Résultat | Preuve / remarque |
 |---|---|---|---|
@@ -16,10 +16,10 @@ Fait par Johann. Sources : fiche remplie, journal de débogage (31/10 21:24 → 
 | 3.1 | Flash des 4 ESC | **oui** | Bluejay 0.19.2 J-H-40 24 kHz, 4 × 10,9 s (21:47) ; au lieu de « passer en Bluejay » : reflash du même firmware, « Migrer les paramètres » |
 | 3.2 | Toujours Bluejay | **oui** | relecture 21:48:32 |
 | 3.3 | Sens des moteurs conservé | **oui** | « Migrated setting MOTOR_DIRECTION », sens « Reversed » |
-| 3.4 | Mélodie au rebranchement | **oui** | confirmé par Johann (fiche du 01/11) |
+| 3.4 | Mélodie au rebranchement | **oui** | confirmé par le pilote (fiche du 01/11) |
 | 4.1 | Refus du mauvais layout | **oui** | 01/11 11:08 : « Layout mismatch… aborted » ×4, 0,1 s, rien écrit |
 | 4.2 | ESC intacts | **oui** | relecture 11:11:03 |
-| 5.1 | Mélodies | **oui** | fait par Johann : nouvelle mélodie jouée, les 4 ESC finissent ensemble |
+| 5.1 | Mélodies | **oui** | fait par le pilote : nouvelle mélodie jouée, les 4 ESC finissent ensemble |
 | 6.1 | Case grisée, texte batterie | **oui** | capture 01/11 |
 | 6.2 | Moteur 1 seul, max 1300 | **oui** | |
 | 6.3 | 4 moteurs, max 1300 | **oui** | |

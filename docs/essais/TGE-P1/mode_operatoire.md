@@ -1,8 +1,8 @@
-# Essai TGE-P1 (TrueGlide ESC Configurator, master be3807a) : KarRmen, ESC BLS 35A en Bluejay, carte en TRUEGLIDE
+# Essai TGE-P1 (TrueGlide ESC Configurator, master be3807a) : ESC BLS 35A en Bluejay, carte en TRUEGLIDE
 
 Date : …… Drone : …… Fait par : ……
 
-Drone : KarRmen, SpeedyBee F405 Mini avec ESC BLS 35A déjà en **Bluejay**, carte en **TRUEGLIDE** (on ne change pas le
+Drone : SpeedyBee F405 Mini avec ESC BLS 35A déjà en **Bluejay**, carte en **TRUEGLIDE** (on ne change pas le
 firmware de la carte), **HÉLICES RETIRÉES**, posé à plat sur la
 table. Radio **éteinte**. Matériel : batterie, câble USB de données, ordinateur avec **Chrome ou Edge**. Rien à
 installer. La batterie n'est branchée que quand c'est demandé, et toujours **débranchée avant de fermer la page**.

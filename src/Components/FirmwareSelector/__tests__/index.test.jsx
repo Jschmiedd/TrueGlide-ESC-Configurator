@@ -677,7 +677,7 @@ describe('FirmwareSelector', () => {
       });
     };
 
-    // Validated on KarRmen: Bluejay 0.19.2, J-H-40, 24 kHz
+    // Validated on the test drone: Bluejay 0.19.2, J-H-40, 24 kHz
     choose('v0.19.2', '24');
     expect(screen.getByText(/firmwareValidatedNote/i)).toBeInTheDocument();
     expect(screen.queryByText(/firmwareNotValidatedNote/i)).not.toBeInTheDocument();

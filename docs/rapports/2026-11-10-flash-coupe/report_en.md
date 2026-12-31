@@ -138,7 +138,7 @@ Frames from the video of test 2:
 
 ## 6.1 The test on v23 (15:51)
 
-On v23, which contained fix 4.1, Johann cut the power again (validated 48 kHz file, SHA-256 checked at 15:51:56). The battery was unplugged around 40 % of the bar, during the **write** of the pages, whereas the 2 previous cuts had happened during the **verification**.
+On v23, which contained fix 4.1, the pilot cut the power again (validated 48 kHz file, SHA-256 checked at 15:51:56). The battery was unplugged around 40 % of the bar, during the **write** of the pages, whereas the 2 previous cuts had happened during the **verification**.
 
 The flash did not give up: about 14 minutes of waiting (from 15:51:56 to the page reload at 16:05:55, then USB unplugged at 16:06:00), with the bar still and the buttons grey. The log shows a "cmd_DeviceRead failed" line at 16:04:25, among the failures of the keep-alive (TestAlive). The flash was therefore not frozen: it kept retrying, very slowly. The retries stack up: each command is retried 10 times with a growing delay (about 21 s), and each check repeats the command up to 10 times (about 3.5 min). At 16:04:25, more than 12 minutes after the start of the flash, it was still retrying, and it only stopped when the page was reloaded.
 
@@ -183,4 +183,4 @@ TrueGlide ESC Configurator is derived from ESC Configurator (stylesuxx/esc-confi
 - `journaux/q6_v23-v24_esc-configurator-log.txt`: full log of test Q6 (v23, 15:58 to 16:09) and of v24 (16:43 to 16:52). The board ID is masked.
 - `journaux/trueglide-esc-reglages_2026-11-10_13-06-56.json`: settings backup taken before the flash and reloaded after the repair.
 - `journaux/trueglide-esc-reglages_2026-11-10_13-25-38.json`: backup taken before the reflash, with ESC 4 in FLASH\*FAILED.
-- Videos of the tests: provided by Johann, not included in the repository because of their size.
+- Videos of the tests: provided by the pilot, not included in the repository because of their size.

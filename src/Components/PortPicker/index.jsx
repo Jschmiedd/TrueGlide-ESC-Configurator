@@ -31,7 +31,7 @@ const OFFLINE_FILE = 'offline-file';
 const ALLOW_PORT = 'allow-port';
 
 /**
- * TrueGlide v43 (bench TGE-V43, asked by Johann): one list next to
+ * TrueGlide v43 (bench TGE-V43): one list next to
  * « Connecter », as in TrueGlide Configurator and Betaflight: the USB ports,
  * « allow another port », the drones whose ESCs are harvested in this
  * browser and « open a settings file ». The speed is always 115200 for the

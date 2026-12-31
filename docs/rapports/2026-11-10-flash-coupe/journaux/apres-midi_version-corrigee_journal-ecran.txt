@@ -1,5 +1,5 @@
 Extrait du journal affiché à l'écran, version corrigée 0.33.0-dev · 7a290f7 (/test/), 10/11/2026.
-Lignes recopiées par Johann, plus récentes en haut, lignes de connexion répétées omises. Les remarques après « <- » sont ajoutées pour le rapport. Identifiant de la carte masqué.
+Lignes recopiées par le pilote, plus récentes en haut, lignes de connexion répétées omises. Les remarques après « <- » sont ajoutées pour le rapport. Identifiant de la carte masqué.
 
 2026-11-10 @ 13:26:49 -- Aucun changement - aucune mise à jour de l'ESC 4
 2026-11-10 @ 13:26:38 -- ESC 4 lu : J-H-40 - Bluejay, 0.19, 48kHz

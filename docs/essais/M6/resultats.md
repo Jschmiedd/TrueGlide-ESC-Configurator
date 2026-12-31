@@ -32,7 +32,7 @@ Après le flash, l'ESC 4 est pourtant relu « 48kHz ». La raison :
 
 ## Journal
 
-esc-configurator-log.txt, identifiant de la carte masqué. Il réunit les 2 fichiers envoyés par Johann :
+esc-configurator-log.txt, identifiant de la carte masqué. Il réunit les 2 fichiers envoyés par le pilote :
 - de 11:24:49 à 11:30:50 : connexion, lecture, flash coupé, blocage, débranchement de l'USB ;
 - de 11:32:17 à 11:40:38 : relectures, reflash, rechargement de la sauvegarde.
 

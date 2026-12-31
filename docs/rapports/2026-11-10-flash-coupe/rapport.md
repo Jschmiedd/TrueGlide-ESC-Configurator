@@ -136,7 +136,7 @@ Images extraites de la vidéo de l'essai 2 :
 
 ## 6.1 L'essai sur la v23 (15:51)
 
-Sur la v23, qui contenait la correction 4.1, Johann a refait une coupure (fichier 48 kHz validé, SHA-256 vérifié à 15:51:56). La batterie a été débranchée vers 40 % de la barre, pendant l'**écriture** des pages, alors que les 2 coupures précédentes étaient tombées pendant la **vérification**.
+Sur la v23, qui contenait la correction 4.1, le pilote a refait une coupure (fichier 48 kHz validé, SHA-256 vérifié à 15:51:56). La batterie a été débranchée vers 40 % de la barre, pendant l'**écriture** des pages, alors que les 2 coupures précédentes étaient tombées pendant la **vérification**.
 
 Le flash n'a pas abandonné : environ 14 minutes d'attente (de 15:51:56 au rechargement de la page à 16:05:55, puis débranchement de l'USB à 16:06:00), avec la barre figée et les boutons gris. Le journal montre une ligne « cmd_DeviceRead failed » à 16:04:25, au milieu des échecs du maintien (TestAlive). Le flash n'était donc pas figé : il réessayait, très lentement. Les essais s'empilent : chaque commande est réessayée 10 fois avec un délai croissant (environ 21 s), et chaque vérification répète la commande jusqu'à 10 fois (environ 3,5 min). À 16:04:25, plus de 12 minutes après le début du flash, il réessayait encore, et ne s'est arrêté qu'au rechargement de la page. Un 2e point faible du code d'origine a aussi été relevé : le délai d'attente d'une commande ne démarrait qu'**après** la fin de son envoi (`src/utils/helpers/QueueProcessor.js`). Un envoi qui ne se termine pas aurait donc bloqué la file sans limite. Ce cas n'est pas prouvé par cet essai, car le journal avait été effacé pendant l'attente : il est corrigé par précaution.
 
@@ -179,4 +179,4 @@ TrueGlide ESC Configurator est un dérivé d'ESC Configurator (stylesuxx/esc-con
 - `journaux/q6_v23-v24_esc-configurator-log.txt` : journal complet de l'essai Q6 (v23, 15:58 à 16:09) et de la v24 (16:43 à 16:52). L'identifiant de la carte est masqué.
 - `journaux/trueglide-esc-reglages_2026-11-10_13-06-56.json` : sauvegarde des réglages prise avant le flash et rechargée après la réparation.
 - `journaux/trueglide-esc-reglages_2026-11-10_13-25-38.json` : sauvegarde prise avant le reflash, avec l'ESC 4 en FLASH\*FAILED.
-- Vidéos de l'essai : fournies par Johann, non jointes au dépôt pour leur taille.
+- Vidéos de l'essai : fournies par le pilote, non jointes au dépôt pour leur taille.
