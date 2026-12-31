@@ -333,5 +333,14 @@
   "rotationDirection": "sens",
   "rotationDiffers": "ESC {{index}} : {{name}} différent de la récolte (récolte {{harvest}}, ESC {{esc}})",
   "confirmHarvestRotation": "ATTENTION, le sens (ou le mode 3D) des ESC n'est plus celui de la récolte :\n{{changes}}\n\nAprès une coupure, un ESC peut revenir à ses valeurs d'usine. La récolte est peut-être la dernière trace du bon sens : une nouvelle récolte la remplace.\n\nRécoltez seulement si vous avez changé ce sens vous-même et contrôlé les moteurs au banc, hélices retirées.\n\nRemplacer la récolte ?",
-  "confirmSendRotationDiffers": "ATTENTION, le sens (ou le mode 3D) des ESC n'est plus celui de la récolte :\n{{changes}}\n\nAprès une coupure, un ESC peut revenir à ses valeurs d'usine. L'envoi ne change jamais le sens : il restera celui de l'ESC. Réglez-le avec les ESC branchés, puis contrôlez les moteurs au banc, hélices retirées. Gardez la récolte : elle tient le sens d'origine.\n\nLes autres réglages préparés remplaceront ceux des ESC. Sauvegarde des ESC enregistrée sur l'ordinateur : {{fileName}}\n\nEnvoyer quand même ?"
+  "confirmSendRotationDiffers": "ATTENTION, le sens (ou le mode 3D) des ESC n'est plus celui de la récolte :\n{{changes}}\n\nAprès une coupure, un ESC peut revenir à ses valeurs d'usine. L'envoi ne change jamais le sens : il restera celui de l'ESC. Réglez-le avec les ESC branchés, puis contrôlez les moteurs au banc, hélices retirées. Gardez la récolte : elle tient le sens d'origine.\n\nLes autres réglages préparés remplaceront ceux des ESC. Sauvegarde des ESC enregistrée sur l'ordinateur : {{fileName}}\n\nEnvoyer quand même ?",
+  "confirmRewriteErasedKept": "Les réglages de l'ESC {{index}} sont effacés. Remettre ceux gardés le {{date}} ?\n\n{{name}}\n\nContinuez seulement si c'est le même ESC, à la même place, jamais changé ni flashé depuis cette date. Avec un autre ESC, le moteur ou l'ESC peut être abîmé.\n\nHélices retirées. L'ESC est ensuite relu et comparé. Vérifiez le sens du moteur au banc.",
+  "erasedReason_type": "ce type d'ESC n'est pas pris en charge, AM32 compris",
+  "erasedReason_noBytes": "ses réglages complets n'ont pas été gardés : pas de récolte, récolte ancienne, ou fichier ancien",
+  "erasedReason_board": "cette sauvegarde n'est pas reconnue comme celle de cette carte de vol",
+  "erasedReason_count": "un ESC n'est pas lu, ou le nombre d'ESC n'est pas celui de la sauvegarde",
+  "erasedReason_flashed": "il a été flashé depuis la sauvegarde",
+  "erasedReason_mcu": "son processeur n'est pas celui de la sauvegarde",
+  "erasedReason_others": "les autres ESC ne sont pas ceux de la sauvegarde",
+  "erasedReason_invalid": "les réglages gardés sont abîmés ou incomplets"
 }

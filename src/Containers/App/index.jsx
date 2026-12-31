@@ -64,6 +64,11 @@ import {
   withHarvestRotation,
   withPrepared,
 } from '../../utils/PreparedChanges';
+import {
+  getKeptOrigin,
+  getRawPage,
+  withRawPages,
+} from '../../utils/ErasedOrigin';
 import { localDate } from '../../utils/LocalDate';
 import {
   disableLowVoltageCut,
@@ -688,7 +693,8 @@ class App extends Component {
    */
   saveSettingsBackup = (savedMessage = 'settingsBackupSaved') => {
     const { individual } = store.getState().escs;
-    const backup = buildBackup(individual.map(this.getEscInEscs));
+    const inEscs = individual.map(this.getEscInEscs);
+    const backup = withRawPages(buildBackup(inEscs), inEscs, this.fcIdentity ? this.fcIdentity.uid : null);
     if(backup.escs.length === 0) {
       return {
         backup: null,
@@ -761,7 +767,8 @@ class App extends Component {
       return;
     }
 
-    const backup = buildBackup(individual.map(this.getEscInEscs), new Date(), getDetectedCells(batteryBeforeRead));
+    const inEscs = individual.map(this.getEscInEscs);
+    const backup = withRawPages(buildBackup(inEscs, new Date(), getDetectedCells(batteryBeforeRead)), inEscs);
     if(backup.escs.length === 0) {
       return;
     }
@@ -790,6 +797,8 @@ class App extends Component {
     const drone = {
       ...this.fcIdentity,
       backup,
+      // v46 (N2) : dates des flashs, pour ne pas remettre des octets d'avant
+      flashed: kept ? kept.flashed : undefined,
       prepared: null,
     };
     const label = droneLabel(drone);
@@ -1122,8 +1131,9 @@ class App extends Component {
     const benchChecked = await ask(this.translate('confirmBenchChecked'));
     const now = new Date();
     const cells = getDetectedCells(batteryBeforeRead);
+    const inEscs = individual.map(this.getEscInEscs);
     const backup = {
-      ...buildBackup(individual.map(this.getEscInEscs), now, cells),
+      ...withRawPages(buildBackup(inEscs, now, cells), inEscs, this.fcIdentity ? this.fcIdentity.uid : null),
       benchChecked,
     };
     if(benchChecked) {
@@ -1173,6 +1183,14 @@ class App extends Component {
 
     if(!this.canWriteBackup(backup, 'settingsRestoreCountMismatch')) {
       return;
+    }
+
+    // v46 (N2) : un ESC effacé d'abord, avec les octets du fichier
+    if(store.getState().escs.individual.some((esc) => isErased(esc))) {
+      await this.repairErasedEscs(null, backup);
+      if(!this.canWriteBackup(backup, 'settingsRestoreCountMismatch')) {
+        return;
+      }
     }
 
     await this.writeBackup(backup, false, true, backup.benchChecked === true);
@@ -1723,22 +1741,44 @@ class App extends Component {
    * v46 (E4) : propose de remettre les réglages d'un ESC effacé, ceux lus dans
    * ce même ESC avant l'écriture ratée. Toujours une question, puis relecture.
    *
+   * v46 (N2) : dans une nouvelle connexion, avec les octets de la récolte de ce
+   * drone, ou ceux du fichier ouvert (file).
+   *
    * @param {Array<number>|null} indexes seulement ces ESC
+   * @param {object|null} file sauvegarde ouverte par le pilote
    */
-  repairErasedEscs = async(indexes = null) => {
+  repairErasedEscs = async(indexes = null, file = null) => {
     const erased = store.getState().escs.individual
       .filter((esc) => isErased(esc) && (!indexes || indexes.includes(esc.index)));
     const tried = [];
     for(let i = 0; i < erased.length; i += 1) {
       const { index } = erased[i];
-      const origin = this.getErasedOrigin(erased[i]);
+      let origin = this.getErasedOrigin(erased[i]);
+      let question = 'confirmRewriteErased';
+      let date = '';
       if(!origin) {
-        this.addLogMessage('escErasedNoOrigin', { index: index + 1 });
-        continue;
+        const kept = this.getKeptPages(file);
+        const found = getKeptOrigin(erased[i], kept, {
+          board: this.fcIdentity ? this.fcIdentity.uid : null,
+          connected: store.getState().escs.connected,
+          individual: store.getState().escs.individual.map(this.getEscInEscs),
+        });
+        if(!found.origin) {
+          this.addLogMessage('escErasedNoOrigin', {
+            index: index + 1,
+            reason: this.translate(`erasedReason_${found.reason}`),
+          });
+          continue;
+        }
+
+        ({ origin } = found);
+        question = 'confirmRewriteErasedKept';
+        date = localDate(kept.backup.date);
       }
 
       const snapshot = this.getEscsSnapshot();
-      if(!(await this.confirmAction('confirmRewriteErased', {
+      if(!(await this.confirmAction(question, {
+        date,
         index: index + 1,
         name: origin.displayName,
       }))) {
@@ -1775,6 +1815,25 @@ class App extends Component {
         JSON.stringify(Array.from(read.settingsArray)) === JSON.stringify(Array.from(origin.settingsArray));
       this.addLogMessage(same ? 'escErasedRewritten' : 'escErasedRewriteFailed', { index: origin.index + 1 });
     });
+  };
+
+  // v46 (N2) : les octets gardés, du fichier ouvert ou de la récolte
+  getKeptPages = (file) => {
+    const drone = this.fcIdentity ? findDrone(this.fcIdentity.uid) : null;
+    const flashed = drone ? drone.flashed : null;
+    if(file) {
+      return {
+        backup: file,
+        board: file.board,
+        flashed,
+      };
+    }
+
+    return drone ? {
+      backup: drone.backup,
+      board: drone.uid,
+      flashed,
+    } : null;
   };
 
   // Bouton « Lire les paramètres »
@@ -2002,12 +2061,21 @@ class App extends Component {
         ...current.backup,
         date: remaining.length === 0 ? new Date().toISOString() : current.backup.date,
         escs: current.backup.escs.map((harvest) => {
-          const settings = readSettings(harvest.index);
+          const read = readSettings(harvest.index);
+          if(!read) {
+            return harvest;
+          }
 
-          return settings ? {
+          const settings = withHarvestRotation(current, harvest.index, read);
+
+          return {
             ...harvest,
-            settings: withHarvestRotation(current, harvest.index, settings),
-          } : harvest;
+            raw: getRawPage({
+              ...individual.find((esc) => esc.index === harvest.index),
+              settings,
+            }) || undefined,
+            settings,
+          };
         }),
       },
       prepared: remaining.length === 0 ? null : { escs: remaining },
@@ -2117,6 +2185,7 @@ class App extends Component {
         this.markEscsChanged();
         // v46 (E4) : après un flash, les octets lus avant ne valent plus
         delete this.escImages[target];
+        this.markEscFlashed(target);
         result = await this.serial.writeHex(target, esc, text, force, migration, updateProgress);
       } catch(e) {
         // ESC type that can not be flashed here (Atmel, unknown): nothing written (audit N3)
@@ -2169,6 +2238,23 @@ class App extends Component {
 
     if(failed) {
       this.addLogMessage('flashRecoveryHelp');
+    }
+  };
+
+  /**
+   * v46 (N2) : date du flash de cet ESC, gardée avec le drone : les octets
+   * d'une récolte ou d'un fichier plus anciens ne sont plus remis.
+   */
+  markEscFlashed = (target) => {
+    const drone = this.fcIdentity ? findDrone(this.fcIdentity.uid) : null;
+    if(drone) {
+      keepDrone({
+        ...drone,
+        flashed: {
+          ...drone.flashed,
+          [target]: new Date().toISOString(),
+        },
+      });
     }
   };
 

@@ -18,6 +18,10 @@ import {
 import {
   countPrepared, getRotationDifferences, 
 } from '../../../utils/PreparedChanges';
+import {
+  getKeptOrigin, withRawPages, 
+} from '../../../utils/ErasedOrigin';
+import { buildBackup } from '../../../utils/SettingsBackup';
 import { store } from '../../../store';
 import {
   setConnected,
@@ -391,7 +395,6 @@ describe('E2 : gaz mini, maxi et centre de BLHeli_S', () => {
   });
 
   it('sont remis depuis un fichier, bornes comprises', async() => {
-    const { buildBackup } = require('../../../utils/SettingsBackup');
     const app = await connect([blheliSBytes(PPM)]);
     const file = JSON.stringify(buildBackup(store.getState().escs.individual));
     bench.memories[0].set(blheliSBytes(), EEPROM);
@@ -494,7 +497,6 @@ describe('E3 et E4 : sauvegarde remise, ou pas', () => {
   });
 
   it('un BLHeli_S effacé n\'est jamais « relu identique »', async() => {
-    const { buildBackup } = require('../../../utils/SettingsBackup');
     const app = await connect([blheliSBytes({ BEEP_STRENGTH: 70 })]);
     const file = JSON.stringify(buildBackup(store.getState().escs.individual));
     bench.memories[0].set(blheliSBytes(), EEPROM);
@@ -871,4 +873,249 @@ it('relu différent : le libellé de l\'écran, pas le nom interne', async() => 
   const log = await newLog();
   expect(log).toMatch(/ESC 1 : relu différent de ce qui a été écrit : /);
   expect(log).not.toMatch(/BEEP_STRENGTH/);
+});
+
+describe('N2 : ESC effacé dans une nouvelle connexion', () => {
+  const BYTES = Array.from(bluejayBytes());
+  const isKeptQuestion = (text) => /Remettre ceux gardés le/.test(text);
+  const wipe = (index) => bench.memories[index].fill(0xFF, EEPROM, EEPROM + 512);
+
+  // Page d'un ESC redémarré après l'effacement, d'après les sources (Bluejay
+  // 0.21 Modules/Eeprom.asm ; BLHeli_S 16.7 BLHeliPgm.inc) : réglages d'usine,
+  // modèle, processeur, nom et mélodie laissés vides
+  const restart = (index, settings = {}) => {
+    const bytes = bluejayBytes(settings);
+    bytes.fill(0xFF, 0x40);
+    bench.memories[index].fill(0xFF, EEPROM, EEPROM + 512);
+    bench.memories[index].set(bytes, EEPROM);
+  };
+
+  // Nouvelle page, même drone : rien n'a été lu avant
+  async function reconnect(change = () => {}) {
+    const app = new App();
+    app.serial = bench.serial;
+    app.fcIdentity = {
+      board: 'SPEEDYBEEF405MINI',
+      fcUid: UID,
+      name: 'Banc',
+      uid: UID,
+    };
+    app.lastConnected = bench.memories.length;
+    store.dispatch(setIndividual([]));
+    store.dispatch(setConnected(bench.memories.length));
+    store.dispatch(setOpen(true));
+    store.dispatch(setFourWay(true));
+    change(app);
+    questions = [];
+    bench.writes = [];
+    await newLog();
+    await readButton(app);
+
+    return app;
+  }
+
+  async function harvested() {
+    const app = await connect([1, 2, 3, 4].map(() => bluejayBytes()));
+    await app.handleKeepOffline();
+
+    return app;
+  }
+
+  [
+    ['page vide', wipe],
+    ['ESC redémarré, identité vide', (index) => restart(index, { MOTOR_DIRECTION: 2 })],
+  ].forEach(([name, erase]) => it(`de bout en bout : coupure, nouvelle connexion, remise, envoi (${name})`, async() => {
+    const app = await harvested();
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 70 }));
+    let count = 0;
+    bench.onWrite = () => {
+      count += 1;
+      if(count === 3) {
+        app.serial = undefined;
+        app.lastConnected = 0;
+        store.dispatch(setIndividual([]));
+        throw new Error('unplugged');
+      }
+    };
+    answer = (text) => !isKeptQuestion(text) && !/Remettre/.test(text);
+    await app.handleSendPrepared();
+    bench.onWrite = () => {};
+    const erased = [0, 1, 2, 3].find((index) => bench.bytes(index).every((byte) => byte === 0xFF));
+    expect(erased).toEqual(2);
+    erase(erased);
+
+    answer = () => true;
+    const again = await reconnect();
+    expect(questions).toHaveLength(1);
+    expect(questions[0]).toMatch(/^Les réglages de l'ESC 3 sont effacés\. Remettre ceux gardés le/);
+    expect(questions[0]).toMatch(/J-H-40 - Bluejay, 0\.21/);
+    expect(questions[0]).toMatch(/jamais changé ni flashé/);
+    let log = await newLog();
+    expect(log).toMatch(/ESC 3 : tous ses réglages sont effacés/);
+    expect(log).toMatch(/ESC 3 : réglages d'avant remis et relus identiques\. Vérifiez le sens du moteur au banc/);
+    expect(bench.bytes(2)).toEqual(BYTES);
+    expect(bench.writes).toEqual([2]);
+
+    await again.handleSendPrepared();
+    log = await newLog();
+    expect([0, 1, 2, 3].map((i) => bench.value(i, 'BEEP_STRENGTH'))).toEqual([70, 70, 70, 70]);
+    expect(countPrepared(findDrone(UID))).toEqual(0);
+    expect(log).not.toMatch(/Ne pas voler|NE PAS VOLER/);
+
+    // La récolte tient maintenant les octets envoyés : remise encore possible
+    const sent = bench.bytes(1);
+    erase(1);
+    await reconnect();
+    expect(bench.bytes(1)).toEqual(sent);
+  }));
+
+  it('identité vide : ni récolte, ni envoi, ni écriture', async() => {
+    const app = await harvested();
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 70 }));
+    const { backup } = findDrone(UID);
+    restart(2);
+    answer = () => false;
+    const again = await reconnect();
+    await again.handleKeepOffline();
+    await again.handleSendPrepared();
+    const log = await newLog();
+    expect(log).toMatch(/ESC 3 : réglages toujours effacés, rien n'a été écrit/);
+    expect(log).toMatch(/Récolte refusée/);
+    expect(log).toMatch(/Rien n'a été envoyé : les réglages de l'ESC 3 sont effacés/);
+    expect(log).not.toMatch(/refaire la récolte/);
+    expect(bench.writes).toEqual([]);
+    expect(findDrone(UID).backup).toEqual(backup);
+  });
+
+  it('identité à moitié vide : pas un ESC effacé, rien n\'est proposé', async() => {
+    await harvested();
+    bench.memories[2].fill(0xFF, EEPROM + 0x40, EEPROM + 0x60);
+    await reconnect();
+    expect(questions).toEqual([]);
+    expect(bench.writes).toEqual([]);
+  });
+
+  const change = (update) => {
+    const drone = findDrone(UID);
+    update(drone);
+    keepDrone(drone);
+  };
+  const first = 0;
+  it.each([
+    ['récolte sans octets (ancienne)', /n'ont pas été gardés/, () => change((drone) => {
+      delete drone.backup.escs[2].raw;
+    })],
+    ['autre carte de vol', /n'ont pas été gardés/, () => {}, (app) => {
+      app.fcIdentity.uid = 'ffffffffffffffffffffffff';
+    }],
+    ['autre nombre d\'ESC', /nombre d'ESC/, () => change((drone) => {
+      drone.backup.count = 3;
+      drone.backup.escs = drone.backup.escs.slice(1);
+    })],
+    ['un ESC non lu', /un ESC n'est pas lu/, () => {
+      bench.silent = [first];
+    }],
+    ['autre processeur', /son processeur n'est pas/, () => {
+      bench.signatures[2] = 0xE8B1;
+    }],
+    ['un autre ESC a changé', /les autres ESC/, () => {
+      bench.memories[first].set(bluejayBytes({ LAYOUT: '#B_H_30#' }), EEPROM);
+    }],
+    ['un autre ESC est effacé aussi', /les autres ESC/, () => wipe(first)],
+    ['octets coupés', /abîmés ou incomplets/, () => change((drone) => {
+      drone.backup.escs[2].raw.bytes = drone.backup.escs[2].raw.bytes.slice(0, -2);
+    })],
+    ['octets changés', /abîmés ou incomplets/, () => change((drone) => {
+      drone.backup.escs[2].raw.bytes = drone.backup.escs[2].raw.bytes.replace(/^..../, '0014');
+    })],
+    ['modèle illisible', /abîmés ou incomplets/, () => change((drone) => {
+      const { raw } = drone.backup.escs[2];
+      raw.bytes = `${raw.bytes.slice(0, 0x80)}${'20'.repeat(16)}${raw.bytes.slice(0xA0)}`;
+      drone.backup.escs[2].settings.LAYOUT = '';
+    })],
+    ['processeur des octets pas d\'accord avec la signature', /abîmés ou incomplets/, () => {
+      change((drone) => {
+        drone.backup.escs[2].raw.signature = 0xE8B1;
+      });
+      bench.signatures[2] = 0xE8B1;
+    }],
+    ['flashé depuis (date gardée)', /flashé depuis/, () => change((drone) => {
+      drone.flashed = { 2: '2999-01-01T00:00:00.000Z' };
+    })],
+    ['flashé depuis (autre version au redémarrage)', /flashé depuis/, () => restart(2, { SUB_REVISION: 20 })],
+  ])('refus : %s', async(...row) => {
+    const [, reason, prepare, connection] = row;
+    await harvested();
+    wipe(2);
+    prepare();
+    const before = bench.memories.map((memory) => Array.from(memory));
+    await reconnect(connection);
+    expect(questions).toEqual([]);
+    expect(await newLog()).toMatch(new RegExp(`ESC 3 effacé : ce logiciel ne peut pas réparer cet ESC .*${reason.source}`));
+    expect(bench.memories.map((memory) => Array.from(memory))).toEqual(before);
+  });
+
+  it('AM32 effacé : jamais remis', () => {
+    const erased = {
+      index: 0,
+      isArm: true,
+      meta: { signature: 0x3506 },
+      settingsArray: new Array(48).fill(0xFF),
+    };
+    expect(getKeptOrigin(erased, null, {}).reason).toEqual('type');
+  });
+
+  it('un flash date le drone gardé, et la date suit la nouvelle récolte', async() => {
+    const { setTargets } = require('../escsSlice');
+    const app = await harvested();
+    app.serial.flashPreflight = jest.fn();
+    app.serial.getLastFlashError = () => 'write';
+    app.serial.writeHex = jest.fn(async() => null);
+    store.dispatch(setTargets([1]));
+    await app.flash('', false, 'same');
+    expect(Object.keys(findDrone(UID).flashed)).toEqual(['1']);
+    wipe(1);
+    await reconnect();
+    expect(questions).toEqual([]);
+    expect(await newLog()).toMatch(/ESC 2 effacé .*flashé depuis/);
+    bench.memories[1].set(bluejayBytes(), EEPROM);
+    const again = await reconnect();
+    await again.handleKeepOffline();
+    expect(Object.keys(findDrone(UID).flashed)).toEqual(['1']);
+  });
+
+  describe('depuis le fichier de sauvegarde', () => {
+    const getEscFile = (app) => {
+      const inEscs = store.getState().escs.individual.map(app.getEscInEscs);
+
+      return JSON.stringify(withRawPages(buildBackup(inEscs), inEscs, UID));
+    };
+
+    it('sans récolte : remis, puis plus rien à écrire', async() => {
+      const file = getEscFile(await connect([bluejayBytes(), bluejayBytes()]));
+      restart(1);
+      const app = await reconnect();
+      expect(await newLog()).toMatch(/ESC 2 effacé .*n'ont pas été gardés/);
+      await app.handleRestoreSettings(file);
+      expect(questions.filter(isKeptQuestion)).toHaveLength(1);
+      expect(bench.bytes(1)).toEqual(BYTES);
+      expect(await newLog()).toMatch(/ESC 2 : réglages d'avant remis/);
+    });
+
+    it.each([
+      ['fichier sans carte de vol', (file) => delete file.board, /carte de vol/],
+      ['fichier d\'une autre carte', (file) => Object.assign(file, { board: 'f'.repeat(24) }), /carte de vol/],
+      ['fichier d\'avant, sans octets', (file) => file.escs.forEach((esc) => delete esc.raw), /n'ont pas été gardés/],
+    ])('refus : %s', async(name, update, reason) => {
+      const file = JSON.parse(getEscFile(await connect([bluejayBytes(), bluejayBytes()])));
+      update(file);
+      wipe(1);
+      const app = await reconnect();
+      await newLog();
+      await app.handleRestoreSettings(JSON.stringify(file));
+      expect(questions.some(isKeptQuestion)).toBeFalsy();
+      expect(await newLog()).toMatch(reason);
+      expect(bench.bytes(1).every((byte) => byte === 0xFF)).toBeTruthy();
+    });
+  });
 });

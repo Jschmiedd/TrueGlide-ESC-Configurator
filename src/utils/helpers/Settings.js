@@ -1,6 +1,10 @@
 import am32Eeprom from '../../sources/AM32/eeprom';
 import { getSource } from './General';
 
+// Modèle, processeur et nom dans la page des réglages SiLabs (48 octets)
+const IDENTITY_START = 0x40;
+const IDENTITY_END = 0x70;
+
 /**
  * The different ways settings can be handled when flashing new firmware:
  * migrating only between versions of the same firmware, migrating between
@@ -259,8 +263,18 @@ function isLayoutNotDescribed(esc) {
  * @returns {boolean}
  */
 function isErased(esc) {
-  return Boolean(esc && esc.settingsArray && esc.settingsArray.length > 0) &&
-    Array.from(esc.settingsArray).every((byte) => byte === 0xFF);
+  if(!esc || !esc.settingsArray || esc.settingsArray.length === 0) {
+    return false;
+  }
+
+  const bytes = Array.from(esc.settingsArray);
+  const isBlank = (part) => part.every((byte) => byte === 0xFF);
+
+  // SiLabs redémarré après l'effacement : Bluejay (Modules/Eeprom.asm) et
+  // BLHeli_S (BLHeliPgm.inc) remettent leurs réglages d'usine, mais recopient
+  // modèle, processeur et nom tels qu'ils les ont trouvés : vides
+  return isBlank(bytes) || Boolean(esc.isSiLabs && bytes.length >= IDENTITY_END &&
+    isBlank(bytes.slice(IDENTITY_START, IDENTITY_END)));
 }
 
 const FLASH_BLOCKED_NAMES = ['BLHeli_32', 'AM32-PIN'];

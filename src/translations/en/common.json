@@ -331,5 +331,14 @@
   "rotationDirection": "direction",
   "rotationDiffers": "ESC {{index}}: {{name}} differs from the harvest (harvest {{harvest}}, ESC {{esc}})",
   "confirmHarvestRotation": "WARNING, the direction (or 3D mode) of the ESCs is no longer the one of the harvest:\n{{changes}}\n\nAfter a power cut, an ESC can go back to its factory values. The harvest may be the last record of the right direction: a new harvest replaces it.\n\nHarvest only if you changed this direction yourself and checked the motors on the bench, propellers removed.\n\nReplace the harvest?",
-  "confirmSendRotationDiffers": "WARNING, the direction (or 3D mode) of the ESCs is no longer the one of the harvest:\n{{changes}}\n\nAfter a power cut, an ESC can go back to its factory values. Sending never changes the direction: it stays as it is in the ESC. Set it with the ESCs connected, then check the motors on the bench, propellers removed. Keep the harvest: it holds the original direction.\n\nThe other prepared settings will replace those of the ESCs. Backup of the ESCs saved on the computer: {{fileName}}\n\nSend anyway?"
+  "confirmSendRotationDiffers": "WARNING, the direction (or 3D mode) of the ESCs is no longer the one of the harvest:\n{{changes}}\n\nAfter a power cut, an ESC can go back to its factory values. Sending never changes the direction: it stays as it is in the ESC. Set it with the ESCs connected, then check the motors on the bench, propellers removed. Keep the harvest: it holds the original direction.\n\nThe other prepared settings will replace those of the ESCs. Backup of the ESCs saved on the computer: {{fileName}}\n\nSend anyway?",
+  "confirmRewriteErasedKept": "The settings of ESC {{index}} are erased. Write back those kept on {{date}}?\n\n{{name}}\n\nContinue only if it is the same ESC, at the same place, never replaced nor flashed since that date. With another ESC, the motor or the ESC can be damaged.\n\nPropellers removed. The ESC is then read back and compared. Check the motor direction on the bench.",
+  "erasedReason_type": "this type of ESC is not supported, AM32 included",
+  "erasedReason_noBytes": "its complete settings were not kept: no harvest, an old harvest, or an old file",
+  "erasedReason_board": "this backup is not recognised as the one of this flight controller",
+  "erasedReason_count": "an ESC is not read, or the number of ESCs is not the one of the backup",
+  "erasedReason_flashed": "it was flashed since the backup",
+  "erasedReason_mcu": "its processor is not the one of the backup",
+  "erasedReason_others": "the other ESCs are not those of the backup",
+  "erasedReason_invalid": "the kept settings are damaged or incomplete"
 }

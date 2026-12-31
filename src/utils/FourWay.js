@@ -957,9 +957,9 @@ class FourWay {
 
   /**
    * v46 (E4) : remet, octet pour octet, les réglages lus plus tôt dans le même
-   * ESC (« esc »), quand sa mémoire de réglages est entièrement effacée.
+   * ESC (« esc »), quand sa mémoire de réglages est effacée (vide, ou identité vide).
    * Seulement SiLabs (BLHeli_S, Bluejay). Tout est contrôlé ici, juste avant
-   * d'écrire : même processeur (signature du bootloader) et mémoire vide.
+   * d'écrire : même processeur (signature du bootloader) et mémoire effacée.
    *
    * @param {number} target
    * @param {object} esc ESC lu avant l'effacement, avec tous ses octets
@@ -981,7 +981,10 @@ class FourWay {
     const image = Uint8Array.from(esc.settingsArray);
 
     const current = (await this.read(eepromOffset, esc.layoutSize)).params;
-    if(current.length !== image.length || !isErased({ settingsArray: current })) {
+    if(current.length !== image.length || !isErased({
+      isSiLabs: true,
+      settingsArray: current,
+    })) {
       throw new Error('The settings are not erased');
     }
 
