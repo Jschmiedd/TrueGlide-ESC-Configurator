@@ -65,6 +65,7 @@ import {
   withPrepared,
 } from '../../utils/PreparedChanges';
 import {
+  getBoardPrint,
   getKeptOrigin,
   getRawPage,
   withRawPages,
@@ -509,6 +510,8 @@ class App extends Component {
         // it, to find the board of this drone
         fcUid,
         uid: fcUid,
+        // v46 (N2) : la seule trace de cette carte dans les fichiers
+        print: await getBoardPrint(fcUid),
         name: craftName,
         board: boardInfo.boardName || boardInfo.targetName || boardInfo.boardIdentifier,
       };
@@ -694,7 +697,7 @@ class App extends Component {
   saveSettingsBackup = (savedMessage = 'settingsBackupSaved') => {
     const { individual } = store.getState().escs;
     const inEscs = individual.map(this.getEscInEscs);
-    const backup = withRawPages(buildBackup(inEscs), inEscs, this.fcIdentity ? this.fcIdentity.uid : null);
+    const backup = withRawPages(buildBackup(inEscs), inEscs, this.fcIdentity ? this.fcIdentity.print : null);
     if(backup.escs.length === 0) {
       return {
         backup: null,
@@ -1133,7 +1136,7 @@ class App extends Component {
     const cells = getDetectedCells(batteryBeforeRead);
     const inEscs = individual.map(this.getEscInEscs);
     const backup = {
-      ...withRawPages(buildBackup(inEscs, now, cells), inEscs, this.fcIdentity ? this.fcIdentity.uid : null),
+      ...withRawPages(buildBackup(inEscs, now, cells), inEscs, this.fcIdentity ? this.fcIdentity.print : null),
       benchChecked,
     };
     if(benchChecked) {
@@ -1759,7 +1762,6 @@ class App extends Component {
       if(!origin) {
         const kept = this.getKeptPages(file);
         const found = getKeptOrigin(erased[i], kept, {
-          board: this.fcIdentity ? this.fcIdentity.uid : null,
           connected: store.getState().escs.connected,
           individual: store.getState().escs.individual.map(this.getEscInEscs),
         });
@@ -1824,15 +1826,15 @@ class App extends Component {
     if(file) {
       return {
         backup: file,
-        board: file.board,
         flashed,
+        sameBoard: Boolean(file.board && this.fcIdentity && file.board === this.fcIdentity.print),
       };
     }
 
     return drone ? {
       backup: drone.backup,
-      board: drone.uid,
       flashed,
+      sameBoard: true,
     } : null;
   };
 

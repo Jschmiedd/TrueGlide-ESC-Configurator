@@ -1699,6 +1699,8 @@ describe('App connection with a slow flight controller', () => {
     expect(app.fcIdentity).toEqual({
       // v45 (lot II): the same unique ID as TrueGlide Configurator writes it
       fcUid: '0000000100000002',
+      // Pas de calcul d'empreinte dans ce navigateur simulé
+      print: null,
       uid: '0000000100000002',
       name: 'Mini',
       board: 'SPEEDYBEEF405MINI',
@@ -1722,6 +1724,8 @@ describe('App connection with a slow flight controller', () => {
 
     expect(app.fcIdentity).toEqual({
       fcUid: '0000000100000002',
+      // Pas de calcul d'empreinte dans ce navigateur simulé
+      print: null,
       uid: '0000000100000002',
       name: '',
       board: 'S7X2',

@@ -4,6 +4,7 @@
  * sauvegarde. Le firmware de l'ESC n'est jamais touché. Dans le doute, rien.
  */
 import Convert from './helpers/Convert';
+import { sha256 } from './FirmwareIntegrity';
 import { getSource } from './helpers/General';
 import {
   isErased, isFlashFailed, 
@@ -57,8 +58,23 @@ function getRawPage(esc) {
 }
 
 /**
- * La sauvegarde avec les octets de chaque ESC qui en a, et la carte de vol
- * (board) où elle est faite.
+ * Empreinte de la carte de vol pour les fichiers, qui se partagent : son
+ * identifiant n'y est jamais. Null si le navigateur ne sait pas la calculer.
+ *
+ * @param {string} uid
+ * @returns {Promise<string|null>}
+ */
+async function getBoardPrint(uid) {
+  try {
+    return await sha256(`TrueGlide-ESC carte de vol 1:${uid}`);
+  } catch(e) {
+    return null;
+  }
+}
+
+/**
+ * La sauvegarde avec les octets de chaque ESC qui en a, et l'empreinte de la
+ * carte de vol (board) où elle est faite, si elle est connue.
  */
 function withRawPages(backup, individual, board = null) {
   const escs = backup.escs.map((saved) => {
@@ -122,9 +138,9 @@ function readRawPage(saved) {
  * Les octets gardés pour cet ESC effacé, ou la raison du refus.
  *
  * @param {object} erased ESC lu, effacé
- * @param {object} kept { backup, board, flashed } : récolte ou fichier, carte
- * de vol où il a été fait, dates des flashs connus par ESC
- * @param {object} now { board, connected, individual } : la connexion en cours
+ * @param {object} kept { backup, sameBoard, flashed } : récolte ou fichier,
+ * fait avec cette carte de vol ou non, dates des flashs connus par ESC
+ * @param {object} now { connected, individual } : la connexion en cours
  * @returns {object} { origin } ou { reason }
  */
 function getKeptOrigin(erased, kept, now) {
@@ -138,7 +154,7 @@ function getKeptOrigin(erased, kept, now) {
     return refuse('noBytes');
   }
 
-  if(!now.board || kept.board !== now.board) {
+  if(!kept.sameBoard) {
     return refuse('board');
   }
 
@@ -174,6 +190,7 @@ function getKeptOrigin(erased, kept, now) {
 }
 
 export {
+  getBoardPrint,
   getKeptOrigin,
   getRawPage,
   withRawPages,

@@ -38,6 +38,8 @@ import { App } from '../';
 
 const EEPROM = 0x1A00;
 const UID = '0025003a5856500a20383634';
+// printf 'TrueGlide-ESC carte de vol 1:0025003a5856500a20383634' | sha256sum
+const PRINT = '24a855e551cb2c24eccbf9aafd8d3bc48169e7d510440026383b4a05fbd98097';
 
 const bluejayBytes = (settings = {}) => Convert.objectToSettingsArray({
   ...Object.fromEntries(Object.keys(bluejayEeprom.LAYOUT).map((name) => [name, 0])),
@@ -150,6 +152,7 @@ async function connect(images) {
     board: 'SPEEDYBEEF405MINI',
     fcUid: UID,
     name: 'Banc',
+    print: PRINT,
     uid: UID,
   };
   app.lastConnected = images.length;
@@ -898,6 +901,7 @@ describe('N2 : ESC effacé dans une nouvelle connexion', () => {
       board: 'SPEEDYBEEF405MINI',
       fcUid: UID,
       name: 'Banc',
+      print: PRINT,
       uid: UID,
     };
     app.lastConnected = bench.memories.length;
@@ -1088,7 +1092,7 @@ describe('N2 : ESC effacé dans une nouvelle connexion', () => {
     const getEscFile = (app) => {
       const inEscs = store.getState().escs.individual.map(app.getEscInEscs);
 
-      return JSON.stringify(withRawPages(buildBackup(inEscs), inEscs, UID));
+      return JSON.stringify(withRawPages(buildBackup(inEscs), inEscs, PRINT));
     };
 
     it('sans récolte : remis, puis plus rien à écrire', async() => {
@@ -1104,7 +1108,8 @@ describe('N2 : ESC effacé dans une nouvelle connexion', () => {
 
     it.each([
       ['fichier sans carte de vol', (file) => delete file.board, /carte de vol/],
-      ['fichier d\'une autre carte', (file) => Object.assign(file, { board: 'f'.repeat(24) }), /carte de vol/],
+      ['fichier d\'une autre carte', (file) => Object.assign(file, { board: 'f'.repeat(64) }), /carte de vol/],
+      ['identifiant en clair au lieu de l\'empreinte', (file) => Object.assign(file, { board: UID }), /carte de vol/],
       ['fichier d\'avant, sans octets', (file) => file.escs.forEach((esc) => delete esc.raw), /n'ont pas été gardés/],
     ])('refus : %s', async(name, update, reason) => {
       const file = JSON.parse(getEscFile(await connect([bluejayBytes(), bluejayBytes()])));
@@ -1117,5 +1122,100 @@ describe('N2 : ESC effacé dans une nouvelle connexion', () => {
       expect(await newLog()).toMatch(reason);
       expect(bench.bytes(1).every((byte) => byte === 0xFF)).toBeTruthy();
     });
+  });
+});
+
+describe('l\'identifiant de la carte ne sort jamais du navigateur', () => {
+  const WORDS = [0x25003a, 0x5856500a, 0x20383634];
+  const { crypto } = window;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'crypto', {
+      configurable: true,
+      value: crypto,
+    });
+  });
+
+  // Vraie connexion, puis tout ce qui se télécharge ou se copie : fichiers,
+  // journal ; rend les fichiers JSON
+  async function useEverything(webcrypto) {
+    Object.defineProperty(window, 'crypto', {
+      configurable: true,
+      value: webcrypto,
+    });
+    global.TextEncoder = global.TextEncoder || require('util').TextEncoder;
+    const blobs = [];
+    URL.createObjectURL = (blob) => {
+      blobs.push(blob);
+
+      return 'blob:x';
+    };
+    bench = makeBench([bluejayBytes(), bluejayBytes()]);
+    const answers = {
+      getApiVersion: { apiVersion: '1.46' },
+      getBoardInfo: { boardName: 'SPEEDYBEEF405MINI' },
+      getBuildInfo: { buildInfo: '' },
+      getCraftName: { craftName: 'Banc' },
+      getFcVariant: { flightControllerIdentifier: 'BTFL' },
+      getFcVersion: { flightControllerVersion: '4.5' },
+      getFeatures: {},
+      getMotorData: [1000],
+      getUid: { uid: WORDS },
+    };
+    const app = new App();
+    app.serial = {
+      ...bench.serial,
+      ...Object.fromEntries(Object.entries(answers).map(([name, value]) => [name, async() => value])),
+      close: jest.fn(),
+      open: jest.fn(),
+      setLogCallback: jest.fn(),
+      setMotorStopValue: jest.fn(),
+    };
+    await app.handleConnect({ preventDefault: () => {} });
+    app.lastConnected = 2;
+    store.dispatch(setConnected(2));
+    store.dispatch(setFourWay(true));
+    await readButton(app);
+    await app.handleSaveEscSettings();
+    await app.handleKeepOffline();
+    store.dispatch(setOpen(false));
+    app.handleOpenKeptDrone(UID);
+    setCommon({ BEEP_STRENGTH: 70 });
+    app.handlePrepareOffline();
+    app.handleSaveOffline();
+    await app.handleCloseOffline();
+    store.dispatch(setOpen(true));
+    store.dispatch(setFourWay(true));
+    await readButton(app);
+    await app.handleSendPrepared();
+    await app.handleResetDefaultls();
+    expect(blobs.length).toBeGreaterThanOrEqual(4);
+
+    const files = await Promise.all(blobs.map((blob) => new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(blob);
+    })));
+    const log = store.getState().log.logTimestamped.map((line) => line.html).join('\n');
+    const words = WORDS.map((word) => word.toString(16));
+    [...files, log, ...questions].forEach((text) => {
+      expect(text.toLowerCase()).not.toContain(UID);
+      // Ancienne forme, et chaque mot de 32 bits assez long pour le reconnaître
+      expect(text.toLowerCase()).not.toContain(words.join(''));
+      words.slice(1).forEach((word) => expect(text.toLowerCase()).not.toContain(word));
+    });
+
+    return files.map((text) => JSON.parse(text));
+  }
+
+  it('fichiers, journal et questions : seulement l\'empreinte', async() => {
+    const files = await useEverything(require('crypto').webcrypto);
+    expect(files[0].board).toEqual(PRINT);
+    expect(files.every((file) => [undefined, PRINT].includes(file.board))).toBeTruthy();
+  });
+
+  it('navigateur sans calcul d\'empreinte : pas de champ, donc pas de remise depuis le fichier', async() => {
+    const files = await useEverything({});
+    expect(files.every((file) => !('board' in file))).toBeTruthy();
   });
 });
