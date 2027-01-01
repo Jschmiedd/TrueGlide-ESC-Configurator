@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/TrueGlide-ESC-Configurator/test/static/css/main.244b3514.css",
-    "main.js": "/TrueGlide-ESC-Configurator/test/static/js/main.81f71567.js",
+    "main.js": "/TrueGlide-ESC-Configurator/test/static/js/main.623388e3.js",
     "static/js/754.6b9508bc.chunk.js": "/TrueGlide-ESC-Configurator/test/static/js/754.6b9508bc.chunk.js",
     "service-worker.js": "/TrueGlide-ESC-Configurator/test/service-worker.js",
     "static/media/trueglide_hors_ligne.webp": "/TrueGlide-ESC-Configurator/test/static/media/trueglide_hors_ligne.aaa6bea5f2a14cbce1fb.webp",
@@ -13,6 +13,6 @@
   },
   "entrypoints": [
     "static/css/main.244b3514.css",
-    "static/js/main.81f71567.js"
+    "static/js/main.623388e3.js"
   ]
 }
