@@ -35,6 +35,7 @@ import {
   setOffline,
   setOpen,
 } from '../serialSlice';
+import { setWriting } from '../stateSlice';
 import { App } from '../';
 
 const EEPROM = 0x1A00;
@@ -1633,6 +1634,8 @@ describe('v47 : chaque ESC garde sa place, chaque lecture son port', () => {
       bench.serial.writeSettings = write;
     };
     const reopen = async(app) => {
+      // Une page rouverte ne sait plus qu'une écriture était en cours
+      store.dispatch(setWriting(false));
       const next = new App();
       Object.assign(next, {
         fcIdentity: app.fcIdentity,
@@ -1664,6 +1667,44 @@ describe('v47 : chaque ESC garde sa place, chaque lecture son port', () => {
 
       await reopen(app);
       expect(await newLog()).not.toMatch(/pas allé au bout/);
+    });
+
+    it('envoyer de nouveau : nos changements déjà écrits ne sont pas dits venus d\'ailleurs', async() => {
+      const app = await connect(four());
+      await prepareOffline(app, () => {
+        setCommon({ BEEP_STRENGTH: 30 });
+        setOwn(0, { STARTUP_MELODY: new Array(128).fill(2) });
+      });
+      await closeWhileSending(app);
+      expect([0, 1, 2, 3].map((index) => bench.value(index, 'BEEP_STRENGTH'))).toEqual([30, 30, 40, 40]);
+
+      const next = await reopen(app);
+      questions = [];
+      await next.handleSendPrepared();
+      expect(questions.join('\n')).not.toMatch(/ont changé depuis la récolte|récolter à nouveau/);
+      expect(questions).toHaveLength(1);
+      expect([0, 1, 2, 3].map((index) => bench.value(index, 'BEEP_STRENGTH'))).toEqual([30, 30, 30, 30]);
+      expect(bench.value(0, 'STARTUP_MELODY')).toBe(2);
+      expect(countPrepared(findDrone(UID))).toBe(0);
+    });
+
+    it('envoyer de nouveau : un vrai changement venu d\'ailleurs garde la question, et lui seul', async() => {
+      const app = await connect(four());
+      await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+      await closeWhileSending(app);
+      // ESC 4 : bip réglé ailleurs ; ESC 1 : un réglage pas préparé
+      bench.memories[3][EEPROM + bluejayEeprom.LAYOUT.BEEP_STRENGTH.offset] = 77;
+      bench.memories[0][EEPROM + bluejayEeprom.LAYOUT.BEACON_STRENGTH.offset] = 88;
+
+      const next = await reopen(app);
+      questions = [];
+      answer = () => false;
+      await next.handleSendPrepared();
+      expect(questions).toHaveLength(1);
+      expect(questions[0]).toMatch(/Les ESC ont changé depuis la récolte \(2 réglage/);
+      expect(questions[0]).toMatch(/ESC 1[^\n]*88/);
+      expect(questions[0]).toMatch(/ESC 4[^\n]*77/);
+      expect(questions[0]).not.toMatch(/ESC [23]/);
     });
 
     it('envoi dont la sauvegarde est remise : les ESC sont comme avant, pas « interrompu »', async() => {

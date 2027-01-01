@@ -5,6 +5,8 @@ import Info from '../Info';
 
 import './style.scss';
 
+const UNKNOWN = '-1';
+
 function Select({
   name,
   value,
@@ -15,6 +17,16 @@ function Select({
   inSync,
   hint,
 }) {
+  // v47 : « ??? » seulement quand la valeur n'est pas dans la liste, ou pas la
+  // même sur tous les ESC ; il ne peut pas être choisi
+  const known = inSync && options.some((option) => String(option.value) === String(value));
+
+  const handleChange = useCallback((e) => {
+    if(e.target.value !== UNKNOWN) {
+      onChange(e);
+    }
+  }, [onChange]);
+
   const Select = useCallback(() => {
     const optionElements = options.map((option) => (
       <option
@@ -30,21 +42,23 @@ function Select({
         aria-label={name}
         disabled={disabled}
         name={name}
-        onChange={onChange}
-        value={inSync ? value : -1}
+        onChange={handleChange}
+        value={known ? value : UNKNOWN}
       >
-        <option
-          className="hidden"
-          disabled
-          value="-1"
-        >
-          ???
-        </option>
+        {!known && (
+          <option
+            className="hidden"
+            disabled
+            value={UNKNOWN}
+          >
+            ???
+          </option>
+        )}
 
         {optionElements}
       </select>
     );
-  }, [options, disabled, name, onChange, inSync, value]);
+  }, [options, disabled, name, handleChange, known, value]);
 
   return (
     <div className="select">

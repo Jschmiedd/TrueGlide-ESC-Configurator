@@ -76,6 +76,56 @@ describe('FirmwareSelector', () => {
     expect(screen.getByText('Option 1')).toBeInTheDocument();
   });
 
+  describe('« ??? » (v47)', () => {
+    const options = [
+      {
+        label: '1 min',
+        value: '1',
+      },
+      {
+        label: '2 min',
+        value: '2',
+      },
+    ];
+    const show = (props) => {
+      render(
+        <Select
+          label="Test"
+          name="Test"
+          onChange={onChange}
+          options={options}
+          {...props}
+        />
+      );
+
+      return screen.getByRole('combobox', { name: 'Test' });
+    };
+
+    it.each([2, '2'])('should not be in the list when the value is known (%p)', (value) => {
+      const select = show({ value });
+
+      expect(select.value).toEqual('2');
+      expect(screen.queryByText('???')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['not in the list', { value: 9 }],
+      ['not the same on every ESC', {
+        inSync: false,
+        value: '2',
+      }],
+    ])('should be shown, and never chosen, when the value is %s', (name, props) => {
+      const select = show(props);
+
+      expect(select.value).toEqual('-1');
+      expect(screen.getByText('???')).toBeDisabled();
+      fireEvent.change(select, { target: { value: '-1' } });
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.change(select, { target: { value: '1' } });
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('should handle option change', () => {
     const options = [
       {

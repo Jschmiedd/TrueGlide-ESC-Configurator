@@ -1990,12 +1990,17 @@ class App extends Component {
 
     const { fileName } = saved;
     // Changed on the ESCs since the harvest: the send would replace it
-    const changes = drone.backup.escs.flatMap((harvest) => {
+    const preparedEscs = withPrepared(drone).escs;
+    const changes = drone.backup.escs.flatMap((harvest, i) => {
       const esc = escs.individual.find((item) => item && item.index === harvest.index);
       const inEscs = this.getEscInEscs(esc);
+      // v47 : déjà la valeur préparée (envoi coupé avant sa fin) : pas un
+      // changement venu d'ailleurs, rien ne serait remplacé
+      const toReplace = getWritableChanges(harvest, preparedEscs[i].settings, inEscs.settings)
+        .map((change) => change.name);
 
       return this.describeChanges(harvest, getWritableChanges(harvest, harvest.settings, inEscs.settings)
-        .filter((change) => !ROTATION_KEYS.includes(change.name)));
+        .filter((change) => !ROTATION_KEYS.includes(change.name) && toReplace.includes(change.name)));
     });
     // v46 (N1) : le sens d'abord, et jamais le conseil de récolter à nouveau
     const rotation = this.getRotationTexts(drone);
