@@ -662,16 +662,58 @@ class App extends Component {
    * until they are read and kept again.
    */
   markEscsChanged = () => {
-    if(this.sendingPrepared || !this.fcIdentity) {
+    const drone = this.fcIdentity ? findDrone(this.fcIdentity.uid) : null;
+    if(!drone) {
       return;
     }
 
-    const drone = findDrone(this.fcIdentity.uid);
-    if(drone) {
+    const now = new Date().toISOString();
+    // v47 : pendant un envoi aussi. La marque s'en va quand l'envoi va au bout ;
+    // page fermée ou liaison coupée avant, elle reste, et c'est dit à la lecture
+    if(this.sendingPrepared && !drone.sendStarted) {
       keepDrone({
         ...drone,
-        escChangedAt: new Date().toISOString(),
+        escChangedAt: now,
+        sendStarted: {
+          date: now,
+          escChangedAt: drone.escChangedAt || null,
+        },
       });
+      return;
+    }
+
+    if(!this.sendingPrepared) {
+      keepDrone({
+        ...drone,
+        escChangedAt: now,
+      });
+    }
+  };
+
+  /**
+   * v47 : l'envoi est allé au bout et les ESC tiennent ce qu'ils tenaient avant
+   * lui (rien d'écrit, ou sauvegarde remise et relue).
+   */
+  markSendUndone = () => {
+    const drone = this.fcIdentity ? findDrone(this.fcIdentity.uid) : null;
+    if(drone && drone.sendStarted) {
+      const {
+        sendStarted, ...rest
+      } = drone;
+      keepDrone({
+        ...rest,
+        escChangedAt: sendStarted.escChangedAt || undefined,
+      });
+    }
+  };
+
+  /**
+   * v47 : le dernier envoi n'est pas allé au bout. Rien n'est supposé fait : les
+   * changements préparés sont tous gardés, la lecture dit ce que tient l'ESC.
+   */
+  warnSendInterrupted = (drone) => {
+    if(drone && drone.sendStarted) {
+      this.addLogMessage('sendInterrupted', { date: localDate(drone.sendStarted.date) });
     }
   };
 
@@ -843,6 +885,13 @@ class App extends Component {
     } = store.getState();
     if(serial.open || state.isConnecting) {
       this.addLogMessage('offlinePortOpen');
+      return;
+    }
+
+    // v47 : USB débranché pendant une lecture ou une écriture : sa fin
+    // remplacerait l'écran hors ligne, ou le prendrait pour les ESC relus
+    if(state.isReading || state.isWriting || state.isFlashing) {
+      this.addLogMessage('offlineBusy');
       return;
     }
 
@@ -1068,6 +1117,14 @@ class App extends Component {
   listChanges = (changes) => changes
     .map((change) => `ESC ${change.index + 1} · ${i18next.t(`common:${change.label}`, { defaultValue: change.label }) || change.label}`)
     .join(', ');
+
+  // « ESC 2 · Puissance du bip = 30 » (une mélodie : son nom seulement)
+  describeTarget = (change) => {
+    const value = Array.isArray(change.rawAfter) ? '' :
+      ` = ${formatSettingValue(change.description, change.rawAfter, (key) => i18next.t(`common:${key}`))}`;
+
+    return `${this.listChanges([change])}${value}`;
+  };
 
   handleSaveOffline = () => {
     const { serial } = store.getState();
@@ -1843,6 +1900,7 @@ class App extends Component {
     await this.handleReadEscs();
     await this.repairErasedEscs();
     if(!this.isOffline() && this.fcIdentity) {
+      this.warnSendInterrupted(findDrone(this.fcIdentity.uid));
       this.warnRotation(findDrone(this.fcIdentity.uid));
     }
   };
@@ -1981,9 +2039,11 @@ class App extends Component {
     // prepared stays prepared, nothing is lost (audit v43)
     if(result.restoreTried) {
       if(result.restored) {
+        this.markSendUndone();
         this.addLogMessage('sendRestored', { fileName });
       } else {
         // The ESCs are no longer what the harvest says
+        this.markSendUndone();
         this.markEscsChanged();
         this.addLogMessage('sendPreparedKept', { count });
       }
@@ -2062,6 +2122,7 @@ class App extends Component {
       ...current,
       // Un ESC écrit mais pas relu identique : la récolte ne dit plus ce qu'il tient
       escChangedAt: allRead ? undefined : new Date().toISOString(),
+      sendStarted: undefined,
       backup: {
         ...current.backup,
         date: remaining.length === 0 ? new Date().toISOString() : current.backup.date,
@@ -2126,10 +2187,12 @@ class App extends Component {
       this.addLogMessage('sendNotSentOther', { names: this.listChanges(elsewhere) });
     }
 
-    const failed = left.length - kept.length;
-    if(failed > 0) {
+    // v47 : chaque changement pas confirmé, avec son ESC et sa valeur
+    const failed = left.filter((change) => !readSettings(change.index));
+    if(failed.length > 0) {
       this.addLogMessage('sendPartial', {
-        count: failed,
+        changes: failed.map((change) => this.describeTarget(change)).join(', '),
+        count: failed.length,
         fileName,
       });
     }
@@ -2160,8 +2223,15 @@ class App extends Component {
       targets,
     } = store.getState().escs;
 
+    const port = this.serial;
+    const isCut = this.watchPort();
     let failed = false;
     for(let i = 0; i < targets.length; i += 1) {
+      if(isCut()) {
+        this.addLogMessage('portCut');
+        break;
+      }
+
       const target = targets[i];
       const esc = individual.find((esc) => esc.index === target);
 
@@ -2174,7 +2244,7 @@ class App extends Component {
       // The preflight throws when the file does not suit this ESC: nothing
       // has been written then.
       try {
-        await this.serial.flashPreflight(esc, text, force);
+        await port.flashPreflight(esc, text, force);
       } catch(e) {
         console.debug('Preflight refused', e);
         this.addLogMessage('flashingEscRefused', { index: target + 1 });
@@ -2195,7 +2265,7 @@ class App extends Component {
         // v46 (E4) : après un flash, les octets lus avant ne valent plus
         delete this.escImages[target];
         this.markEscFlashed(target);
-        result = await this.serial.writeHex(target, esc, text, force, migration, updateProgress);
+        result = await port.writeHex(target, esc, text, force, migration, updateProgress);
       } catch(e) {
         // ESC type that can not be flashed here (Atmel, unknown): nothing written (audit N3)
         console.debug('Flash not possible', e);
@@ -2214,11 +2284,12 @@ class App extends Component {
           index: target,
           notReadSinceFlash: false,
         };
-        const individualIndex = individual.findIndex((esc) => esc.index === target);
         this.keepEscSettings([updated]);
 
         store.dispatch(setIndividualAtIndex({
-          index: individualIndex,
+          // v47 : le numéro de l'ESC, pas sa place dans la liste (un ESC peut
+          // ne pas être lu : chaque résultat allait alors à un autre ESC)
+          index: target,
           settings: updated,
         }));
 
@@ -2228,7 +2299,7 @@ class App extends Component {
           this.markNotReadSinceFlash(target);
         }
       } else {
-        const stage = this.serial.getLastFlashError ? this.serial.getLastFlashError() : null;
+        const stage = port.getLastFlashError ? port.getLastFlashError() : null;
         if(stage === 'check') {
           // Refused before anything was written (audit N2)
           this.addLogMessage('flashingEscRefused', { index: target + 1 });
@@ -2388,6 +2459,19 @@ class App extends Component {
     this.handleReadButton();
   };
 
+  /**
+   * v47 : le port de maintenant. La fonction rendue dit s'il n'est plus là (USB
+   * débranché, même rebranché depuis) : la lecture, l'écriture ou le flash en
+   * cours ne touche alors plus ni l'écran, ni les ESC branchés ensuite.
+   *
+   * @returns {function}
+   */
+  watchPort = () => {
+    const port = this.serial;
+
+    return () => this.serial !== port;
+  };
+
   handleReadEsc = async(target) => {
     const settings = await this.serial.getFourWayInterfaceInfo(target);
 
@@ -2426,6 +2510,7 @@ class App extends Component {
 
     this.updateSendPrepared(false);
 
+    const isCut = this.watchPort();
     const { escs } = store.getState();
     const individual = [];
 
@@ -2513,8 +2598,16 @@ class App extends Component {
 
     const failed = [];
     const readOne = async(i) => {
+      if(isCut()) {
+        return false;
+      }
+
       try {
         const settings = await this.handleReadEsc(i);
+        if(isCut()) {
+          return false;
+        }
+
         settings.index = i;
         individual.push(settings);
 
@@ -2555,7 +2648,7 @@ class App extends Component {
      */
     if(fourWay && freshPassthrough) {
       let missing = failed;
-      for (let round = 1; round <= READ_RETRY_ROUNDS && missing.length > 0; round += 1) {
+      for (let round = 1; round <= READ_RETRY_ROUNDS && missing.length > 0 && !isCut(); round += 1) {
         this.addLogMessage('readEscsRetry', {
           count: missing.length,
           round,
@@ -2572,6 +2665,15 @@ class App extends Component {
       }
 
       individual.sort((a, b) => a.index - b.index);
+    }
+
+    // v47 : les ESC d'une lecture coupée ne sont plus affichés, l'écran a déjà
+    // été vidé par le débranchement
+    if(isCut()) {
+      this.addLogMessage('readEscsCut');
+      store.dispatch(setReading(false));
+
+      return;
     }
 
     if(individual.length > 0) {
@@ -2723,8 +2825,9 @@ class App extends Component {
 
     store.dispatch(setWriting(true));
 
+    const isCut = this.watchPort();
     const individual = [ ...escs.individual ];
-    for(let i = 0; i < individual.length; i += 1) {
+    for(let i = 0; i < individual.length && !isCut(); i += 1) {
       const esc = individual[i];
       const target = esc.index;
 
@@ -2765,6 +2868,11 @@ class App extends Component {
       }
     }
     store.dispatch(setWriting(false));
+    if(isCut()) {
+      this.addLogMessage('portCut');
+      return;
+    }
+
     this.keepEscSettings(individual);
     store.dispatch(setIndividual(individual));
     this.addLogMessage('checkMotorsOnBench');
@@ -2793,7 +2901,18 @@ class App extends Component {
     store.dispatch(setFlashing(true));
 
     this.addLogMessage('dumpingEsc', { index: target + 1 });
-    const dataBin = await this.serial.readFirmware(target, esc, updateProgress);
+    let dataBin = null;
+    try {
+      dataBin = await this.serial.readFirmware(target, esc, updateProgress);
+    } catch(e) {
+      // v47 : l'écran restait bloqué en « flash »
+      console.debug('Could not read the firmware', e);
+      this.addLogMessage('readEscFailed', { index: target + 1 });
+      updateProgress(0);
+      store.dispatch(setFlashing(false));
+
+      return;
+    }
     const binToHex = new BinToHex(16, 0x00, 0xFF);
     const dataHex = binToHex.convert(dataBin);
     updateProgress(0);

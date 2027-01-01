@@ -61,7 +61,7 @@ describe('FourWay', () => {
 
     await expect(fourWay.exit(true)).resolves.toBe(answer);
     expect(answeringSerial).toHaveBeenCalledTimes(1);
-    expect(answeringSerial.mock.calls[0][1]).toBe(fourWay.parseMessage);
+    expect(answeringSerial.mock.calls[0][1]).toEqual(expect.any(Function));
   });
 
   it('should not wait for an answer to exit by default', async() => {
@@ -1213,5 +1213,104 @@ describe('FourWay flash when the ESC loses its power', () => {
     ]);
 
     expect(outcome).toEqual('rejected');
+  });
+});
+
+// v47 : vraie file et vrai décodeur. Comme la carte de vol (serial_4way.c),
+// cette carte répond à chaque demande, dans l'ordre, en répétant la commande
+// et l'adresse ; certaines réponses arrivent après la demande répétée.
+describe('answers that come late', () => {
+  const {
+    NotEnoughDataError, QueueProcessor,
+  } = require('../helpers/QueueProcessor');
+  const { COMMANDS } = require('../FourWayConstants');
+
+  const connect = (lateAnswers) => {
+    const qp = new QueueProcessor();
+    let target = 0;
+    let count = 0;
+    let busyUntil = 0;
+    const sent = [];
+    const answer = (message) => {
+      const [, command, high, low, , param] = message;
+      sent.push(command);
+      if(command === COMMANDS.cmd_DeviceInitFlash) {
+        target = param;
+      }
+      let params = [0];
+      if(command === COMMANDS.cmd_DeviceInitFlash) {
+        params = [0xB2, 0xE8, 0x64, 1];
+      } else if(command === COMMANDS.cmd_DeviceRead) {
+        params = [0x10 + target, low];
+      }
+      const bytes = [0x2e, command, high, low, params.length, ...params, 0];
+      const crc = bytes.reduce(link.crc16XmodemUpdate, 0);
+      count += 1;
+      // Une demande à la fois : la suivante attend la réponse d'avant
+      busyUntil = Math.max(busyUntil, Date.now()) + (lateAnswers.includes(count) ? 300 : 5);
+      setTimeout(() => qp.addData(new Uint8Array([...bytes, crc >> 8, crc & 0xff])), busyUntil - Date.now());
+    };
+    const link = new FourWay((message, handler) => qp.addCommand(
+      async() => answer(new Uint8Array(message)), handler, 30
+    ));
+
+    return {
+      link,
+      sent,
+    };
+  };
+
+  const readAll = async(link) => {
+    const read = [];
+    for(let esc = 0; esc < 4; esc += 1) {
+      const init = await link.initFlash(esc, 5);
+      const first = await link.read(0x1A00, 2, 5);
+      const second = await link.read(0x1A10, 2, 5);
+      read.push([init.params.length, ...first.params, ...second.params]);
+    }
+
+    return read;
+  };
+  const expected = [0, 1, 2, 3].map((esc) => [4, 0x10 + esc, 0x00, 0x10 + esc, 0x10]);
+
+  it('should ask for nothing more when every answer comes in time', async() => {
+    const {
+      link, sent,
+    } = connect([]);
+
+    expect(await readAll(link)).toEqual(expected);
+    expect(sent).not.toContain(COMMANDS.cmd_InterfaceTestAlive);
+  });
+
+  it.each([
+    ['the first connection to an ESC', [1]],
+    ['the settings of an ESC', [2]],
+    ['the settings of two ESCs', [2, 7]],
+    ['the same request twice', [2, 3]],
+    ['the connection, then the settings', [1, 4]],
+  ])('should never take a late answer for the next ESC: %s', async(name, late) => {
+    const { link } = connect(late);
+
+    expect(await readAll(link)).toEqual(expected);
+  });
+
+  it('should skip a late answer received together with the right one', async() => {
+    const link = new FourWay(jest.fn());
+    const bytes = (command, address, value) => {
+      const message = [0x2e, command, address >> 8, address & 0xff, 1, value, 0];
+      const crc = message.reduce(link.crc16XmodemUpdate, 0);
+
+      return [...message, crc >> 8, crc & 0xff];
+    };
+    const { cmd_DeviceRead: read } = COMMANDS;
+    const late = bytes(read, 0x1A00, 7);
+    const right = bytes(read, 0x1B00, 9);
+    const parse = (data) => new Promise((resolve, reject) => {
+      link.parseAnswerTo(read, 0x1B00)(new Uint8Array(data), resolve, reject);
+    });
+
+    await expect(parse(late)).rejects.toThrow(NotEnoughDataError);
+    await expect(parse([...late, ...right.slice(0, 4)])).rejects.toThrow(NotEnoughDataError);
+    expect((await parse([...late, ...right])).params[0]).toBe(9);
   });
 });

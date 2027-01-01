@@ -136,7 +136,60 @@ class FourWay {
     this.logCallback = null;
     this.packetErrorsCallback = null;
 
+    // v47 : une réponse n'est pas arrivée à temps, elle peut encore arriver
+    this.answerMissing = false;
+    this.syncAddress = 0;
+
     this.parseMessage = this.parseMessage.bind(this);
+  }
+
+  /**
+   * v47 : ne prend que la réponse à cette demande. La carte de vol répète la
+   * commande et l'adresse ; une réponse en retard, d'une demande d'avant, est
+   * passée (avant : elle était prise, et toutes les suivantes étaient décalées).
+   * La carte change elle-même l'adresse pour effacer une page.
+   *
+   * @param {number} command
+   * @param {number} address
+   * @returns {function} parseMessage pour cette demande
+   */
+  parseAnswerTo(command, address) {
+    const isAnswer = (message) => message.command === command &&
+      (command === COMMANDS.cmd_DevicePageErase || message.address === address);
+
+    return (buffer, resolve, reject) => {
+      const parse = (bytes) => this.parseMessage(bytes, (message) => {
+        if(isAnswer(message)) {
+          return resolve(message);
+        }
+
+        // en-tête (5 octets), données, accusé et contrôle (3 octets)
+        const rest = bytes.slice(message.params.length + 8);
+
+        return rest.length > 0 ? parse(rest) : reject(new NotEnoughDataError());
+      }, reject);
+
+      return parse(new Uint8Array(buffer));
+    };
+  }
+
+  /**
+   * v47 : après une réponse manquée, demande un signe de vie à une adresse
+   * jamais utilisée deux fois de suite. La carte répond dans l'ordre : quand ce
+   * signe revient, plus aucune réponse d'avant ne peut arriver, même à la même
+   * demande faite à l'ESC d'avant.
+   *
+   * @param {number} retries Autant d'essais que la demande qui attend
+   */
+  async syncAnswers(retries) {
+    this.syncAddress = (this.syncAddress % 0xFFFF) + 1;
+    const address = this.syncAddress;
+    const { cmd_InterfaceTestAlive: command } = COMMANDS;
+    const message = this.createMessage(command, [0], address);
+    await retry(async(resolve) => resolve(
+      await this.untilFlashAbort(this.serial(message, this.parseAnswerTo(command, address)))
+    ), retries, 250);
+    this.answerMissing = false;
   }
 
   /**
@@ -346,7 +399,7 @@ class FourWay {
             return resolve();
           }
 
-          const msg = await this.untilFlashAbort(this.serial(message, this.parseMessage));
+          const msg = await this.untilFlashAbort(this.serial(message, this.parseAnswerTo(command, address)));
           if (msg && msg.ack === ACK.ACK_OK) {
             // An answer of the ESC is progress for a flash in progress (the
             // keep alive is answered by the flight controller, not the ESC)
@@ -362,6 +415,8 @@ class FourWay {
           }
         } catch(e) {
           console.debug(`Command ${FourWayHelper.commandToString(command)} failed: ${e.message}`);
+          // Trop tard, ou illisible : la vraie réponse peut encore arriver
+          this.answerMissing = true;
           return reject(e);
         }
 
@@ -369,6 +424,9 @@ class FourWay {
       };
 
       try {
+        if(this.answerMissing && command !== COMMANDS.cmd_InterfaceExit && !this.flashAbort) {
+          await this.syncAnswers(retries);
+        }
         const result = await retry(processMessage, retries, 250);
         return resolve(result);
       } catch(e) {
@@ -1850,7 +1908,7 @@ class FourWay {
     if(waitForAnswer) {
       const message = this.createMessage(COMMANDS.cmd_InterfaceExit, [0], 0);
 
-      return this.serial(message, this.parseMessage);
+      return this.serial(message, this.parseAnswerTo(COMMANDS.cmd_InterfaceExit, 0));
     }
 
     return this.sendMessagePromised(COMMANDS.cmd_InterfaceExit);

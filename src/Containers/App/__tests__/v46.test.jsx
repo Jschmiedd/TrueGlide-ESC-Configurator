@@ -28,6 +28,7 @@ import {
   setIndividual,
   setIndividualAtIndex,
   setMaster,
+  setTargets,
 } from '../escsSlice';
 import {
   setFourWay,
@@ -1320,5 +1321,402 @@ describe('coupure basse tension AM32 activée à la récolte', () => {
     });
     expect(names.size).toBeGreaterThan(60);
     expect([...names].filter((name) => labels[name] === undefined)).toEqual([]);
+  });
+});
+
+describe('v47 : chaque ESC garde sa place, chaque lecture son port', () => {
+  const four = () => [1, 2, 3, 4].map(() => bluejayBytes());
+  const beeps = () => store.getState().escs.individual.map((esc) => [esc.index, esc.settings.BEEP_STRENGTH]);
+
+  it('flash avec un ESC non lu : chaque résultat va à son ESC, rien n\'est écrit à un autre', async() => {
+    const app = await connect(four());
+    bench.silent = [0];
+    await app.handleReadEscs();
+    store.dispatch(setTargets([1, 2, 3]));
+    bench.serial.flashPreflight = async() => {};
+    bench.serial.getLastFlashError = () => null;
+    // Le flash remet les réglages : bip 51, 52, 53, dans la mémoire et au retour
+    bench.serial.writeHex = async(target) => {
+      bench.memories[target].set(bluejayBytes({ BEEP_STRENGTH: 50 + target }), EEPROM);
+
+      return bench.serial.getFourWayInterfaceInfo(target);
+    };
+    await app.flash('hex', false, false);
+    expect(beeps()).toEqual([[1, 51], [2, 52], [3, 53]]);
+
+    const before = bench.memories.map((memory) => Array.from(memory));
+    setOwn(1, { STARTUP_MELODY: new Array(128).fill(2) });
+    store.dispatch(setMaster({
+      ...store.getState().escs.master,
+      BEEP_STRENGTH: 51,
+    }));
+    await app.handleWriteSettings();
+    expect(bench.writes).toEqual([1, 2, 3]);
+    expect(Array.from(bench.memories[0])).toEqual(before[0]);
+    expect([1, 2, 3].map((index) => bench.value(index, 'STARTUP_MELODY'))).toEqual([2, 1, 1]);
+  });
+
+  // Un ESC pas lu, et le flash de l'ESC du milieu qui finit de chaque façon
+  const OUTCOMES = {
+    'réussi': {},
+    'refusé par le contrôle': { preflight: true },
+    'refusé, ESC inchangé': { result: (esc) => esc },
+    'refusé avant d\'écrire': {
+      result: () => null,
+      stage: 'check',
+    },
+    'raté en écrivant': {
+      result: () => null,
+      stage: 'write',
+    },
+    'réglages pas remis': {
+      result: () => null,
+      stage: 'settings',
+    },
+  };
+  const cases = [0, 1, 2, 3].flatMap((missing) => Object.keys(OUTCOMES).map((name) => [missing + 1, name]));
+
+  it.each(cases)('ESC %i pas lu, un flash %s, puis « Écrire » sans relire : chaque ESC garde les siens', async(number, name) => {
+    const missing = number - 1;
+    const {
+      preflight, result, stage, 
+    } = OUTCOMES[name];
+    // Sens, son et mélodie : différents sur chaque ESC
+    const own = (index, more = {}) => bluejayBytes({
+      BEEP_STRENGTH: 50 + index,
+      MOTOR_DIRECTION: 1 + (index % 2),
+      STARTUP_MELODY: new Array(128).fill(10 + index),
+      ...more,
+    });
+    const app = await connect([0, 1, 2, 3].map((index) => own(index)));
+    bench.silent = [missing];
+    await app.handleReadEscs();
+    const targets = [0, 1, 2, 3].filter((index) => index !== missing);
+    const [, middle] = targets;
+    store.dispatch(setTargets(targets));
+    bench.serial.flashPreflight = async(esc) => {
+      if(preflight && esc.index === middle) {
+        throw new Error('refus');
+      }
+    };
+    let flashed = null;
+    bench.serial.getLastFlashError = () => (flashed === middle ? stage : null);
+    bench.serial.writeHex = async(target, esc) => {
+      flashed = target;
+      if(target === middle && result) {
+        return result(esc);
+      }
+      // Le nouveau logiciel garde les réglages, sauf le son
+      bench.memories[target].set(own(target, { BEEP_STRENGTH: 60 + target }), EEPROM);
+
+      return bench.serial.getFourWayInterfaceInfo(target);
+    };
+    await app.flash('hex', false, false);
+
+    const done = targets.filter((index) => index !== middle || name === 'réussi');
+    const screen = store.getState().escs.individual;
+    expect(screen.map((esc) => esc.index)).toEqual(targets);
+    screen.forEach((esc) => {
+      expect(esc.settings.BEEP_STRENGTH).toBe((done.includes(esc.index) ? 60 : 50) + esc.index);
+      expect(Array.from(esc.settingsArray)).toEqual(bench.bytes(esc.index));
+    });
+
+    const before = bench.memories.map((memory) => Array.from(memory));
+    targets.forEach((index) => setOwn(index, { STARTUP_MELODY: new Array(128).fill(20 + index) }));
+    await app.handleWriteSettings();
+    // Pas relu après un flash qui a mal fini : sauté ; refusé avant le flash : écrit
+    const written = targets.filter((index) => index !== middle || name === 'réussi' || preflight);
+    expect(bench.writes).toEqual(written);
+    written.forEach((index) => {
+      expect(bench.value(index, 'STARTUP_MELODY')).toBe(20 + index);
+      expect(bench.value(index, 'MOTOR_DIRECTION')).toBe(1 + (index % 2));
+    });
+    const untouched = (memories) => memories.filter((memory, index) => !written.includes(index));
+    expect(untouched(bench.memories.map((memory) => Array.from(memory)))).toEqual(untouched(before));
+  });
+
+  // Une lecture arrêtée à l'ESC 3, USB débranché pendant ce temps
+  const cutWhileReading = async(app, whileReading) => {
+    const read = bench.serial.getFourWayInterfaceInfo;
+    let fail = null;
+    bench.serial.getFourWayInterfaceInfo = (index) => (index < 2 ? read(index) : new Promise((resolve, reject) => {
+      fail = reject;
+    }));
+    app.serialApi = { getPorts: async() => [] };
+    const reading = app.handleReadEscs();
+    while(!fail) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    }
+    await app.serialDisconnectHandler();
+    whileReading();
+    fail(new Error('Serial port is closed'));
+    await reading;
+  };
+
+  it('USB débranché pendant une lecture : pas d\'écran hors ligne avant sa fin, et rien de cette lecture n\'y va', async() => {
+    const app = await connect(four());
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+    await newLog();
+    await cutWhileReading(app, () => {
+      app.handleOpenKeptDrone(UID);
+      expect(store.getState().serial.offline).toBeFalsy();
+    });
+    expect(store.getState().escs.individual).toEqual([]);
+    expect(store.getState().serial.fourWay).toBe(false);
+    expect(store.getState().state.isReading).toBe(false);
+    expect(await newLog()).toMatch(/Une lecture ou une écriture des ESC se termine[^]*Lecture arrêtée : le port a été débranché/);
+
+    app.handleOpenKeptDrone(UID);
+    expect(beeps()).toEqual([[0, 30], [1, 30], [2, 30], [3, 30]]);
+    app.handlePrepareOffline();
+    expect(countPrepared(findDrone(UID))).toBe(4);
+  });
+
+  // Ce que l'écran et le drone gardé tiennent, sans l'état « en cours »
+  const shown = () => JSON.stringify([
+    store.getState().escs.individual,
+    store.getState().escs.master,
+    store.getState().serial.fourWay,
+    store.getState().serial.open,
+    findDrone(UID),
+  ]);
+  // USB rebranché, un autre drone à l'écran
+  const plugAgain = (app) => {
+    const old = bench;
+    bench = makeBench([1, 2, 3, 4].map(() => bluejayBytes({ BEEP_STRENGTH: 77 })));
+    app.serial = bench.serial;
+    store.dispatch(setOpen(true));
+    store.dispatch(setFourWay(true));
+    store.dispatch(setIndividual([{
+      index: 0,
+      meta: { available: true },
+      settings: { BEEP_STRENGTH: 77 },
+    }]));
+    store.dispatch(setMaster({ BEEP_STRENGTH: 77 }));
+
+    return old;
+  };
+
+  it('USB débranché puis rebranché pendant une lecture : sa fin ne change rien, ni l\'écran ni le drone gardé', async() => {
+    const app = await connect(four());
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+    const read = jest.fn();
+    let before = null;
+    await cutWhileReading(app, () => {
+      plugAgain(app);
+      bench.serial.getFourWayInterfaceInfo = read;
+      before = shown();
+    });
+    expect(shown()).toEqual(before);
+    expect(read).not.toHaveBeenCalled();
+    expect(app.escSettings).toEqual({});
+    expect(store.getState().state.isReading).toBe(false);
+  });
+
+  it('USB débranché et rebranché pendant le passage en mode ESC : la lecture ne continue pas sur l\'autre port', async() => {
+    const app = await connect(four());
+    app.serialApi = { getPorts: async() => [] };
+    app.lastConnected = 0;
+    store.dispatch(setFourWay(false));
+    store.dispatch(setOpen(false));
+    let started = null;
+    bench.serial.enable4WayInterface = () => new Promise((resolve, reject) => {
+      started = reject;
+    });
+    const reading = app.handleReadEscs();
+    while(!started) {
+      await Promise.resolve();
+    }
+    await app.serialDisconnectHandler();
+    plugAgain(app);
+    bench.serial.getFourWayInterfaceInfo = jest.fn();
+    const before = shown();
+    started(new Error('Serial port is closed'));
+    await reading;
+    expect(shown()).toEqual(before);
+    expect(bench.serial.getFourWayInterfaceInfo).not.toHaveBeenCalled();
+  });
+
+  it('USB débranché pendant « Écrire » : les ESC d\'avant ne reviennent pas à l\'écran, rien ne va à l\'autre port', async() => {
+    const app = await connect(four());
+    app.serialApi = { getPorts: async() => [] };
+    setCommon({ BEEP_STRENGTH: 30 });
+    let fail = null;
+    bench.serial.writeSettings = () => new Promise((resolve, reject) => {
+      fail = reject;
+    });
+    const writing = app.handleWriteSettings();
+    while(!fail) {
+      await Promise.resolve();
+    }
+    await app.serialDisconnectHandler();
+    plugAgain(app);
+    const before = shown();
+    await newLog();
+    fail(new Error('Serial port is closed'));
+    await writing;
+    expect(shown()).toEqual(before);
+    expect(bench.writes).toEqual([]);
+    expect(store.getState().state.isWriting).toBe(false);
+    expect(await newLog()).toMatch(/Arrêté : le port a été débranché/);
+  });
+
+  it('USB débranché pendant un flash : dit raté, les autres ESC ne sont pas flashés sur l\'autre port', async() => {
+    const app = await connect(four());
+    app.serialApi = { getPorts: async() => [] };
+    store.dispatch(setTargets([0, 1]));
+    bench.serial.flashPreflight = async() => {};
+    bench.serial.getLastFlashError = () => 'write';
+    let fail = null;
+    bench.serial.writeHex = () => new Promise((resolve) => {
+      fail = () => resolve(null);
+    });
+    const flashing = app.flash('hex', false, false);
+    while(!fail) {
+      await Promise.resolve();
+    }
+    await app.serialDisconnectHandler();
+    plugAgain(app);
+    bench.serial.flashPreflight = jest.fn();
+    bench.serial.writeHex = jest.fn();
+    await newLog();
+    fail();
+    await flashing;
+    expect(bench.serial.flashPreflight).not.toHaveBeenCalled();
+    expect(bench.serial.writeHex).not.toHaveBeenCalled();
+    expect(store.getState().state.isFlashing).toBe(false);
+    expect(await newLog()).toMatch(/Arrêté : le port a été débranché/);
+  });
+
+  it('copie du logiciel d\'un ESC ratée : dit, et l\'écran n\'est pas bloqué', async() => {
+    const app = await connect(four());
+    bench.serial.readFirmware = async() => {
+      throw new Error('Serial port is closed');
+    };
+    await newLog();
+    await app.handleFirmwareDump(1);
+    expect(store.getState().state.isFlashing).toBe(false);
+    expect(await newLog()).toMatch(/ESC 2/);
+  });
+
+  it('écriture ratée : le changement pas confirmé est nommé, avec son ESC et sa valeur', async() => {
+    const app = await connect(four());
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+    bench.onWrite = (target) => {
+      if(target === 1) {
+        throw new Error('refus');
+      }
+    };
+    answer = (text) => !/emettre/.test(text);
+    await app.handleSendPrepared();
+    expect(await newLog()).toMatch(/1 changement\(s\) pas confirmé\(s\), gardé\(s\) préparé\(s\) : ESC 2 · Puissance du bip = 30\./);
+  });
+
+  describe('page fermée pendant un envoi', () => {
+    // La 3e écriture ne finit jamais : la page est fermée
+    const closeWhileSending = async(app) => {
+      const write = bench.serial.writeSettings;
+      let count = 0;
+      await new Promise((closed) => {
+        bench.serial.writeSettings = (...args) => {
+          count += 1;
+          if(count === 3) {
+            closed();
+          }
+
+          return count < 3 ? write(...args) : new Promise(() => {});
+        };
+        app.handleSendPrepared();
+      });
+      bench.serial.writeSettings = write;
+    };
+    const reopen = async(app) => {
+      const next = new App();
+      Object.assign(next, {
+        fcIdentity: app.fcIdentity,
+        lastConnected: 4,
+        serial: bench.serial,
+      });
+      await newLog();
+      await readButton(next);
+
+      return next;
+    };
+
+    it('dit à la lecture, rien n\'est supposé fait, puis plus rien après un envoi complet', async() => {
+      const app = await connect(four());
+      await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+      expect(findDrone(UID).escChangedAt).toBe(undefined);
+      await closeWhileSending(app);
+      expect(countPrepared(findDrone(UID))).toBe(4);
+      // TrueGlide Configurator ne croit plus la lecture de ces ESC
+      expect(findDrone(UID).escChangedAt).toEqual(expect.any(String));
+
+      const next = await reopen(app);
+      expect(await newLog()).toMatch(/Le dernier envoi des changements préparés \(.*\) n'est pas allé au bout/);
+      await next.handleSendPrepared();
+      expect([0, 1, 2, 3].map((index) => bench.value(index, 'BEEP_STRENGTH'))).toEqual([30, 30, 30, 30]);
+      expect(findDrone(UID)).toMatchObject({ prepared: null });
+      expect(findDrone(UID).escChangedAt).toBe(undefined);
+      expect(findDrone(UID).sendStarted).toBe(undefined);
+
+      await reopen(app);
+      expect(await newLog()).not.toMatch(/pas allé au bout/);
+    });
+
+    it('envoi dont la sauvegarde est remise : les ESC sont comme avant, pas « interrompu »', async() => {
+      const app = await connect(four());
+      await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+      const write = bench.serial.writeSettings;
+      let first = true;
+      // ESC 1 : l'écriture ne prend pas
+      bench.serial.writeSettings = async(...args) => {
+        if(first) {
+          first = false;
+          return null;
+        }
+
+        return write(...args);
+      };
+      await app.handleSendPrepared();
+      expect([0, 1, 2, 3].map((index) => bench.value(index, 'BEEP_STRENGTH'))).toEqual([40, 40, 40, 40]);
+      expect(countPrepared(findDrone(UID))).toBe(4);
+      expect(findDrone(UID).escChangedAt).toBe(undefined);
+      expect(findDrone(UID).sendStarted).toBe(undefined);
+    });
+  });
+
+  it('un ESC remis comme avant ne part pas, les autres ESC ne bougent pas', async() => {
+    const melody = (value) => ({ STARTUP_MELODY: new Array(128).fill(value) });
+    const app = await connect(four());
+    await prepareOffline(app, () => {
+      setOwn(1, melody(2));
+      setOwn(2, melody(3));
+    });
+    await prepareOffline(app, () => setOwn(1, melody(1)));
+    const before = [0, 1, 3].map(bench.bytes);
+    await app.handleSendPrepared();
+    expect(bench.writes).toEqual([2]);
+    expect([0, 1, 3].map(bench.bytes)).toEqual(before);
+    expect(bench.value(2, 'STARTUP_MELODY')).toBe(3);
+  });
+
+  it('réglage remis comme avant : rien à envoyer ; l\'écran revenu est celui des vrais ESC', async() => {
+    const app = await connect(four());
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: 30 }));
+    expect(beeps()).toEqual([[0, 40], [1, 40], [2, 40], [3, 40]]);
+    expect(store.getState().state.sendPrepared.count).toBe(4);
+    await app.handleWriteSettings();
+    expect(bench.writes).toEqual([]);
+
+    await prepareOffline(app, () => setCommon({ BEEP_STRENGTH: '40' }));
+    expect(countPrepared(findDrone(UID))).toBe(0);
+    expect(store.getState().state.sendPrepared).toBe(null);
+    questions = [];
+    await app.handleSendPrepared();
+    await app.handleKeepOffline();
+    expect([questions, bench.writes]).toEqual([[], []]);
   });
 });

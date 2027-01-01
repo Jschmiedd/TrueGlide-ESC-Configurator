@@ -3983,6 +3983,7 @@ describe('App sending the changes prepared offline (v43)', () => {
     expect(drone.backup.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([70, 40]);
     expect(countPrepared(drone)).toEqual(2);
     expect(app.addLogMessage).toHaveBeenCalledWith('sendPartial', {
+      changes: expect.stringMatching(/^ESC 2 · .* = .*, ESC 2 · .* = /),
       count: 2,
       fileName: 'avant-envoi.json',
     });
